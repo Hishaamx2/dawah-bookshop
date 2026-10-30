@@ -1,0 +1,249 @@
+using System.Text.RegularExpressions;
+using Microsoft.Data.Sqlite;
+
+namespace DawahBookshop;
+
+// Imports the shop's printed wholesale/retail price list (Seed/oils.tsv + Seed/supplies.tsv, transcribed
+// from the Nov 2020 PDF) once. Oils go into the "Oil Library" (products.library != ''), one row per size.
+public static class Catalog
+{
+    public record Section(string Key, string Code, string Label, string Category, string Suffix, string[] Sizes, int[] Oz, string Description);
+
+    public static readonly Section[] Sections =
+    {
+        new("incense", "INC", "Incense & Burning Oils", "Incense & Burning Oils", "Incense Oil", new[] { "½ lb", "1 lb", "5 lb" }, new[] { 10, 18, 88 },
+            "Alcohol-free incense and burning oil for dipping sticks and cones, oil burners and diffusers. To make incense, mix equal parts oil and cutting solvent."),
+        new("sale", "SALE", "Burning Oils on Sale", "Incense & Burning Oils", "Incense Oil", new[] { "½ lb", "1 lb", "5 lb" }, new[] { 10, 18, 88 },
+            "Alcohol-free incense and burning oil, on sale. To make incense, mix equal parts oil and cutting solvent."),
+        new("body", "BODY", "Body Oils", "Body Oils", "Body Oil", new[] { "1 oz", "4 oz", "8 oz", "16 oz" }, new[] { 3, 6, 11, 20 },
+            "Alcohol-free body oil from our Flatbush Ave. collection."),
+        new("designer", "DES", "Designer-Inspired Body Oils", "Body Oils", "Body Oil", new[] { "1 oz", "4 oz", "8 oz", "16 oz" }, new[] { 3, 6, 11, 20 },
+            "Alcohol-free body oil: our own impression of a popular fragrance. Not an original brand-name fragrance, and not affiliated with or endorsed by the brand owner."),
+        new("essential", "ESS", "Essential & Carrier Oils", "Essential Oils", "Oil", new[] { "4 oz", "16 oz", "1 gallon" }, new[] { 6, 20, 140 },
+            "Essential and carrier oil. Not sold to diagnose, prescribe, or treat any disease or condition."),
+        new("arabian", "ARAB", "Imported Arabian Oils", "Arabian Oils", "Arabian Oil", new[] { "1 oz", "4 oz", "8 oz", "16 oz" }, new[] { 3, 6, 11, 20 },
+            "Imported Arabian and Indian perfume oil."),
+    };
+
+    // Scent names in the regular oil lists that refer to a brand-name product; shown as "<name> Type".
+    static readonly HashSet<string> BrandNamed = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Aqua Gio", "Bijan", "Bubblicious", "Burberry", "Candies", "CKBE", "CK-1", "Cool Water", "Dolce & Gabbana", "Dove", "Downy",
+        "Drakkar", "Escape", "Eternity", "Fabuloso", "FUBU", "50 Cent", "Gain", "Giorgio", "Gucci Guilty", "Hawaiian Punch",
+        "Issey Miyake", "Ivory Soap", "J'Lo", "Jamba Juice", "Jay Z", "Jean Paul Gaultier", "Joop", "Joy", "Lagerfeld",
+        "Michael Jordan", "Nautica", "Obsession", "Opium", "Poison", "Polo", "Red Door", "Shalimar", "Starbucks", "Tide",
+        "Tommy Hilfiger", "White Diamond", "White Linen", "007",
+        // on-sale list
+        "Beyoncé", "Chanel Blue", "Creed", "Flower Bomb", "Jimmy Choo", "Jolly Rancher", "Juicy Couture", "Juicy Fruit", "Kool Aid",
+        "Marc Jacobs", "Michael Kors", "Nikki Minaj", "One Million", "Paris Hilton", "Peach Cîroc", "Perry Ellis", "Phat Farm",
+        "Pink Sugar", "Playboy", "Rihanna", "Sean John", "Skittles", "Starburst", "Tom Ford", "True Religion", "Usher",
+    };
+
+    static readonly (string abbr, string full)[] Brands =
+    {
+        ("C.Herrera", "Carolina Herrera"), ("C. Herrera", "Carolina Herrera"), ("TF.", "Tom Ford"), ("T.F", "Tom Ford"), ("T.Ford", "Tom Ford"),
+        ("Bond #9", "Bond No. 9"), ("B #9", "Bond No. 9"), ("B#9", "Bond No. 9"), ("V.S.", "Victoria's Secret"), ("V.S", "Victoria's Secret"),
+        ("E.L.", "Estée Lauder"), ("E.L", "Estée Lauder"), ("Estee Lauder", "Estée Lauder"), ("Calvin Klein", "Calvin Klein"), ("CK", "Calvin Klein"),
+        ("K Cole", "Kenneth Cole"), ("KCole", "Kenneth Cole"), ("Issey M.", "Issey Miyake"), ("Issey", "Issey Miyake"), ("M Kors", "Michael Kors"),
+        ("Marc J.", "Marc Jacobs"), ("Marc J", "Marc Jacobs"), ("M. Jacobs", "Marc Jacobs"), ("Marc Jacobs", "Marc Jacobs"), ("J-Lo", "Jennifer Lopez"),
+        ("Paris H.", "Paris Hilton"), ("Paris H", "Paris Hilton"), ("H. Berry", "Halle Berry"), ("H Berry", "Halle Berry"), ("Halle Berry", "Halle Berry"),
+        ("J Bieber", "Justin Bieber"), ("J. Bieber", "Justin Bieber"), ("Kim K", "Kim Kardashian"), ("C.D.", "Christian Dior"), ("Dior", "Dior"),
+        ("YSL", "Yves Saint Laurent"), ("H. Klum", "Heidi Klum"), ("BBW", "Bath & Body Works"), ("Bvl", "Bvlgari"), ("R.L", "Ralph Lauren"), ("RL", "Ralph Lauren"),
+        ("D & G", "Dolce & Gabbana"), ("D&G", "Dolce & Gabbana"), ("Mariah C.", "Mariah Carey"), ("S.J.P.", "Sarah Jessica Parker"), ("N.R.", "Narciso Rodriguez"),
+        ("J. Simp.", "Jessica Simpson"), ("J Choo", "Jimmy Choo"), ("T. H.", "Tommy Hilfiger"), ("Gwen S", "Gwen Stefani"), ("Katy P", "Katy Perry"),
+        ("Mad.", "Madonna"), ("V&R", "Viktor & Rolf"), ("K.V.D", "Kat Von D"), ("M.J.B", "Mary J. Blige"), ("Phil", "Philosophy"), ("C. D.G.", "Comme des Garçons"),
+        ("J.Varatos", "John Varvatos"), ("V.W.", "Vera Wang"), ("Vera Wang", "Vera Wang"), ("Adolfo D", "Adolfo Dominguez"), ("Max Azria", "BCBG Max Azria"),
+        ("T.Mugler", "Thierry Mugler"), ("Jo Malone", "Jo Malone"), ("Chanel", "Chanel"), ("Givenchy", "Givenchy"), ("Creed", "Creed"), ("Fendi", "Fendi"),
+        ("Gucci", "Gucci"), ("Burberry", "Burberry"), ("Prada", "Prada"), ("Hugo", "Hugo Boss"), ("Diesel", "Diesel"), ("Versace", "Versace"), ("Cartier", "Cartier"),
+        ("Kilian", "Kilian"), ("Nina Ricci", "Nina Ricci"), ("Coach", "Coach"), ("Nautica", "Nautica"), ("DKNY", "DKNY"), ("Perry Ellis", "Perry Ellis"),
+        ("Hollister", "Hollister"), ("Guess", "Guess"), ("Rihanna", "Rihanna"), ("Beyonce", "Beyoncé"), ("50 Cent", "50 Cent"), ("Lady GaGa", "Lady Gaga"),
+        ("Jay-Z", "Jay-Z"), ("Baby Phat", "Baby Phat"), ("L.Vuitton", "Louis Vuitton"), ("Maison M", "Maison Margiela"), ("Maison F", "Maison Francis Kurkdjian"),
+        ("Maison Francis", "Maison Francis Kurkdjian"), ("Byredo", "Byredo"), ("Le Labo", "Le Labo"), ("Parfums de Marly", "Parfums de Marly"),
+        ("Frederic M", "Frederic Malle"), ("T.Daxon", "Tiziana Terenzi"), ("J.Paul", "Jean Paul Gaultier"), ("Juicy", "Juicy Couture"),
+        ("Nicki Minaj", "Nicki Minaj"), ("Armani", "Armani"), ("Eternity", "Calvin Klein"), ("Cartier", "Cartier"), ("Adolfo D", "Adolfo Dominguez"),
+    };
+
+    static readonly Regex Gender = new(@"\s*(?:\((M|W|U)\)|\b(M|W)\b)\s*$", RegexOptions.Compiled);
+
+    static (string label, string note) Designer(string raw)
+    {
+        string scent = raw, brand = "";
+        var star = raw.IndexOf('*');
+        if (star >= 0) { scent = raw[..star].Trim(); brand = raw[(star + 1)..].Trim(); }
+        string g = "";
+        foreach (var part in new[] { brand, scent })
+        {
+            var m = Gender.Match(part);
+            if (m.Success && g == "") g = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+        }
+        scent = Gender.Replace(scent, "").Trim();
+        brand = Gender.Replace(brand, "").Trim().TrimEnd('(', ' ');
+        string? Lookup(string b) => Brands.FirstOrDefault(x => x.abbr.Equals(b, StringComparison.OrdinalIgnoreCase)).full;
+        var full = brand == "" ? "" : Lookup(brand) ?? Lookup(brand.TrimEnd('.', ' ')) ?? brand.TrimEnd('.', ' ');
+        var gl = g switch { "M" => " (Men's)", "W" => " (Women's)", "U" => " (Unisex)", _ => "" };
+        return ($"{scent} Type{gl}", full == "" ? "Designer-inspired" : $"Inspired by {full}");
+    }
+
+    static string SeedPath(string file)
+    {
+        var p = Path.Combine(AppContext.BaseDirectory, "Seed", file);
+        return File.Exists(p) ? p : Path.Combine("Seed", file);
+    }
+
+    public static void Import(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='catalog_2020_imported'") is not null) return;
+        var oils = SeedPath("oils.tsv"); var supplies = SeedPath("supplies.tsv");
+        if (!File.Exists(oils) || !File.Exists(supplies)) { Console.WriteLine("[catalog] Seed files not found; skipping price list import."); return; }
+
+        c.Exec("BEGIN");
+        var sort = (long)c.Row("SELECT COALESCE(MAX(sort),0) m FROM products")!["m"]! + 1;
+        var n = 0;
+        var seen = new HashSet<string>();
+        foreach (var line in File.ReadLines(oils).Skip(1))
+        {
+            var f = line.Split('\t');
+            if (f.Length < 5) continue;
+            var sec = Sections.FirstOrDefault(s => s.Code == f[0]);
+            if (sec is null) continue;
+            var raw = f[1].Trim();
+            var (label, note) = sec.Key == "designer" ? Designer(raw)
+                : BrandNamed.Contains(raw) ? ($"{raw} Type", "Designer-inspired") : (raw, "");
+            var key = sec.Key + "|" + label;
+            for (var i = 2; !seen.Add(key); i++) key = $"{sec.Key}|{label} #{i}";
+            label = key[(sec.Key.Length + 1)..];
+            for (var i = 0; i < sec.Sizes.Length && i + 2 < f.Length; i++)
+            {
+                if (!decimal.TryParse(f[i + 2], System.Globalization.CultureInfo.InvariantCulture, out var dollars)) continue;
+                var cents = (long)(dollars * 100);
+                c.Exec("""
+                    INSERT INTO products(name,category,description,price_cents,wholesale_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note)
+                    VALUES($n,$c,$d,$p,$p,$w,'',1,1,0,$s,$g,$o,$os,$l,$note)
+                    """,
+                    ("$n", $"{label} {sec.Suffix}"), ("$c", sec.Category), ("$d", sec.Description), ("$p", cents), ("$w", sec.Oz[i]),
+                    ("$s", sort), ("$g", label), ("$o", sec.Sizes[i]), ("$os", i), ("$l", sec.Key), ("$note", note));
+                n++;
+            }
+            sort++;
+        }
+
+        var opt = 0; string prevGroup = "";
+        foreach (var line in File.ReadLines(supplies).Skip(1))
+        {
+            var f = line.Split('\t');
+            if (f.Length < 6) continue;
+            var (cat, group, option, desc) = (f[0], f[1], f[2], f[5]);
+            var cents = (long)(decimal.Parse(f[3], System.Globalization.CultureInfo.InvariantCulture) * 100);
+            opt = group == prevGroup ? opt + 1 : 0;
+            if (group != prevGroup) sort++;
+            prevGroup = group;
+            c.Exec("""
+                INSERT INTO products(name,category,description,price_cents,wholesale_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note)
+                VALUES($n,$c,$d,$p,$p,$w,'',1,1,0,$s,$g,$o,$os,'','')
+                """,
+                ("$n", group), ("$c", cat), ("$d", desc), ("$p", cents), ("$w", int.Parse(f[4])), ("$s", sort),
+                ("$g", option == "" ? "" : group), ("$o", option), ("$os", opt));
+            n++;
+        }
+        c.Exec("INSERT INTO settings(key,value) VALUES('catalog_2020_imported','1')");
+        c.Exec("COMMIT");
+        Console.WriteLine($"[catalog] Imported {n} price-list items.");
+    }
+
+    // Products photographed by the shop (originally posted on its Yelp page). They have no price on the
+    // price list, so they come in hidden with price 0; staff set a price and switch them on.
+    public static void ImportPhotoDrafts(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='photo_drafts_imported'") is not null) return;
+        var file = SeedPath("photo_products.tsv");
+        if (!File.Exists(file)) return;
+        c.Exec("BEGIN");
+        foreach (var (name, img) in new[] { ("Prayer (Kufi) Cap", "kufi-knit"), ("Deluxe Kufi", "kufi-deluxe"), ("Blackseed Bitters", "black-seed-bitters"), ("Moringa Bitters", "moringa-bitters") })
+            c.Exec("UPDATE products SET image=$i WHERE name=$n AND image='' AND library=''", ("$i", $"/img/products/{img}.jpg"), ("$n", name));
+        var sort = (long)c.Row("SELECT COALESCE(MAX(sort),0) m FROM products")!["m"]! + 1;
+        string prev = ""; var opt = 0; var n = 0;
+        foreach (var line in File.ReadLines(file).Skip(1))
+        {
+            var f = line.Split('\t');
+            if (f.Length < 6) continue;
+            var (cat, group, option, img, desc) = (f[0], f[1], f[2], f[3], f[5]);
+            opt = group == prev ? opt + 1 : 0;
+            if (group != prev) sort++;
+            prev = group;
+            c.Exec("""
+                INSERT INTO products(name,category,description,price_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note)
+                VALUES($n,$c,$d,0,$w,$i,0,1,0,$s,$g,$o,$os,'','')
+                """,
+                ("$n", group), ("$c", cat), ("$d", desc), ("$w", int.Parse(f[4])), ("$i", $"/img/products/{img}.jpg"), ("$s", sort),
+                ("$g", option == "" ? "" : group), ("$o", option), ("$os", opt));
+            n++;
+        }
+        c.Exec("INSERT INTO settings(key,value) VALUES('photo_drafts_imported','1')");
+        c.Exec("COMMIT");
+        Console.WriteLine($"[catalog] Added {n} photo drafts (hidden until priced).");
+    }
+
+    // 5-star Google reviews of the shop, shown word for word with a Google label (source='google').
+    // Dates are approximate (Google shows "5 months ago"); staff can hide any of them under Reviews.
+    public static void ImportGoogleReviews(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='google_reviews_imported'") is not null) return;
+        var file = SeedPath("google_reviews.tsv");
+        if (!File.Exists(file)) return;
+        var asOf = new DateTime(2026, 10, 24, 12, 0, 0, DateTimeKind.Utc);
+        var rows = File.ReadLines(file).Skip(1).Select(l => l.Split('\t')).Where(f => f.Length >= 3).ToList();
+        c.Exec("BEGIN");
+        // Insert oldest first so the newest get the highest ids (lists are newest-first).
+        foreach (var f in rows.AsEnumerable().Reverse())
+            c.Exec("INSERT INTO reviews(name,rating,body,status,source,created_at) VALUES($n,5,$b,'approved','google',$d)",
+                ("$n", f[0]), ("$b", f[2]), ("$d", asOf.AddMonths(-int.Parse(f[1])).ToString("o")));
+        c.Exec("INSERT INTO settings(key,value) VALUES('google_reviews_imported','1')");
+        c.Exec("COMMIT");
+        Console.WriteLine($"[catalog] Added {rows.Count} Google reviews.");
+    }
+
+    // Products from the shop's full product gallery export (Products.pdf, pages 26-73), with prices.
+    // Also prices and publishes the drafts those pages cover.
+    public static void ImportGallery(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='gallery_products_imported'") is not null) return;
+        var file = SeedPath("gallery_products.tsv");
+        if (!File.Exists(file)) return;
+        c.Exec("BEGIN");
+        // The 18 Essential Palace scents replace the generic deodorant draft.
+        c.Exec("DELETE FROM products WHERE name='Natural Deodorant (assorted scents)' AND price_cents=0 AND library=''");
+        c.Exec("UPDATE products SET price_cents=2500, active=1 WHERE grp='Al-Falah Herbal Honey (16 oz)' AND price_cents=0");
+        c.Exec("""
+            UPDATE products SET price_cents=2000, tier_qty=3, tier_cents=1500, active=1, image='/img/products/castile-soap-3.jpg',
+              description='Liquid castile soap in several varieties, including raspberry, honey and sea moss. $15 each when you buy 3 or more.'
+            WHERE name='Liquid Castile Soap' AND library=''
+            """);
+        c.Exec("UPDATE products SET price_cents=3000, wholesale_cents=NULL WHERE name='Moringa Bitters' AND library=''");
+
+        var sort = (long)c.Row("SELECT COALESCE(MAX(sort),0) m FROM products")!["m"]! + 1;
+        string prev = ""; var n = 0;
+        foreach (var line in File.ReadLines(file).Skip(1))
+        {
+            var f = line.Split('\t');
+            if (f.Length < 9) continue;
+            var (cat, group, option, img, desc) = (f[0], f[1], f[2], f[3], f[8]);
+            var grp = option == "" ? "" : group;
+            // Join an existing size/flavor group (e.g. the honey drafts) instead of starting a new one.
+            var existing = grp == "" ? null : c.Row("SELECT sort, COALESCE(MAX(opt_sort),-1)+1 nxt FROM products WHERE grp=$g AND library='' GROUP BY sort", ("$g", grp));
+            if (existing is null && group != prev) sort++;
+            prev = group;
+            c.Exec("""
+                INSERT INTO products(name,category,description,price_cents,tier_qty,tier_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note)
+                VALUES($n,$c,$d,$p,$tq,$tc,$w,$i,1,1,0,$s,$g,$o,$os,'','')
+                """,
+                ("$n", group), ("$c", cat), ("$d", desc), ("$p", (long)(decimal.Parse(f[4], System.Globalization.CultureInfo.InvariantCulture) * 100)),
+                ("$tq", f[5] == "" ? 0 : int.Parse(f[5])), ("$tc", f[6] == "" ? 0 : (long)(decimal.Parse(f[6], System.Globalization.CultureInfo.InvariantCulture) * 100)),
+                ("$w", int.Parse(f[7])), ("$i", $"/img/products/{img}"), ("$s", existing is null ? sort : existing.Long("sort")),
+                ("$g", grp), ("$o", option), ("$os", existing is null ? (grp == "" ? 0 : c.Row("SELECT COUNT(*) k FROM products WHERE grp=$g AND library=''", ("$g", grp))!.Long("k")) : existing.Long("nxt")));
+            n++;
+        }
+        c.Exec("INSERT INTO settings(key,value) VALUES('gallery_products_imported','1')");
+        c.Exec("COMMIT");
+        Console.WriteLine($"[catalog] Added {n} gallery products.");
+    }
+}
