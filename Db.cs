@@ -1,0 +1,244 @@
+using Microsoft.Data.Sqlite;
+
+namespace DawahBookshop;
+
+public static class Db
+{
+    public static string Dir = "data";
+    public static string Path => System.IO.Path.Combine(Dir, "dawah.db");
+
+    public static SqliteConnection Open()
+    {
+        var c = new SqliteConnection($"Data Source={Path};Foreign Keys=True");
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;";
+        cmd.ExecuteNonQuery();
+        return c;
+    }
+
+    static SqliteCommand Cmd(SqliteConnection c, string sql, (string, object?)[] p)
+    {
+        var cmd = c.CreateCommand();
+        cmd.CommandText = sql;
+        foreach (var (k, v) in p) cmd.Parameters.AddWithValue(k, v ?? DBNull.Value);
+        return cmd;
+    }
+
+    public static List<Dictionary<string, object?>> Rows(this SqliteConnection c, string sql, params (string, object?)[] p)
+    {
+        using var cmd = Cmd(c, sql, p);
+        using var r = cmd.ExecuteReader();
+        var list = new List<Dictionary<string, object?>>();
+        while (r.Read())
+        {
+            var d = new Dictionary<string, object?>();
+            for (var i = 0; i < r.FieldCount; i++) d[r.GetName(i)] = r.IsDBNull(i) ? null : r.GetValue(i);
+            list.Add(d);
+        }
+        return list;
+    }
+
+    public static Dictionary<string, object?>? Row(this SqliteConnection c, string sql, params (string, object?)[] p)
+        => c.Rows(sql, p).FirstOrDefault();
+
+    public static long Exec(this SqliteConnection c, string sql, params (string, object?)[] p)
+    {
+        using var cmd = Cmd(c, sql, p);
+        cmd.ExecuteNonQuery();
+        return c.Row("SELECT last_insert_rowid() AS id")!["id"] is long id ? id : 0;
+    }
+
+    public static long Long(this Dictionary<string, object?> d, string k) => d[k] is null ? 0 : Convert.ToInt64(d[k]);
+    public static string Str(this Dictionary<string, object?> d, string k) => d.TryGetValue(k, out var v) && v is not null ? v.ToString()! : "";
+
+    public static void Init()
+    {
+        Directory.CreateDirectory(Dir);
+        Directory.CreateDirectory(System.IO.Path.Combine(Dir, "uploads"));
+        using var c = Open();
+        c.Exec("""
+        CREATE TABLE IF NOT EXISTS products(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+          price_cents INTEGER NOT NULL, wholesale_cents INTEGER,
+          bundle_qty INTEGER NOT NULL DEFAULT 0, bundle_cents INTEGER NOT NULL DEFAULT 0,
+          weight_oz INTEGER NOT NULL DEFAULT 4, image TEXT NOT NULL DEFAULT '',
+          active INTEGER NOT NULL DEFAULT 1, in_stock INTEGER NOT NULL DEFAULT 1,
+          featured INTEGER NOT NULL DEFAULT 0, sort INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS customers(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
+          business_name TEXT NOT NULL, contact_name TEXT NOT NULL, phone TEXT NOT NULL,
+          addr1 TEXT NOT NULL, addr2 TEXT NOT NULL DEFAULT '', city TEXT NOT NULL, state TEXT NOT NULL, zip TEXT NOT NULL,
+          resale_cert TEXT NOT NULL DEFAULT '', about TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'pending', tax_exempt INTEGER NOT NULL DEFAULT 0, net_terms INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS staff(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS sessions(
+          token TEXT PRIMARY KEY, kind TEXT NOT NULL, user_id INTEGER NOT NULL, expires_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS orders(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE,
+          created_at TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'retail', customer_id INTEGER,
+          status TEXT NOT NULL, payment_status TEXT NOT NULL DEFAULT 'unpaid', payment_method TEXT NOT NULL DEFAULT '',
+          paid_at TEXT, stripe_session TEXT,
+          name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL,
+          ship_method TEXT NOT NULL, addr1 TEXT NOT NULL DEFAULT '', addr2 TEXT NOT NULL DEFAULT '',
+          city TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT '', zip TEXT NOT NULL DEFAULT '',
+          notes TEXT NOT NULL DEFAULT '', staff_notes TEXT NOT NULL DEFAULT '',
+          subtotal_cents INTEGER NOT NULL, shipping_cents INTEGER NOT NULL, tax_cents INTEGER NOT NULL, total_cents INTEGER NOT NULL,
+          weight_oz INTEGER NOT NULL DEFAULT 0,
+          carrier TEXT NOT NULL DEFAULT 'UPS', tracking TEXT NOT NULL DEFAULT '', shipped_at TEXT,
+          seen INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS order_items(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL REFERENCES orders(id),
+          product_id INTEGER, name TEXT NOT NULL, qty INTEGER NOT NULL, line_cents INTEGER NOT NULL, weight_oz INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS ix_orders_status ON orders(status);
+        CREATE TABLE IF NOT EXISTS reviews(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER, order_id INTEGER,
+          name TEXT NOT NULL, city TEXT NOT NULL DEFAULT '', rating INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending', verified INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'web',
+          reply TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS messages(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '',
+          topic TEXT NOT NULL DEFAULT '', body TEXT NOT NULL, handled INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
+        """);
+
+        foreach (var (k, v) in Settings.Defaults)
+            c.Exec("INSERT OR IGNORE INTO settings(key,value) VALUES($k,$v)", ("$k", k), ("$v", v));
+
+        // Size options: rows sharing a `grp` are one product with several sizes (`opt`).
+        // `library` marks oils shown in the Oil Library instead of the main shop grid.
+        AddColumn(c, "products", "grp", "TEXT NOT NULL DEFAULT ''");
+        AddColumn(c, "products", "opt", "TEXT NOT NULL DEFAULT ''");
+        AddColumn(c, "products", "opt_sort", "INTEGER NOT NULL DEFAULT 0");
+        AddColumn(c, "products", "library", "TEXT NOT NULL DEFAULT ''");
+        AddColumn(c, "products", "note", "TEXT NOT NULL DEFAULT ''");
+        // Quantity price: buying tier_qty or more makes every unit tier_cents (retail only).
+        AddColumn(c, "products", "tier_qty", "INTEGER NOT NULL DEFAULT 0");
+        AddColumn(c, "products", "tier_cents", "INTEGER NOT NULL DEFAULT 0");
+        c.Exec("CREATE INDEX IF NOT EXISTS ix_products_library ON products(library, grp)");
+        // What staff actually shipped in and paid for the label, to compare with what the customer was charged.
+        AddColumn(c, "orders", "box", "TEXT NOT NULL DEFAULT ''");
+        AddColumn(c, "orders", "label_cents", "INTEGER");
+        c.Exec("UPDATE settings SET value=$v WHERE key='announcement' AND value=$old",
+            ("$v", Settings.Defaults["announcement"]), ("$old", "Free pickup on Crenshaw · UPS shipping nationwide · Wholesale accounts welcome"));
+
+        if ((long)c.Row("SELECT COUNT(*) n FROM products")!["n"]! == 0) Seed(c);
+        Catalog.Import(c);
+        Catalog.ImportPhotoDrafts(c);
+        Catalog.ImportGallery(c);
+        Catalog.ImportGoogleReviews(c);
+    }
+
+    static void AddColumn(SqliteConnection c, string table, string col, string def)
+    {
+        if (!c.Rows($"PRAGMA table_info({table})").Any(r => r.Str("name") == col))
+            c.Exec($"ALTER TABLE {table} ADD COLUMN {col} {def}");
+    }
+
+    // Products from the old dawahbookshop.net gallery. Weights are estimates in ounces (editable in the admin).
+    static void Seed(SqliteConnection c)
+    {
+        (string name, string cat, int cents, int oz, string img, string desc, int bundleQty, int bundleCents, bool feat)[] items =
+        {
+            ("Sage Variety", "Sage & Smudging", 0, 1, "sage-variety", "Assorted sage bundles. Ask in store for what is currently available.", 0, 0, false),
+            ("Small Sage", "Sage & Smudging", 300, 1, "small-sage", "Small sage bundle for cleansing your home and space. 2 for $5.", 2, 500, true),
+            ("Large Sage", "Sage & Smudging", 400, 2, "large-sage", "Large sage bundle. 2 for $7.", 2, 700, true),
+            ("Palo Santo", "Sage & Smudging", 500, 1, "palo-santo", "Palo santo wood sticks with a warm, sweet aroma.", 0, 0, true),
+            ("Sweet Grass", "Sage & Smudging", 500, 1, "sweet-grass", "Sweet grass braid, traditionally burned for a mellow, vanilla-like scent.", 0, 0, false),
+            ("Smudge Kit 1", "Sage & Smudging", 800, 6, "smudge-kit-1", "Ready-to-use smudge kit.", 0, 0, false),
+            ("Smudge Kit 2", "Sage & Smudging", 800, 6, "smudge-kit-2", "Ready-to-use smudge kit.", 0, 0, false),
+            ("Smudge Kit 3", "Sage & Smudging", 800, 6, "smudge-kit-3", "Ready-to-use smudge kit.", 0, 0, false),
+            ("Smudge Kit 4", "Sage & Smudging", 800, 6, "smudge-kit-4", "Ready-to-use smudge kit.", 0, 0, false),
+            ("Smudge Spray", "Sage & Smudging", 800, 4, "smudge-spray", "Smudge spray for a quick, smoke-free refresh.", 0, 0, false),
+
+            ("Shea Butter Variety", "Shea Butter", 1200, 8, "shea-variety", "Choose from our variety of scented and unscented shea butters.", 0, 0, false),
+            ("Yellow Shea Butter", "Shea Butter", 800, 8, "yellow-shea", "Raw yellow shea butter for skin and hair.", 0, 0, true),
+            ("White Shea Butter", "Shea Butter", 800, 8, "white-shea", "Refined white shea butter, smooth and neutral.", 0, 0, false),
+            ("Lavender Shea Butter", "Shea Butter", 800, 8, "lavender-shea", "Shea butter blended with lavender.", 0, 0, false),
+            ("Mango Shea Butter", "Shea Butter", 800, 8, "mango-shea", "Shea butter blended with mango.", 0, 0, false),
+            ("Shea Cocoa Butter & Shea Butter", "Shea Butter", 800, 8, "cocoa-shea", "A rich blend of cocoa butter and shea butter.", 0, 0, false),
+            ("Black Seed Shea Butter", "Shea Butter", 800, 8, "black-seed-shea", "Shea butter infused with black seed.", 0, 0, false),
+            ("Tea Tree Shea Butter", "Shea Butter", 800, 8, "tea-tree-shea", "Shea butter with tea tree.", 0, 0, false),
+            ("Mango Butter", "Shea Butter", 1200, 8, "mango-butter", "Pure mango butter, a lighter alternative to shea.", 0, 0, false),
+            ("Shea Coco Butter", "Shea Butter", 1200, 8, "shea-coco-butter", "Shea butter blended with coconut.", 0, 0, false),
+
+            ("Dead Sea Salt", "Salt", 500, 16, "dead-sea-salt", "Mineral-rich Dead Sea salt for baths and soaks.", 0, 0, false),
+            ("Himalayan Salt (Fine)", "Salt", 500, 16, "himalayan-fine", "Fine-grain Himalayan pink salt.", 0, 0, false),
+            ("Himalayan Salt (Rock)", "Salt", 500, 16, "himalayan-rock", "Coarse Himalayan pink salt rock.", 0, 0, false),
+
+            ("All Natural Bee's Wax", "Wax", 1000, 4, "beeswax", "All natural beeswax.", 0, 0, false),
+
+            ("Sea Moss Bitters", "Bitters", 3500, 16, "bitters", "Sea moss bitters. Not intended to diagnose, treat, or cure any condition.", 0, 0, true),
+            ("Soursop Bitters", "Bitters", 3000, 16, "bitters", "Soursop bitters. Not intended to diagnose, treat, or cure any condition.", 0, 0, false),
+        };
+        var sort = 0;
+        foreach (var i in items)
+            c.Exec("""
+            INSERT INTO products(name,category,description,price_cents,weight_oz,image,bundle_qty,bundle_cents,featured,sort,in_stock)
+            VALUES($n,$c,$d,$p,$w,$i,$bq,$bc,$f,$s,$st)
+            """,
+                ("$n", i.name), ("$c", i.cat), ("$d", i.desc), ("$p", i.cents), ("$w", i.oz),
+                ("$i", $"/img/products/{i.img}.jpg"), ("$bq", i.bundleQty), ("$bc", i.bundleCents),
+                ("$f", i.feat ? 1 : 0), ("$s", sort++),
+                // "Sage Variety" has no listed price on the old site; keep it hidden until a price is set.
+                ("$st", i.cents > 0 ? 1 : 0));
+        c.Exec("UPDATE products SET active=0 WHERE price_cents=0");
+    }
+}
+
+public static class Settings
+{
+    public static readonly Dictionary<string, string> Defaults = new()
+    {
+        ["shop_name"] = "Dawah Bookshop",
+        ["shop_phone"] = "(323) 299-0335",
+        ["shop_email"] = "dawahbooks@sbcglobal.net",
+        ["shop_address"] = "4801 Crenshaw Blvd, Los Angeles, CA 90043",
+        ["notify_email"] = "dawahbooks@sbcglobal.net",
+        ["tax_rate_pct"] = "9.5",
+        ["pickup_enabled"] = "1",
+        ["wholesale_default_discount_pct"] = "40",
+        ["wholesale_min_cents"] = "15000",
+        ["free_ship_over_cents"] = "0",
+        ["ship_extra_per_lb_cents"] = "150",
+        // Carriers offered at checkout, and what customers pay each by package weight.
+        ["ship_carriers"] = "usps,ups",
+        ["ship_tiers"] = "[{\"max_oz\":16,\"cents\":800},{\"max_oz\":48,\"cents\":1100},{\"max_oz\":80,\"cents\":1500},{\"max_oz\":160,\"cents\":2200}]",
+        ["usps_tiers"] = "[{\"max_oz\":16,\"cents\":700},{\"max_oz\":48,\"cents\":1050},{\"max_oz\":80,\"cents\":1450},{\"max_oz\":160,\"cents\":2300}]",
+        ["usps_extra_per_lb_cents"] = "200",
+        // Boxes staff can ship in (flat-rate / Simple Rate), with a typical label cost to compare against.
+        ["ship_boxes"] = """
+            [{"carrier":"USPS","name":"Priority Mail Flat Rate Envelope","max_lb":70,"cents":1100},
+             {"carrier":"USPS","name":"Small Flat Rate Box","max_lb":70,"cents":1200},
+             {"carrier":"USPS","name":"Medium Flat Rate Box","max_lb":70,"cents":2100},
+             {"carrier":"USPS","name":"Large Flat Rate Box","max_lb":70,"cents":2800},
+             {"carrier":"UPS","name":"Simple Rate XS box","max_lb":50,"cents":1100},
+             {"carrier":"UPS","name":"Simple Rate S box","max_lb":50,"cents":1300},
+             {"carrier":"UPS","name":"Simple Rate M box","max_lb":50,"cents":1800},
+             {"carrier":"UPS","name":"Simple Rate L box","max_lb":50,"cents":2500},
+             {"carrier":"UPS","name":"Simple Rate XL box","max_lb":50,"cents":3500}]
+            """,
+        ["announcement"] = "Free pickup on Crenshaw · USPS & UPS shipping nationwide · Wholesale accounts welcome",
+        ["yelp_url"] = "https://www.yelp.com/biz/dawah-bookshop-los-angeles",
+        ["yelp_rating"] = "", // blank hides the overall star number (enter e.g. 4.5 in Settings to show it)
+        ["yelp_count"] = "81",
+        ["google_reviews_url"] = "https://www.google.com/maps?cid=16188118729822345106",
+        ["google_rating"] = "4.6",
+        ["google_count"] = "452",
+        ["google_place_id"] = "",
+        ["instagram_url"] = "https://www.instagram.com/dawahbookshop/",
+        // Yelp reviews shown via Yelp's official embed: one "reviewId|userId|Name" per line.
+        ["yelp_embeds"] = string.Join("\n",
+            "K1xQXmP-NLjsdV1BgHpkIA|7RKX75h8jUm1jAn2Z3B-8g|Isiah G.", "ZeqeTZTrsAMPuNTn9odvZg|8Jhmo1BJAK4A6Ww0R3KxbA|Terrell L.",
+            "IKEs0wXtS-cw34pL2_Iy9A|lWl9BUmEjEYeMyleRPGplQ|Nelda H.", "2gVjdHVyFmEdE2ywpD_cEA|0y3pwjNyemqvLKNh_ho_ZA|LeBrese B.",
+            "SDbimFFdG-cW-Ck7KoPAZg|kOpt0-Af5GB2HUA8VXNT1w|Samantha V.", "3Y3ISZFK2W43Zfh20Y5_zA|gQAP0qXxOZEO5mvmzcKQEQ|Latecia T.",
+            "tQbxkrUUK_o3qat5HsS-7w|hMrJbbAyTAje_ZLlsrGSpQ|Cuzimzay T.", "waz2ESpFg_FdJJdBLEt-lg|bbnLNpwGK4CiBNLuTjzqLg|Shauna D.",
+            "xM3xfbmZh7yTOXgjcO-CyQ|3HqOD6RpClRoPg7d8nrlGg|Bridgette R.", "mqWAxHBMjj7FJx7NS0t2gw|DPmLB_7iDYyVQw6GBvRACA|Qwanea C."),
+    };
+
+    public static Dictionary<string, string> All(SqliteConnection c)
+        => c.Rows("SELECT key,value FROM settings").ToDictionary(r => r.Str("key"), r => r.Str("value"));
+}
