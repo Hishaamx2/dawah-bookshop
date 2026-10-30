@@ -1,0 +1,146 @@
+# Dawah Bookshop: store + order system
+
+A storefront, checkout, wholesale accounts, and a staff dashboard for packing and shipping orders.
+ASP.NET Core (.NET 10) + SQLite. No separate database server. Everything lives in the `data/` folder.
+
+## Run it
+
+```
+dotnet run
+```
+
+Open http://localhost:5000 (the port is printed). **First run prints a staff login** (user `admin`
+and a random password). Sign in at `/admin/`, then change the password under Settings.
+To set or reset the admin password: `dotnet run -- reset-admin NewPassword123`.
+
+## How an order flows
+
+1. Customer shops, checks out (USPS or UPS shipping, priced by weight, or free pickup at 4801 Crenshaw).
+2. The order lands in **/admin/** under *To pack* with a red marker, a badge on the tab, and
+   (if you click "Sound off") a beep. If email is configured, the shop inbox gets an email too.
+3. Staff open the order: ship-to address (Copy button), items to tick off, customer note, phone/email.
+   **Print packing slip** or **Print pick list** (all items across open orders).
+4. Pick the carrier and box, buy the label (USPS Click-N-Ship or ups.com), enter the **label cost** and
+   **tracking number**, click **Mark shipped**. The customer is emailed a tracking link for that carrier.
+   The panel shows whether the label cost more or less than the customer paid for shipping, and the
+   Orders tab totals that for the last 30 days.
+5. Pickup orders: **Mark picked up**.
+
+## Wholesale
+
+Buyers apply at `/wholesale.html`, staff approve under **Wholesale** (and can mark an account
+tax-exempt and/or on invoice terms). Approved buyers sign in to see wholesale prices
+(per-product price, or the default % discount from Settings), with a minimum order.
+
+## Price list & Oil Library
+
+The shop's Nov 2020 price list (the 27-page PDF) was transcribed into `Seed/oils.tsv` and
+`Seed/supplies.tsv` and is imported automatically the first time the site starts (once only).
+
+- **Oil Library** (`/oils.html`): ~1,650 scents in six sections (incense/burning oils, burning oils on
+  sale, body oils, designer-inspired body oils, essential & carrier oils, imported Arabian oils), each
+  with its sizes (½ lb / 1 lb / 5 lb or 1 / 4 / 8 / 16 oz, etc.). Staff edit prices, stock and
+  visibility under **Oil Library** in the dashboard.
+- **Supplies** (sticks, cones, charcoal, resins, prayer items, soaps, bases, bottles, jars...) are
+  normal shop products; ones with sizes show a size picker. Add photos in **Products**.
+- Designer-type and brand-named oils are listed as "*Name* Type" with an "Inspired by ..." line and a
+  not-affiliated disclaimer on the Designer page.
+- Price-list items have their wholesale price set equal to the listed price (the list is already
+  wholesale-level), so the default wholesale discount does not apply to them.
+
+## Shop photos
+
+83 photos the shop posted on its Yelp page (customer-posted photos were left out) were reviewed;
+56 are now in `wwwroot/img/products/`. They're used on the kufi and bitters products, an
+"On our shelves" gallery on the Our Story page, and the essential-oils tab of the Oil Library.
+Products shown in those photos that weren't on the price list (Bajen body bars, Al-Falah honeys,
+Hemani oils, deodorants, toothpastes, capsules, diffuser, burner...) were added as **hidden drafts with
+no price** (`Seed/photo_products.tsv`). In the dashboard: Products > **Show drafts**, set a price, tick
+*Visible in shop*. The site won't show a product priced at $0.
+
+## Product gallery export
+
+`Products.pdf` (the shop's full Wix product gallery, 73 items) added 57 rows from
+`Seed/gallery_products.tsv`: bitters and herbal tonics, Attote, Chekora, black seed soaps,
+Essential Palace deodorants (18 scents), a sixth Al-Falah honey, and 19 herbal teas. It also priced and
+published the honey and castile soap drafts. Castile soap uses a **quantity price** ($20, or $15 each for
+3+), which staff can set on any product in the edit form.
+
+## Google reviews (home page)
+
+The home page leads with the Google rating (4.6 from 452 reviews, set under Settings > Website) and links
+to the Google listing. To also show live Google review cards (Google only allows this through its API):
+
+1. In Google Cloud Console, create a project, enable **Places API (New)**, and create an **API key**
+   (restrict it to the Places API).
+2. Set the environment variable `GOOGLE_PLACES_API_KEY` to that key and restart the site.
+
+The site then finds the listing automatically, shows the 4-5 star reviews Google returns (Google
+returns up to 5), updates the rating/count, and links "Write a review" straight to Google's review
+form. Results are cached for 6 hours, so it makes only a few calls a day.
+
+## Reviews
+
+- Customers can review the shop (home page) or any product (product page). Every review waits under
+  **Reviews** in the dashboard until staff approve it; staff can also post a public reply or hide it.
+- After an order ships or is picked up, the customer's order page lets them review each item. Those
+  reviews show a **Verified purchase** badge.
+- **Add an in-store review** lets staff post feedback a walk-in customer gave and agreed to share.
+- Public reviews show only first name + last initial.
+- The Yelp badge (rating, count, link) is set under Settings > Website. Update the numbers from your
+  Yelp page now and then, or blank the rating to hide it. Yelp reviews themselves are not copied onto
+  the site (Yelp's terms don't allow it); the badge links to them instead.
+
+## Other pages
+
+`about.html` (our story), `faq.html`, `policies.html` (shipping, returns, privacy, terms),
+`contact.html` (form messages land in the dashboard **Inbox**), `product.html?id=N` (one page per
+product), and `price-sheet.html` (printable wholesale price list for signed-in wholesale buyers).
+
+**Before launch, read `policies.html` and `faq.html` and adjust them.** The return window, damage
+reporting window and shipping times are sensible drafts, not your confirmed policy.
+
+## Turning on card payments (Stripe)
+
+Without Stripe, orders are saved as "pay later" and staff mark them paid (cash, phone, Zelle...).
+To take cards online, create a Stripe account, then set:
+
+| Variable | Value |
+|---|---|
+| `STRIPE_SECRET_KEY` | `sk_live_...` (use `sk_test_...` first) |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_...` from a webhook pointing at `https://YOURSITE/stripe/webhook`, event `checkout.session.completed` |
+| `PUBLIC_URL` | `https://YOURSITE` |
+
+Card orders appear for staff only after payment succeeds.
+
+## Email alerts (optional)
+
+Set `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Staff alerts go to the
+"Notification email" in Settings; customers get confirmation and shipped emails.
+
+## Shipping (USPS and UPS)
+
+Settings has a rate table per carrier: what the customer pays for a package up to a given weight, plus
+an amount per extra pound. Each carrier can be switched off. The **Shipping boxes** list holds the
+flat-rate boxes (USPS Flat Rate, UPS Simple Rate) with a typical label cost. When packing, staff choose
+"own box, priced by weight" or one of those boxes; boxes over their weight limit are greyed out and the
+cheapest one that fits is marked. The box costs and rate tables shipped with the site are placeholders:
+copy current prices from usps.com / ups.com, and adjust the rate tables once the 30-day total shows
+whether shipping is covering label costs.
+
+## Settings you should review
+
+Tax rate (9.5% is a placeholder for LA), USPS and UPS rate tiers, box costs, wholesale discount and
+minimum, product weights. All are editable in the dashboard. They are estimates until you set them.
+
+## Deploying
+
+Needs any host that runs .NET 10 (a small VPS, Azure App Service, Fly.io, Railway...) with HTTPS and a
+persistent disk for `data/` (set `DATA_DIR` to its path). **Back up `data/dawah.db` regularly**.
+It holds all orders and accounts.
+
+## Google reviews in the home-page strip
+
+14 five-star Google reviews (`Seed/google_reviews.tsv`, imported once) are shown word for word with
+the reviewer's Google name and a "Google" label linking to the listing. Dates are approximate months
+(Google shows "5 months ago"). Staff can hide any of them, or approve new ones, under **Reviews**.
