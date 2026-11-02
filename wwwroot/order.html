@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Order | Dawah Bookshop</title>
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main id="main"><section class="block" style="padding-top:32px"><div class="wrap" style="max-width:760px" id="omain"><p class="empty">Loading your order&hellip;</p></div></section></main>
+<script src="/app.js"></script>
+<script>
+(async () => {
+  const cfg = await mountChrome();
+  const p = new URLSearchParams(location.search), token = p.get('t');
+  const main = $('#omain');
+  if (!token) { main.innerHTML = '<div class="empty"><p>No order selected.</p><a class="btn" href="/shop.html">Back to the shop</a></div>'; return; }
+  let o;
+  try { o = await api('/api/orders/' + encodeURIComponent(token)); } catch (e) { main.innerHTML = `<div class="empty"><p>${esc(e.message)}</p><a class="btn" href="/shop.html">Back to the shop</a></div>`; return; }
+  if (o.status === 'new' || o.status === 'packing' || o.status === 'shipped') Cart.clear();
+  const pickup = o.ship_method === 'pickup';
+  const steps = pickup ? [['new', 'Received'], ['packing', 'Packing'], ['picked_up', 'Picked up']] : [['new', 'Received'], ['packing', 'Packing'], ['shipped', 'Shipped']];
+  const order = ['new', 'packing', 'shipped', 'delivered', 'picked_up'];
+  const at = o.status === 'delivered' ? 2 : steps.findIndex(s => s[0] === o.status);
+  let banner = '';
+  if (o.status === 'pending_payment') banner = p.get('cancelled') ? '<div class="alert info">Payment was cancelled, so your order has not been placed yet. If you were charged, call us at ' + esc(cfg.shop.phone) + '.</div>' : '<div class="alert info">We\'re confirming your payment&hellip; refresh this page in a moment.</div>';
+  else if (o.status === 'cancelled') banner = '<div class="alert err">This order was cancelled.</div>';
+  else if (p.get('new') || p.get('paid')) banner = `<div class="alert ok"><strong>Thank you, ${esc(o.name.split(' ')[0])}!</strong> Your order is in and our team has been notified. ${o.payment_status === 'paid' ? 'Payment received.' : o.payment_method === 'invoice' ? 'We\'ll bill you on your account terms.' : 'We\'ll reach out shortly to take payment.'}</div>`;
+  const dest = pickup ? `<p><strong>Pick up at</strong><br>${esc(cfg.shop.address)}</p>` : `<p><strong>Shipping to</strong><br>${esc(o.name)}<br>${esc(o.addr1)} ${esc(o.addr2)}<br>${esc(o.city)}, ${esc(o.state)} ${esc(o.zip)}</p>`;
+  const track = o.tracking ? `<div class="alert ok"><strong>${esc(o.carrier)} tracking:</strong> <a href="${esc(o.track_url)}" target="_blank" rel="noopener">${esc(o.tracking)}</a></div>` : '';
+  main.innerHTML = `${banner}<div class="panel">
+    <div class="section-head" style="margin-bottom:0"><h1 style="font-size:2rem;margin:0">Order ${esc(o.number)}</h1>
+      <span class="badge ${o.payment_status === 'paid' ? '' : 'gold'}">${o.payment_status === 'paid' ? 'Paid' : o.payment_method === 'invoice' ? 'Invoice' : 'Payment pending'}</span></div>
+    <p class="muted small">Placed ${new Date(o.created_at).toLocaleString()}${o.kind === 'wholesale' ? ' &middot; Wholesale' : ''}</p>
+    ${at >= 0 && o.status !== 'cancelled' ? `<div class="status-steps">${steps.map((s, i) => `<div class="${i <= at ? 'on' : ''}">${s[1]}</div>`).join('')}</div>` : ''}
+    ${track}${dest}
+    <table class="t"><tbody>${o.items.map(i => `<tr><td>${esc(i.name)} &times; ${i.qty}</td><td class="right">${money(i.line_cents)}</td></tr>`).join('')}</tbody></table>
+    <div class="totals" style="margin-top:12px"><div><span>Subtotal</span><span>${money(o.subtotal_cents)}</span></div><div><span>Shipping</span><span>${pickup ? 'Pickup' : money(o.shipping_cents)}</span></div><div><span>Tax</span><span>${money(o.tax_cents)}</span></div><div class="grand"><span>Total</span><span>${money(o.total_cents)}</span></div></div>
+    <p class="small muted" style="margin:16px 0 0">Questions? Call <a href="tel:${esc(cfg.shop.phone.replace(/\D/g, ''))}">${esc(cfg.shop.phone)}</a> and mention order ${esc(o.number)}. Bookmark this page to check your order status.</p></div>`;
+  if (o.status === 'pending_payment' && p.get('paid')) setTimeout(() => location.reload(), 4000);
+
+  // Verified reviews open once the order has shipped or been picked up.
+  if (['shipped', 'delivered', 'picked_up'].includes(o.status)) {
+    const items = o.items.filter(i => i.product_id);
+    main.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:20px"><h2>How was everything?</h2>
+      <p class="small muted">Reviews from your order are marked <span class="badge">Verified purchase</span>.</p>
+      ${items.map(i => `<div class="act" style="border-top:1px solid var(--line);padding-top:14px;margin-top:14px">
+        <div class="section-head" style="margin:0"><strong>${esc(i.name)}</strong>${i.reviewed ? '<span class="badge">Reviewed &mdash; thank you!</span>' : `<button class="btn sm ghost" data-rv="${i.product_id}">Review this item</button>`}</div>
+        <div id="rv${i.product_id}"></div></div>`).join('')}</div>`);
+    $$('[data-rv]').forEach(b => b.onclick = () => {
+      b.hidden = true;
+      reviewForm($('#rv' + b.dataset.rv), { product_id: +b.dataset.rv, order_token: token });
+      const n = $(`#rv${b.dataset.rv} input[id$="n"]`); if (n) n.value = o.name.split(' ')[0];
+    });
+  }
+})();
+</script>
+</body>
+</html>

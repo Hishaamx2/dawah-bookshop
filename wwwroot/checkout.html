@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout | Dawah Bookshop</title>
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>.co { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: start; } @media (max-width: 880px) { .co { grid-template-columns: 1fr; } .co aside { order: -1; } } .co aside { position: sticky; top: 90px; }</style>
+</head>
+<body>
+<section class="block" style="padding-top:32px" id="main"><div class="wrap">
+  <h1 style="font-size:2.2rem">Checkout</h1>
+  <div id="empty" class="empty" hidden><p>Your cart is empty.</p><a class="btn" href="/shop.html">Browse the shop</a></div>
+  <form id="f" class="co" novalidate hidden>
+    <div>
+      <div class="panel" style="margin-bottom:20px">
+        <div id="wsnote"></div>
+        <h2>Contact</h2>
+        <div class="row"><div class="field"><label for="name">Full name</label><input id="name" autocomplete="name" required></div>
+          <div class="field"><label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" required></div></div>
+        <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
+      </div>
+      <div class="panel" style="margin-bottom:20px">
+        <h2>Delivery</h2>
+        <div id="shipchoices"></div>
+        <label class="choice" id="pickupChoice"><input type="radio" name="ship" value="pickup"><span><strong>Pick up at the shop &mdash; free</strong><span class="small muted">4801 Crenshaw Blvd, Los Angeles. We'll let you know when it's ready.</span></span></label>
+        <div id="addr" style="margin-top:14px">
+          <div class="field"><label for="addr1">Street address</label><input id="addr1" autocomplete="address-line1"></div>
+          <div class="field"><label for="addr2">Apt, suite, etc. (optional)</label><input id="addr2" autocomplete="address-line2"></div>
+          <div class="row3"><div class="field"><label for="city">City</label><input id="city" autocomplete="address-level2"></div>
+            <div class="field"><label for="state">State</label><input id="state" maxlength="2" placeholder="CA" autocomplete="address-level1" style="text-transform:uppercase"></div>
+            <div class="field"><label for="zip">ZIP</label><input id="zip" inputmode="numeric" autocomplete="postal-code"></div></div>
+        </div>
+        <div class="field"><label for="notes">Order notes (optional)</label><textarea id="notes" rows="2" placeholder="Gate code, gift note, scent preferences&hellip;"></textarea></div>
+      </div>
+      <div class="panel" id="paypanel">
+        <h2>Payment</h2><div id="paychoices"></div>
+      </div>
+    </div>
+    <aside class="panel"><h2>Order summary</h2><div id="sum"></div>
+      <div id="err" class="alert err" role="alert" hidden></div>
+      <button class="btn" id="go" style="width:100%;margin-top:14px" type="submit">Place order</button>
+      <p class="small muted center" style="margin:10px 0 0" id="fine"></p></aside>
+  </form>
+</div></section>
+<script src="/app.js"></script>
+<script>
+(async () => {
+  const cfg = await mountChrome();
+  const f = $('#f'), val = id => $('#' + id).value.trim();
+  if (!Cart.count()) { $('#empty').hidden = false; return; }
+  f.hidden = false;
+  const c = cfg.customer;
+  if (c) {
+    $('#wsnote').innerHTML = `<div class="alert ok">Wholesale order for <strong>${esc(c.business_name)}</strong>.${c.tax_exempt ? ' Sales tax exempt (resale).' : ''}</div>`;
+    Object.entries({ name: c.contact_name, phone: c.phone, email: c.email, addr1: c.addr1, addr2: c.addr2, city: c.city, state: c.state, zip: c.zip }).forEach(([k, v]) => $('#' + k).value = v || '');
+  }
+  const CARRIER_NOTE = { usps: 'We pack your order and send it with the U.S. Postal Service.', ups: 'We pack your order and send it with UPS.' };
+  const carriers = cfg.ship_carriers || [];
+  $('#shipchoices').innerHTML = carriers.map((k, i) => `<label class="choice"><input type="radio" name="ship" value="${k.key}" ${i === 0 ? 'checked' : ''}><span><strong>Ship with ${esc(k.name)} <span class="shipprice" data-c="${k.key}"></span></strong><span class="small muted">${CARRIER_NOTE[k.key] || ''}</span></span></label>`).join('');
+  if (!cfg.pickup_enabled) $('#pickupChoice').hidden = true;
+  if (!carriers.length) document.querySelector('[name=ship][value=pickup]').checked = true;
+  const pays = [];
+  if (cfg.card_payments) pays.push(['card', 'Pay by card', 'You will be taken to our secure payment page (Stripe).']);
+  else pays.push(['later', 'Pay when we confirm', 'We\'ll call or text you to take payment, or you can pay in person on pickup. Your order is saved right away.']);
+  if (c?.net_terms) pays.push(['invoice', 'Invoice (net terms)', 'Billed on your approved wholesale terms.']);
+  $('#paychoices').innerHTML = pays.map(([v, t, d], i) => `<label class="choice"><input type="radio" name="pay" value="${v}" ${i === 0 ? 'checked' : ''}><span><strong>${t}</strong><span class="small muted">${d}</span></span></label>`).join('');
+  $('#fine').textContent = cfg.card_payments ? 'Card details are handled by Stripe and never touch our server.' : '';
+
+  const body = () => ({
+    items: Cart.items(), ship_method: document.querySelector('[name=ship]:checked').value,
+    name: val('name'), phone: val('phone'), email: val('email'), addr1: val('addr1'), addr2: val('addr2'),
+    city: val('city'), state: val('state'), zip: val('zip'), notes: val('notes'),
+    pay: document.querySelector('[name=pay]:checked')?.value === 'invoice' ? 'invoice' : 'card',
+  });
+  let seq = 0;
+  async function quote() {
+    const my = ++seq, b = body();
+    const shipping = b.ship_method !== 'pickup', carrier = carriers.find(k => k.key === b.ship_method)?.name;
+    $('#addr').hidden = !shipping;
+    try {
+      const q = await api('/api/quote', b); if (my !== seq) return;
+      $('#err').hidden = true; $('#go').disabled = false;
+      $$('.shipprice').forEach(el => { const v = q.ship_options?.[el.dataset.c]; el.textContent = v == null ? '' : v ? '— ' + money(v) : '— free'; });
+      $('#sum').innerHTML = q.lines.map(l => `<div class="line" style="grid-template-columns:1fr auto"><div><span class="nm">${esc(l.name)}</span><br><span class="small muted">Qty ${l.qty}</span></div><strong>${money(l.line_cents)}</strong></div>`).join('') +
+        `<div class="totals" style="margin-top:10px"><div><span>Subtotal</span><span>${money(q.subtotal_cents)}</span></div>
+         <div><span>${shipping ? `Shipping (${esc(carrier)})` : 'Pickup'}</span><span>${!shipping ? 'Free' : q.shipping_cents ? money(q.shipping_cents) : 'Free'}</span></div>
+         <div><span>Sales tax</span><span>${money(q.tax_cents)}</span></div>
+         <div class="grand"><span>Total</span><span>${money(q.total_cents)}</span></div></div>`;
+    } catch (e) { if (my !== seq) return; $('#err').textContent = e.message; $('#err').hidden = false; $('#go').disabled = true; }
+  }
+  ['change', 'input'].forEach(ev => f.addEventListener(ev, e => { if (e.target.name === 'ship' || e.target.id === 'state') quote(); }));
+  quote();
+
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const btn = $('#go'); btn.disabled = true; btn.textContent = 'Placing order…'; $('#err').hidden = true;
+    try {
+      const r = await api('/api/orders', body());
+      Cart.clear();
+      location.href = r.checkout_url || `/order.html?t=${r.token}&new=1`;
+    } catch (er) { $('#err').textContent = er.message; $('#err').hidden = false; btn.disabled = false; btn.textContent = 'Place order'; $('#err').scrollIntoView({ block: 'center' }); }
+  };
+})();
+</script>
+</body>
+</html>
