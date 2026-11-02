@@ -14,7 +14,7 @@
   .scents { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
   .scent { display: grid; grid-template-columns: minmax(180px, 1.3fr) 3fr; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
   .scent:last-child { border-bottom: 0; }
-  .scent:nth-child(even) { background: #fefaef; }
+  .scent:hover { background: #fefaef; }
   .scent .nm { font-weight: 600; } .scent .nt { font-size: .8rem; color: var(--muted); }
   .szs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   .sz { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .35em .5em .35em .9em; font: 500 .88rem var(--sans); cursor: pointer; color: var(--ink); }
@@ -61,7 +61,7 @@
     data = await api('/api/library?section=' + encodeURIComponent(section));
     if (!data.section) { section = data.sections[0]?.key; if (section) return load(); }
     $('#tabs').innerHTML = data.sections.map(s => `<button class="chip" role="tab" data-s="${s.key}" aria-pressed="${s.key === section}" aria-selected="${s.key === section}">${esc(s.label)} <span class="muted">${s.count}</span></button>`).join('');
-    $$('#tabs [data-s]').forEach(b => b.onclick = () => { section = b.dataset.s; shown = 150; $('#q').value = ''; sync(); load(); });
+    $$('#tabs [data-s]').forEach(b => b.onclick = () => { section = b.dataset.s; shown = 150; sync(); load(); });
     const sec = data.sections.find(s => s.key === section);
     const strip = section === 'essential' ? `<div class="shelf strip">${[1, 2, 3, 4, 5, 6].map(i => `<img loading="lazy" src="/img/products/essential-oils-${i}.jpg" alt="Essential and carrier oils on our shelves">`).join('')}</div>` : '';
     $('#about').innerHTML = strip + `<p class="muted" style="margin:0 0 12px">${esc(sec.description)}</p>` + (section === 'designer' ? disclaimer : '') + (section === 'incense' || section === 'sale' ? guide : '');
@@ -78,7 +78,7 @@
     $('#list').innerHTML = list.length ? `<div class="lib-head"><span>Scent</span><span>Sizes: ${sec.sizes.map(esc).join(' / ')}</span></div>` + list.slice(0, shown).map(s => `
       <div class="scent"><div><div class="nm">${esc(s.name)}</div>${s.note ? `<div class="nt">${esc(s.note)}</div>` : ''}</div>
         <div class="szs">${s.options.map(o => `<button class="sz" data-id="${o.id}" ${o.in_stock ? '' : 'disabled'} aria-label="Add ${esc(s.name)}, ${esc(o.opt)}, ${money(o.price_cents)}">${esc(o.opt)} <b>${money(o.price_cents)}</b><span class="plus" aria-hidden="true">${o.in_stock ? '+' : '&times;'}</span></button>`).join('')}</div></div>`).join('')
-      : '<p class="empty">No scents match your search. Call us &mdash; we may have it in the shop.</p>';
+      : '<p class="empty">No scents match your search. Call us. We may have it in the shop.</p>';
     $('#more').hidden = list.length <= shown;
     $$('#list .sz').forEach(b => b.onclick = () => {
       const s = data.scents.find(x => x.options.some(o => o.id === +b.dataset.id)), o = s.options.find(o => o.id === +b.dataset.id);

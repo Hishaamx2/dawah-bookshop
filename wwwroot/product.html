@@ -48,14 +48,14 @@
     <div><div class="eyebrow">${esc(p.category)}</div><h1 style="font-size:clamp(1.9rem,4vw,2.6rem)">${esc(name)}</h1>
       ${p.rating_count ? `<a href="#reviews" class="rating" style="text-decoration:none">${stars(p.rating_avg)} <span>${p.rating_avg} &middot; ${p.rating_count} review${p.rating_count > 1 ? 's' : ''}</span></a>` : '<a href="#reviews" class="small">Be the first to review this</a>'}
       <p class="price" style="font-size:1.7rem;margin:14px 0 4px">${money(p.price_cents)}${wholesale ? `<s>${money(p.retail_cents)}</s> <span class="badge gold">Wholesale price</span>` : ''}</p>
-      ${p.bundle_qty > 1 ? `<p class="deal" style="font-size:.95rem">Deal: ${p.bundle_qty} for ${money(p.bundle_cents)} &mdash; applied automatically in your cart</p>` : ''}
-      ${p.tier_qty > 1 && p.tier_cents ? `<p class="deal" style="font-size:.95rem">Buy ${p.tier_qty} or more: ${money(p.tier_cents)} each &mdash; applied automatically in your cart</p>` : ''}
+      ${p.bundle_qty > 1 ? `<p class="deal" style="font-size:.95rem">Deal: ${p.bundle_qty} for ${money(p.bundle_cents)}, applied automatically in your cart</p>` : ''}
+      ${p.tier_qty > 1 && p.tier_cents ? `<p class="deal" style="font-size:.95rem">Buy ${p.tier_qty} or more: ${money(p.tier_cents)} each, applied automatically in your cart</p>` : ''}
       ${opts.length > 1 ? `<div class="sizes" role="group" aria-label="Size">${opts.map(o => `<button class="chip" data-opt="${o.id}" aria-pressed="${o.id === p.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}<small>${money(o.price_cents)}</small></button>`).join('')}</div>` : ''}
       ${p.in_stock ? `<div class="qtyrow"><div class="stepper" aria-label="Quantity"><button id="qm" aria-label="Fewer">&minus;</button><span id="qv">${qty}</span><button id="qp" aria-label="More">+</button></div>
         <button class="btn" id="add">Add to cart</button><button class="btn ghost" id="buy">Buy now</button></div>` : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>'}
       <p>${esc(p.description)}</p>
       <ul class="perks">
-        <li>${icon('truck')}<span><strong>Ships with USPS or UPS</strong> &mdash; packed by our team in Los Angeles.</span></li>
+        <li>${icon('truck')}<span><strong>Ships with USPS or UPS</strong>, packed by our team in Los Angeles.</span></li>
         <li>${icon('store')}<span><strong>Free pickup</strong> at 4801 Crenshaw Blvd during store hours.</span></li>
         <li>${icon('box')}<span><strong>Buying for a shop?</strong> <a href="/wholesale.html">Wholesale pricing</a> for approved accounts.</span></li>
       </ul></div></div>`;
