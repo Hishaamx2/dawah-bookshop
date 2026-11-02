@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop | Dawah Bookshop</title>
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<section class="block" style="padding-top:32px" id="main"><div class="wrap">
+  <div id="wsbanner"></div>
+  <div class="section-head"><h1 style="font-size:2.2rem;margin:0">Shop</h1>
+    <div style="width:min(320px,100%)"><label for="q" class="sr">Search products</label><input id="q" type="search" placeholder="Search products&hellip;"></div></div>
+  <a class="libpromo" href="/oils.html"><span><strong>Looking for oils?</strong> Browse 1,600+ incense, body, designer-inspired, essential and Arabian oils by scent in our Oil Library.</span><span class="btn sm">Open the Oil Library &rarr;</span></a>
+  <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="none" hidden>No products match your search.</p>
+</div></section>
+<script src="/app.js"></script>
+<script>
+(async () => {
+  const cfg = await mountChrome('shop');
+  const prods = await Store.products();
+  const items = groupProducts(prods);
+  const cats = ['All', ...new Set(items.map(p => p.category))];
+  let cat = new URLSearchParams(location.search).get('cat') || 'All'; if (!cats.includes(cat)) cat = 'All';
+  if (cfg?.customer) $('#wsbanner').innerHTML = `<div class="alert ok">Wholesale pricing for <strong>${esc(cfg.customer.business_name)}</strong>. Minimum order ${money(cfg.wholesale_min_cents)}.</div>`;
+  function draw() {
+    const q = $('#q').value.trim().toLowerCase();
+    $('#chips').innerHTML = cats.map(c => `<button class="chip" aria-pressed="${c === cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+    $$('.chip').forEach(b => b.onclick = () => { cat = b.dataset.c; draw(); });
+    const list = items.filter(p => (cat === 'All' || p.category === cat) && (!q || (p.name + ' ' + p.description + ' ' + p.category).toLowerCase().includes(q)));
+    $('#grid').innerHTML = list.map(productCard).join('');
+    $('#none').hidden = list.length > 0;
+    wireProducts($('#grid'), prods);
+  }
+  $('#q').oninput = draw; draw();
+})();
+</script>
+</body>
+</html>

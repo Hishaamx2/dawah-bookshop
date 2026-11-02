@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product | Dawah Bookshop</title>
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main id="main">
+<section class="block" style="padding-top:28px"><div class="wrap" id="pdp"><p class="empty">Loading&hellip;</p></div></section>
+<section class="block alt" id="reviews" hidden><div class="wrap">
+  <div class="section-head"><div><h2 style="margin:0 0 6px">Customer reviews</h2><div class="ratingbox" id="rsum"></div></div>
+    <button class="btn ghost" id="writebtn">Write a review</button></div>
+  <div id="rformbox" class="panel" style="margin-bottom:20px" hidden></div>
+  <div class="reviews" id="rlist"></div>
+</div></section>
+<section class="block" id="related" hidden><div class="wrap">
+  <div class="section-head"><h2>You may also like</h2><a id="catlink" href="/shop.html">See the category &rarr;</a></div>
+  <div class="grid" id="rel"></div>
+</div></section>
+</main>
+<script src="/app.js"></script>
+<script>
+(async () => {
+  const cfg = await mountChrome('shop');
+  const id = +new URLSearchParams(location.search).get('id');
+  const prods = await Store.products();
+  let p = prods.find(x => x.id === id);
+  if (!p) {
+    // Oil Library items live on the library page.
+    const extra = (await Store.lookup([id]))[id];
+    if (extra?.library) { location.replace(`/oils.html?section=${extra.library}&q=${encodeURIComponent(extra.grp)}`); return; }
+    $('#pdp').innerHTML = '<div class="empty"><p>This product isn’t available right now.</p><a class="btn" href="/shop.html">Back to the shop</a></div>'; return;
+  }
+  // All sizes of this product (just itself when it has none).
+  const opts = p.grp ? prods.filter(x => x.grp === p.grp).sort((a, b) => a.opt_sort - b.opt_sort) : [p];
+  const name = p.name;
+  document.title = `${name} | Dawah Bookshop`;
+  let qty = 1;
+  const render = () => {
+    const wholesale = p.retail_cents !== p.price_cents;
+    $('#pdp').innerHTML = `
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/shop.html">Shop</a> / <a href="/shop.html?cat=${encodeURIComponent(p.category)}">${esc(p.category)}</a> / ${esc(name)}</nav>
+    <div class="pdp"><div class="photo">${p.image ? `<img src="${esc(p.image)}" alt="${esc(name)}">` : photo(p)}</div>
+    <div><div class="eyebrow">${esc(p.category)}</div><h1 style="font-size:clamp(1.9rem,4vw,2.6rem)">${esc(name)}</h1>
+      ${p.rating_count ? `<a href="#reviews" class="rating" style="text-decoration:none">${stars(p.rating_avg)} <span>${p.rating_avg} &middot; ${p.rating_count} review${p.rating_count > 1 ? 's' : ''}</span></a>` : '<a href="#reviews" class="small">Be the first to review this</a>'}
+      <p class="price" style="font-size:1.7rem;margin:14px 0 4px">${money(p.price_cents)}${wholesale ? `<s>${money(p.retail_cents)}</s> <span class="badge gold">Wholesale price</span>` : ''}</p>
+      ${p.bundle_qty > 1 ? `<p class="deal" style="font-size:.95rem">Deal: ${p.bundle_qty} for ${money(p.bundle_cents)} &mdash; applied automatically in your cart</p>` : ''}
+      ${p.tier_qty > 1 && p.tier_cents ? `<p class="deal" style="font-size:.95rem">Buy ${p.tier_qty} or more: ${money(p.tier_cents)} each &mdash; applied automatically in your cart</p>` : ''}
+      ${opts.length > 1 ? `<div class="sizes" role="group" aria-label="Size">${opts.map(o => `<button class="chip" data-opt="${o.id}" aria-pressed="${o.id === p.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}<small>${money(o.price_cents)}</small></button>`).join('')}</div>` : ''}
+      ${p.in_stock ? `<div class="qtyrow"><div class="stepper" aria-label="Quantity"><button id="qm" aria-label="Fewer">&minus;</button><span id="qv">${qty}</span><button id="qp" aria-label="More">+</button></div>
+        <button class="btn" id="add">Add to cart</button><button class="btn ghost" id="buy">Buy now</button></div>` : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>'}
+      <p>${esc(p.description)}</p>
+      <ul class="perks">
+        <li>${icon('truck')}<span><strong>Ships with USPS or UPS</strong> &mdash; packed by our team in Los Angeles.</span></li>
+        <li>${icon('store')}<span><strong>Free pickup</strong> at 4801 Crenshaw Blvd during store hours.</span></li>
+        <li>${icon('box')}<span><strong>Buying for a shop?</strong> <a href="/wholesale.html">Wholesale pricing</a> for approved accounts.</span></li>
+      </ul></div></div>`;
+    $$('[data-opt]').forEach(b => b.onclick = () => { p = opts.find(o => o.id === +b.dataset.opt); history.replaceState(null, '', '?id=' + p.id); render(); });
+    if (p.in_stock) {
+      const show = () => $('#qv').textContent = qty;
+      $('#qm').onclick = () => { qty = Math.max(1, qty - 1); show(); };
+      $('#qp').onclick = () => { qty = Math.min(99, qty + 1); show(); };
+      $('#add').onclick = () => { Cart.add(p.id, qty); toast(`Added ${qty} × ${fullName(p)}`); };
+      $('#buy').onclick = () => { Cart.add(p.id, qty); location.href = '/checkout.html'; };
+    }
+  };
+  render();
+
+  // reviews (shown for the size first opened; reviews are left per item bought)
+  const r = await api('/api/reviews?product_id=' + p.id);
+  $('#reviews').hidden = false;
+  $('#rsum').innerHTML = r.count ? `<span class="big">${r.avg}</span><span>${stars(r.avg)}<br><span class="small muted">${r.count} review${r.count > 1 ? 's' : ''}</span></span>` : '<span class="muted">No reviews yet. Bought this from us? Tell other customers what you think.</span>';
+  $('#rlist').innerHTML = r.reviews.map(reviewCard).join('');
+  $('#writebtn').onclick = () => { const b = $('#rformbox'); b.hidden = false; reviewForm(b, { product_id: p.id, title: `Review ${name}` }); $('#writebtn').hidden = true; b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+
+  // related: other items in the same category
+  const rel = groupProducts(prods).filter(x => x.category === p.category && !x.options.some(o => o.id === p.id)).slice(0, 4);
+  if (rel.length) {
+    $('#related').hidden = false; $('#catlink').href = '/shop.html?cat=' + encodeURIComponent(p.category);
+    $('#rel').innerHTML = rel.map(productCard).join(''); wireProducts($('#rel'), prods);
+  }
+
+  // structured data for search engines (only our own reviews count toward the rating)
+  const ld = { '@context': 'https://schema.org', '@type': 'Product', name, description: p.description, category: p.category,
+    brand: { '@type': 'Brand', name: 'Dawah Bookshop' },
+    offers: opts.map(o => ({ '@type': 'Offer', name: o.opt || undefined, priceCurrency: 'USD', price: (o.retail_cents / 100).toFixed(2), availability: 'https://schema.org/' + (o.in_stock ? 'InStock' : 'OutOfStock'), url: location.origin + '/product.html?id=' + o.id })) };
+  if (p.image) ld.image = location.origin + p.image;
+  if (r.count) ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: r.avg, reviewCount: r.count };
+  const s = document.createElement('script'); s.type = 'application/ld+json'; s.textContent = JSON.stringify(ld); document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
