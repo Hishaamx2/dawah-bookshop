@@ -8,16 +8,62 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
+<style>
+  .founder { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+  .archive { margin: 0; }
+  .archive img, .thennow img { display: block; width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
+  .archive figcaption, .thennow figcaption { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+  .timeline { list-style: none; padding: 0; margin: 1.4em 0; border-left: 3px solid var(--gold); }
+  .timeline li { position: relative; display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 0 0 16px 18px; }
+  .timeline li:last-child { padding-bottom: 0; }
+  .timeline li::before { content: ""; position: absolute; left: -8px; top: .35em; width: 13px; height: 13px; border-radius: 50%; background: var(--green); border: 2px solid var(--cream); }
+  .timeline b { font: 600 1.15rem var(--serif); color: var(--green-d); }
+  .thennow { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .thennow figure { margin: 0; }
+  .thennow img { aspect-ratio: 16 / 10; object-fit: cover; }
+  @media (max-width: 760px) { .founder, .thennow { grid-template-columns: 1fr; } .archive { max-width: 420px; } }
+</style>
 </head>
 <body>
 <main id="main">
 <section class="pagehead"><div class="wrap"><div class="eyebrow">Our story</div><h1>Over 50 years on Crenshaw Blvd</h1>
-  <p>A neighborhood shop and wholesale supplier serving South LA &mdash; and, these days, customers all over the country.</p></div></section>
+  <p>A neighborhood shop and wholesale supplier serving South LA and, these days, customers all over the country.</p></div></section>
+
+<section class="block"><div class="wrap founder">
+  <figure class="archive">
+    <a href="/img/history/kings-chamber-1994-cover.jpg" target="_blank" rel="noopener"><img src="/img/history/kings-chamber-1994-cover.jpg" width="900" height="1173" alt="Zaid Abdul Muhaimin, founder of Dawah Bookshop, on the cover of Kings Chamber magazine in 1994"></a>
+    <figcaption>Our founder, Zaid Abdul Muhaimin, on the cover of <em>Kings Chamber</em>, 1994. Photo by Sibir.</figcaption>
+  </figure>
+  <div class="prose">
+    <div class="eyebrow">Where it started</div>
+    <h2 style="margin-top:0">Founded by Zaid Abdul Muhaimin</h2>
+    <p>Dawah Bookshop began with one man and a craft. Zaid Abdul Muhaimin started making incense in Los Angeles in 1975. When a supply shortage left local incense makers without the raw materials they needed, he decided to open a shop of his own.</p>
+    <p>Those who worked with him remember a man of few words who took the work seriously, prayed over what he made, and was all business on the sales floor.</p>
+    <ol class="timeline">
+      <li><b>1975</b><span>Zaid starts making incense in Los Angeles alongside a circle of fellow Muslim incense makers.</span></li>
+      <li><b>1978</b><span>He opens a family-run shop at 320 West Vernon Ave, near Broadway. Islamic books come first, then African and African-American titles, and plenty of oils.</span></li>
+      <li><b>1987</b><span>The shop outgrows its space and moves to 4711 Crenshaw Blvd. Mail orders arrive from across the country and as far as London.</span></li>
+      <li><b>1994</b><span>On December 3, Dawah Book Shop celebrates its grand opening at 4801 Crenshaw Blvd, a former car dealership. We're still here today.</span></li>
+    </ol>
+    <p>Our family still runs the shop he built, with the same care for every product on the shelf.</p>
+  </div>
+</div></section>
+
+<section class="block alt"><div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">Then &amp; now</div><h2 style="margin:0">4801 Crenshaw Blvd</h2></div>
+    <a href="/img/history/kings-chamber-1994-article.jpg" target="_blank" rel="noopener">Read the 1994 article &rarr;</a></div>
+  <div class="thennow">
+    <figure><img src="/img/history/storefront-1994.jpg" width="1000" height="591" loading="lazy" alt="Black-and-white photo of the Dawah Book Shop sign at 4801 Crenshaw Blvd in 1994">
+      <figcaption>1994, the year we moved in. Photo by Sibir, <em>Kings Chamber</em>.</figcaption></figure>
+    <figure><img src="/img/storefront.webp" width="641" height="445" loading="lazy" alt="The Dawah Book Shop storefront on Crenshaw Blvd today, with its yellow sign and green trim">
+      <figcaption>Today</figcaption></figure>
+  </div>
+</div></section>
 
 <section class="block"><div class="wrap two">
   <div class="prose">
     <h2 style="margin-top:0">Who we are</h2>
-    <p>Dawah Bookshop has been part of the Crenshaw community for more than half a century. We started, and remain, a place where neighbors come for books and for the everyday natural goods they rely on &mdash; and where shop owners come to stock their own shelves.</p>
+    <p>Dawah Bookshop has been part of the Crenshaw community for more than half a century. We started, and remain, a place where neighbors come for books and for the everyday natural goods they rely on, and where shop owners come to stock their own shelves.</p>
     <p>We're both a <strong>retail shop</strong> and a <strong>wholesale company</strong>. Walk in and buy a single bundle of sage, or open a wholesale account and order by the case.</p>
     <h2>What we carry</h2>
     <ul>
@@ -30,15 +76,11 @@
       <li>Bitters, sea salts and beeswax</li>
       <li>Natural toothpaste, deodorant, and hair and body care</li>
     </ul>
-    <p>Not everything we stock is online yet. If you're looking for something you don't see, <a href="/contact.html">ask us</a> &mdash; chances are it's on our shelves.</p>
+    <p>Not everything we stock is online yet. If you're looking for something you don't see, <a href="/contact.html">ask us</a>. Chances are it's on our shelves.</p>
     <h2>A note on our products</h2>
     <p class="muted">Our essential oils and body oils are not sold to diagnose, prescribe, or treat any disease or injury. If you have a health concern, please consult a physician.</p>
   </div>
   <div>
-    <figure class="storefront light" style="margin-bottom:20px">
-      <img src="/img/storefront.webp" width="641" height="445" loading="lazy" alt="The Dawah Book Shop storefront on Crenshaw Blvd">
-      <figcaption>4801 Crenshaw Blvd</figcaption>
-    </figure>
     <div class="panel"><h3>Come see us</h3><p>4801 Crenshaw Blvd<br>Los Angeles, CA 90043<br><a href="tel:3232990335">(323) 299-0335</a></p>
       <table class="hours">
         <tr><td>Mon &ndash; Thu</td><td>10 am &ndash; 6 pm</td></tr>
