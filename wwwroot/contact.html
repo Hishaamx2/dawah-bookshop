@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visit &amp; Contact | Dawah Bookshop</title>
+<meta name="description" content="Visit Dawah Bookshop at 4801 Crenshaw Blvd, Los Angeles. Hours, directions, phone and a contact form.">
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main id="main">
+<section class="pagehead"><div class="wrap"><div class="eyebrow">Visit &amp; contact</div><h1>Come by, call, or write</h1>
+  <p>Questions about an order, a product, or wholesale? We're happy to help.</p></div></section>
+<section class="block"><div class="wrap two">
+  <div>
+    <figure class="storefront light" style="margin-bottom:20px">
+      <img src="/img/storefront.webp" width="641" height="445" loading="lazy" alt="The Dawah Book Shop storefront: a wood building with a large yellow sign and green trim">
+      <figcaption>Look for the yellow sign</figcaption>
+    </figure>
+    <div class="panel" style="margin-bottom:20px">
+      <h2>Dawah Bookshop</h2>
+      <p>4801 Crenshaw Blvd<br>Los Angeles, CA 90043</p>
+      <p><a href="tel:3232990335">(323) 299-0335</a><br><a href="mailto:dawahbooks@sbcglobal.net">dawahbooks@sbcglobal.net</a></p>
+      <table class="hours">
+        <tr><td>Monday &ndash; Thursday</td><td>10:00 am &ndash; 6:00 pm</td></tr>
+        <tr><td>Friday</td><td>10:00 am &ndash; 1:00 pm, 2:15 &ndash; 6:00 pm</td></tr>
+        <tr><td>Saturday</td><td>10:00 am &ndash; 3:00 pm</td></tr>
+        <tr><td>Sunday</td><td>Closed</td></tr>
+      </table>
+      <div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a><a class="btn ghost" href="tel:3232990335">Call the shop</a></div>
+    </div>
+  </div>
+  <div class="panel" id="cbox">
+    <h2>Send us a message</h2>
+    <form id="cf" novalidate>
+      <div id="cerr" class="alert err" hidden></div>
+      <div class="row"><div class="field"><label for="cn">Name</label><input id="cn" autocomplete="name" required></div>
+        <div class="field"><label for="cp">Phone (optional)</label><input id="cp" type="tel" autocomplete="tel"></div></div>
+      <div class="field"><label for="ce">Email</label><input id="ce" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="ct">Topic</label><select id="ct"><option value="general">General question</option><option value="order">An order I placed</option><option value="product">A product / do you carry&hellip;</option><option value="wholesale">Wholesale</option></select></div>
+      <div class="field"><label for="cb">Message</label><textarea id="cb" rows="5" required></textarea></div>
+      <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button class="btn">Send message</button>
+      <p class="small muted" style="margin:10px 0 0">For something urgent, calling the shop is fastest.</p>
+    </form>
+  </div>
+</div></section>
+</main>
+<script src="/app.js"></script>
+<script>
+mountChrome('contact');
+$('#cf').onsubmit = async e => {
+  e.preventDefault(); $('#cerr').hidden = true;
+  try {
+    await api('/api/contact', { name: $('#cn').value, phone: $('#cp').value, email: $('#ce').value, topic: $('#ct').value, body: $('#cb').value, website: $('#cf').website.value });
+    $('#cbox').innerHTML = '<h2>Thank you!</h2><div class="alert ok">Your message was sent. We\'ll get back to you as soon as we can.</div>';
+  } catch (er) { $('#cerr').textContent = er.message; $('#cerr').hidden = false; }
+};
+</script>
+</body>
+</html>
