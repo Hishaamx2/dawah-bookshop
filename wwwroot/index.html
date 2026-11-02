@@ -10,7 +10,7 @@
 <meta property="og:image" content="/img/storefront.webp">
 <link rel="icon" href="/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script type="application/ld+json">
 {
@@ -33,18 +33,15 @@
 </head>
 <body>
 <main id="main">
-<section class="hero split"><div class="wrap">
-  <div>
-    <div class="eyebrow">Crenshaw Blvd &middot; Los Angeles</div>
-    <h1>Sage, shea &amp; good company.</h1>
-    <p>Family-run on Crenshaw Blvd for over 50 years. Books, incense &amp; body oils, sage, palo santo, shea butter, bitters and more &mdash; in store, shipped nationwide, and wholesale for your shop.</p>
-    <div class="actions"><a class="btn gold" href="/shop.html">Shop now</a><a class="btn ghost" href="/wholesale.html">Wholesale accounts</a></div>
+<section class="promo">
+  <h1 class="sr">Dawah Bookshop: books, oils, incense, sage and shea butter on Crenshaw Blvd, Los Angeles</h1>
+  <div class="banner" id="banner" hidden>
+    <div class="slides" id="slides" tabindex="0" aria-roledescription="carousel" aria-label="Featured"></div>
+    <button class="cbtn prev" id="sprev" aria-label="Previous slide">&lsaquo;</button>
+    <button class="cbtn next" id="snext" aria-label="Next slide">&rsaquo;</button>
+    <div class="sdots" id="sdots"></div>
   </div>
-  <figure class="storefront">
-    <img src="/img/storefront.webp" width="641" height="445" fetchpriority="high" alt="The Dawah Book Shop storefront on Crenshaw Blvd, with its yellow sign and green trim">
-    <figcaption><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>4801 Crenshaw Blvd</figcaption>
-  </figure>
-</div></section>
+</section>
 
 <div class="trust"><div class="wrap">
   <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 21l5-3 5 3-1.5-7"/></svg></span><span><b>50+ years</b>on Crenshaw Blvd</span></div>
@@ -91,12 +88,25 @@
   </div>
 </div></section>
 
-<section class="block" id="visit"><div class="wrap two">
+<section class="block" id="insta" hidden><div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">On Instagram</div><h2 style="margin:0">Fresh from the shop</h2></div>
+    <a class="btn ghost" id="igfollow" target="_blank" rel="noopener"></a></div>
+  <div class="igstrip" id="igposts"></div>
+</div></section>
+
+<section class="block alt" id="visit"><div class="wrap two">
   <div>
     <div class="eyebrow">Visit us</div>
     <h2>4801 Crenshaw Blvd</h2>
     <p>Los Angeles, CA 90043<br><a href="tel:3232990335">(323) 299-0335</a> &middot; <a href="mailto:dawahbooks@sbcglobal.net">dawahbooks@sbcglobal.net</a></p>
     <div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a><a class="btn ghost" href="/contact.html">Send us a message</a></div>
+    <div class="storewrap">
+      <figure class="storefront light">
+        <img src="/img/storefront.webp" width="641" height="445" loading="lazy" alt="The Dawah Book Shop storefront on Crenshaw Blvd, with its yellow sign and green trim">
+        <figcaption><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>4801 Crenshaw Blvd</figcaption>
+      </figure>
+      <div class="handnote ink" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M34 6C24 8 14 16 10 32"/><path d="M5 25l5 7 7-4"/></svg>family-run since &rsquo;78</div>
+    </div>
   </div>
   <div class="panel">
     <h2>Hours</h2>
@@ -115,6 +125,7 @@
 <script>
 (async () => {
   const cfg = await mountChrome();
+  banner(cfg?.home_slides || []);
   const prods = await Store.products();
   const items = groupProducts(prods);
   // Category tiles use the first product photo in each category; categories without photos are reached from the shop.
@@ -148,7 +159,52 @@
     $('#carousel .next').onclick = () => tr.scrollBy({ left: step(), behavior: 'smooth' });
   }
   $('#hwrite').onclick = () => reviewForm($('#hreviewbox'), { title: 'Review Dawah Bookshop' });
+
+  // Instagram: a follow button plus the posts chosen in Settings, shown with Instagram's embed.
+  // embed.js is only fetched once the section is close to the screen.
+  if (cfg?.instagram_url) {
+    $('#insta').hidden = false;
+    const f = $('#igfollow'); f.href = cfg.instagram_url; f.innerHTML = `${icon('camera')} Follow ${esc(igHandle(cfg.instagram_url))}`;
+    const posts = cfg.instagram_posts || [];
+    $('#igposts').innerHTML = posts.map(u => `<div class="igcard"><blockquote class="instagram-media" data-instgrm-permalink="${esc(u)}" data-instgrm-version="14">
+      <a href="${esc(u)}" target="_blank" rel="noopener">View this post on Instagram</a></blockquote></div>`).join('');
+    if (posts.length) new IntersectionObserver((es, o) => {
+      if (!es.some(e => e.isIntersecting)) return;
+      o.disconnect();
+      const s = document.createElement('script'); s.src = 'https://www.instagram.com/embed.js'; s.async = true; document.body.append(s);
+    }, { rootMargin: '600px' }).observe($('#insta'));
+  }
 })();
+
+// Banner slides from Settings: swipe or use the arrows/dots; advances every 7s until someone touches it
+// (never when reduced motion is on or the pointer is over it).
+function banner(slides) {
+  if (!slides.length) return;
+  $('#banner').hidden = false;
+  const tr = $('#slides'), n = slides.length;
+  tr.innerHTML = slides.map((s, i) => `<article class="slide" aria-roledescription="slide" aria-label="${i + 1} of ${n}">
+    <div class="stext">${s.tag ? `<div class="eyebrow">${esc(s.tag)}</div>` : ''}<h2>${esc(s.title)}</h2>${s.text ? `<p>${esc(s.text)}</p>` : ''}
+      ${s.button ? `<a class="btn gold" href="${esc(s.link)}">${esc(s.button)} &rarr;</a>` : ''}</div>
+    <a class="simg" href="${esc(s.link)}" tabindex="-1" aria-hidden="true"><img src="${esc(s.image)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a></article>`).join('');
+  const multi = n > 1;
+  $('#sprev').hidden = $('#snext').hidden = !multi;
+  $('#sdots').innerHTML = multi ? slides.map((s, i) => `<button aria-label="Show slide ${i + 1}: ${esc(s.title)}"></button>`).join('') : '';
+  const dots = $$('#sdots button');
+  const cur = () => Math.round(tr.scrollLeft / tr.clientWidth);
+  const go = i => tr.scrollTo({ left: ((i + n) % n) * tr.clientWidth, behavior: 'smooth' });
+  const mark = () => dots.forEach((d, i) => d.setAttribute('aria-current', i === cur()));
+  let timer = null, hold = false;
+  const stop = () => { clearInterval(timer); timer = null; };
+  tr.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
+  dots.forEach((d, i) => d.onclick = () => { stop(); go(i); });
+  $('#sprev').onclick = () => { stop(); go(cur() - 1); };
+  $('#snext').onclick = () => { stop(); go(cur() + 1); };
+  ['pointerdown', 'wheel', 'keydown'].forEach(ev => tr.addEventListener(ev, stop, { passive: true }));
+  $('#banner').onmouseenter = () => hold = true; $('#banner').onmouseleave = () => hold = false;
+  mark();
+  if (multi && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    timer = setInterval(() => { if (!hold && !document.hidden) go(cur() + 1); }, 7000);
+}
 </script>
 </body>
 </html>

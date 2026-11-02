@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace DawahBookshop;
@@ -130,6 +131,16 @@ public static class Db
         Catalog.ImportPhotoDrafts(c);
         Catalog.ImportGallery(c);
         Catalog.ImportGoogleReviews(c);
+
+        // Once: hide shop items that have no photo on any size until staff add one (Products > edit > Visible in shop).
+        if (c.Row("SELECT value FROM settings WHERE key='nophoto_hidden'") is null)
+        {
+            c.Exec("""
+                UPDATE products SET active=0 WHERE library='' AND image=''
+                  AND NOT EXISTS (SELECT 1 FROM products p2 WHERE p2.library='' AND p2.grp<>'' AND p2.grp=products.grp AND p2.image<>'')
+                """);
+            c.Exec("INSERT INTO settings(key,value) VALUES('nophoto_hidden','1')");
+        }
     }
 
     static void AddColumn(SqliteConnection c, string table, string col, string def)
@@ -146,7 +157,7 @@ public static class Db
             ("Sage Variety", "Sage & Smudging", 0, 1, "sage-variety", "Assorted sage bundles. Ask in store for what is currently available.", 0, 0, false),
             ("Small Sage", "Sage & Smudging", 300, 1, "small-sage", "Small sage bundle for cleansing your home and space. 2 for $5.", 2, 500, true),
             ("Large Sage", "Sage & Smudging", 400, 2, "large-sage", "Large sage bundle. 2 for $7.", 2, 700, true),
-            ("Palo Santo", "Sage & Smudging", 500, 1, "palo-santo", "Palo santo wood sticks with a warm, sweet aroma.", 0, 0, true),
+            ("Palo Santo", "Sage & Smudging", 500, 1, "palo-santo", "Palo santo wood sticks with a warm, sweet aroma.", 0, 0, false),
             ("Sweet Grass", "Sage & Smudging", 500, 1, "sweet-grass", "Sweet grass braid, traditionally burned for a mellow, vanilla-like scent.", 0, 0, false),
             ("Smudge Kit 1", "Sage & Smudging", 800, 6, "smudge-kit-1", "Ready-to-use smudge kit.", 0, 0, false),
             ("Smudge Kit 2", "Sage & Smudging", 800, 6, "smudge-kit-2", "Ready-to-use smudge kit.", 0, 0, false),
@@ -229,7 +240,18 @@ public static class Settings
         ["google_rating"] = "4.6",
         ["google_count"] = "452",
         ["google_place_id"] = "",
+        // Home page banner slides (JSON list, shown in order): image, tag, title, text, button, link.
+        ["home_slides"] = JsonSerializer.Serialize(new[]
+        {
+            new { image = "/img/banners/oils.webp", tag = "Oil Library", title = "1,600+ oils, by the scent", text = "Incense, body, designer-inspired, essential and Arabian oils. All alcohol-free.", button = "Browse the oils", link = "/oils.html" },
+            new { image = "/img/banners/sage.webp", tag = "Sage & smudging", title = "Sage, palo santo & sweet grass", text = "Bundles, smudge kits and sprays to cleanse your home and space.", button = "Shop sage", link = "/shop.html?cat=Sage%20%26%20Smudging" },
+            new { image = "/img/banners/kufis.webp", tag = "Prayer items & books", title = "Kufis, prayer items & books", text = "Knit and crochet kufis in every color, plus books and prayer essentials.", button = "Shop prayer items", link = "/shop.html?cat=Prayer%20Items%20%26%20Books" },
+            new { image = "/img/banners/wholesale.webp", tag = "Wholesale", title = "Stock your shelves with us", text = "Wholesale pricing for shops and vendors. Apply online, then order any time.", button = "Apply for wholesale", link = "/wholesale.html" },
+        }),
         ["instagram_url"] = "https://www.instagram.com/dawahbookshop/",
+        // Instagram posts shown on the home page via Instagram's official embed: one post link per line.
+        ["instagram_posts"] = string.Join("\n",
+            "https://www.instagram.com/p/DZGV9CwSYxG/", "https://www.instagram.com/p/DNJQFIVS3qe/", "https://www.instagram.com/reel/DZVtZtTSZx4/"),
         // Yelp reviews shown via Yelp's official embed: one "reviewId|userId|Name" per line.
         ["yelp_embeds"] = string.Join("\n",
             "K1xQXmP-NLjsdV1BgHpkIA|7RKX75h8jUm1jAn2Z3B-8g|Isiah G.", "ZeqeTZTrsAMPuNTn9odvZg|8Jhmo1BJAK4A6Ww0R3KxbA|Terrell L.",

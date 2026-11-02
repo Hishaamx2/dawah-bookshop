@@ -90,6 +90,12 @@ form. Results are cached for 6 hours, so it makes only a few calls a day.
 - The Yelp badge (rating, count, link) is set under Settings > Website. Update the numbers from your
   Yelp page now and then, or blank the rating to hide it. Yelp reviews themselves are not copied onto
   the site (Yelp's terms don't allow it); the badge links to them instead.
+- Home page banner: the slides at the top of the home page are edited under Settings > Home page
+  banner (photo, label, title, text, button and link; up to 6, shown in order). Use them for new
+  arrivals, seasonal specials and sales. Every page also has a search bar in the header.
+- Instagram: the home page has a Follow button and shows the posts listed under Settings > Website
+  (paste a post or reel link per line; 3 looks best). They load through Instagram's own embed, so
+  swap in newer posts now and then. The footer links to the account too.
 
 ## Other pages
 

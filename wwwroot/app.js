@@ -15,7 +15,11 @@ const ICONS = {
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   drop: '<path d="M12 3s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  camera: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5" fill="currentColor"/>',
 };
+// "@name" from an Instagram profile link.
+const igHandle = url => '@' + ((url || '').match(/instagram\.com\/([A-Za-z0-9_.]+)/)?.[1] || 'dawahbookshop');
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 
 async function api(path, body, method) {
@@ -90,6 +94,9 @@ async function mountChrome(active) {
       <span><span class="hide-sm">${esc(shop.address)} &middot; </span><a href="tel:${esc(tel(shop.phone))}">${esc(shop.phone)}</a></span></div></div>
     <header class="site"><div class="wrap">
       <a class="brand" href="/"><img src="/img/logo.png" alt="">Dawah Bookshop</a>
+      <form class="hsearch" action="/shop.html" role="search"><label for="hq" class="sr">Search the shop</label>
+        <input id="hq" name="q" type="search" placeholder="Search sage, shea, oils&hellip;" value="${esc(new URLSearchParams(location.search).get('q') || '')}">
+        <button aria-label="Search">${icon('search')}</button></form>
       <button class="menu" aria-label="Menu" aria-expanded="false">${icon('menu')}</button>
       <nav class="main" id="nav">
         <a href="/shop.html" ${cur('shop')}>Shop</a>
@@ -108,23 +115,41 @@ async function mountChrome(active) {
   if (goog?.url) window.GOOGLE_URL = goog.url;
   document.body.insertAdjacentHTML('beforeend', `
     <footer class="site"><div class="wrap"><div class="cols">
-      <div><h3>Dawah Bookshop</h3><p>Wholesale &amp; retail books, oils, incense, sage, shea butter and more &mdash; family-run on Crenshaw for over 50 years.</p>
-        ${goog?.url && goog.rating ? `<a class="yelpchip" href="${esc(goog.url)}" target="_blank" rel="noopener">${stars(+goog.rating)} <strong>${esc(goog.rating)}</strong> ${goog.count ? esc(goog.count) + ' reviews ' : ''}on Google</a>` : ''}</div>
+      <div><h3>Dawah Bookshop</h3><p>Wholesale &amp; retail books, oils, incense, sage, shea butter and more. Family-run on Crenshaw for over 50 years.</p>
+        <div class="chiprow">${goog?.url && goog.rating ? `<a class="yelpchip" href="${esc(goog.url)}" target="_blank" rel="noopener">${stars(+goog.rating)} <strong>${esc(goog.rating)}</strong> ${goog.count ? esc(goog.count) + ' reviews ' : ''}on Google</a>` : ''}
+        ${cfg?.instagram_url ? `<a class="yelpchip" href="${esc(cfg.instagram_url)}" target="_blank" rel="noopener">${icon('camera')} ${esc(igHandle(cfg.instagram_url))} on Instagram</a>` : ''}</div></div>
       <div><h3>Visit</h3><p>${esc(shop.address)}<br><a href="tel:${esc(tel(shop.phone))}">${esc(shop.phone)}</a><br><a href="mailto:${esc(shop.email)}">${esc(shop.email)}</a></p>
         <p class="small">Mon&ndash;Thu 10&ndash;6 &middot; Fri 10&ndash;1, 2:15&ndash;6 &middot; Sat 10&ndash;3</p></div>
       <div><h3>Shop</h3><p><a href="/shop.html">All products</a><br><a href="/wholesale.html">Wholesale</a><br><a href="/faq.html">FAQ</a><br><a href="/contact.html">Contact us</a></p></div>
       <div><h3>Policies</h3><p><a href="/policies.html#shipping">Shipping</a><br><a href="/policies.html#returns">Returns &amp; exchanges</a><br><a href="/policies.html#privacy">Privacy</a><br><a href="/policies.html#terms">Terms</a></p>
-        <p>${cfg?.instagram_url ? `<a href="${esc(cfg.instagram_url)}" target="_blank" rel="noopener">Instagram</a>` : ''}${cfg?.google_reviews_url ? ` &middot; <a href="${esc(cfg.google_reviews_url)}" target="_blank" rel="noopener">Google</a>` : ''}</p></div>
-    </div><div class="legal">Essential oils and body oils are not sold to diagnose, prescribe, or treat any disease or injury. If you have a health concern, consult a physician. &copy; ${new Date().getFullYear()} Dawah Bookshop. <a href="/admin/">Staff</a></div></div></footer>`);
+        <p>${[cfg?.instagram_url && `<a href="${esc(cfg.instagram_url)}" target="_blank" rel="noopener">Instagram</a>`, cfg?.google_reviews_url && `<a href="${esc(cfg.google_reviews_url)}" target="_blank" rel="noopener">Google</a>`].filter(Boolean).join(' &middot; ')}</p></div>
+    </div><div class="legal"><span>Essential oils and body oils are not sold to diagnose, prescribe, or treat any disease or injury. If you have a health concern, consult a physician. &copy; ${new Date().getFullYear()} Dawah Bookshop. <a href="/admin/">Staff</a></span>
+      <span class="credit">Website by <a href="https://hishaamabdul.dev/" target="_blank" rel="noopener">Hishaam Abdul Muhaimin</a></span></div></div></footer>`);
 
   $('.menu').onclick = e => { const o = $('#nav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); };
   $('#cartbtn').onclick = openCart; $('#closecart').onclick = closeCart; $('#scrim').onclick = closeCart;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
   Cart.on(() => { updateBadge(); if ($('#drawer').classList.contains('open')) renderCart(); });
   updateBadge();
+  revealOnScroll();
   return cfg;
 }
-function updateBadge() { const n = $('#cartn'); if (n) n.textContent = Cart.count(); }
+function updateBadge() {
+  const n = $('#cartn'); if (!n) return;
+  const was = +n.textContent, now = Cart.count(), first = !n.dataset.ready;
+  n.textContent = now; n.dataset.ready = 1;
+  if (now > was && !first) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+}
+
+// Sections below the first one ease in as they scroll into view (CSS skips this when reduced motion is on).
+function revealOnScroll() {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  $$('main > section:not(:first-child), main > .trust').forEach(s => {
+    if (s.getBoundingClientRect().top < innerHeight) return; // already on screen: leave it alone
+    s.classList.add('reveal'); io.observe(s);
+  });
+}
 function openCart() { renderCart(); $('#drawer').classList.add('open'); $('#scrim').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#closecart').focus(); }
 function closeCart() { $('#drawer')?.classList.remove('open'); $('#scrim')?.classList.remove('open'); $('#drawer')?.setAttribute('aria-hidden', 'true'); }
 
@@ -182,7 +207,7 @@ function productCard(it) {
   const prices = it.options.map(o => o.price_cents), same = Math.min(...prices) === Math.max(...prices);
   const price = multi ? `${same ? '' : '<span class="from">from</span> '}${money(Math.min(...prices))}` : money(p.price_cents) + (wholesale ? `<s>${money(p.retail_cents)}</s>` : '');
   const inStock = it.options.some(o => o.in_stock);
-  const pick = multi ? `<label class="sr" for="opt${p.id}">Size</label><select class="optsel" id="opt${p.id}">${it.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)} &mdash; ${money(o.price_cents)}${o.in_stock ? '' : ' (out)'}</option>`).join('')}</select>` : '';
+  const pick = multi ? `<label class="sr" for="opt${p.id}">Size</label><select class="optsel" id="opt${p.id}">${it.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : ' (out)'}</option>`).join('')}</select>` : '';
   return `<article class="card${it.image ? '' : ' nophoto'}"><a class="img" href="/product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${photo(it)}</a>
     <div class="body"><div class="cat">${esc(it.category)}</div><h3><a href="/product.html?id=${p.id}">${esc(it.name)}</a></h3>${rating}
     <div class="price">${price}</div>${deal}${pick}

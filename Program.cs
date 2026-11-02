@@ -113,7 +113,9 @@ app.MapGet("/api/config", (HttpContext ctx) =>
         yelp = new { url = s["yelp_url"], rating = s["yelp_rating"], count = s["yelp_count"] },
         google_reviews_url = s["google_reviews_url"],
         google = new { url = s["google_reviews_url"], rating = s["google_rating"], count = s["google_count"] },
+        home_slides = JsonSerializer.Deserialize<JsonElement>(s["home_slides"]),
         instagram_url = s["instagram_url"],
+        instagram_posts = s["instagram_posts"].Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
         yelp_embeds = s["yelp_embeds"].Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(l => l.Trim().Split('|')).Where(p => p.Length == 3)
             .Select(p => new { id = p[0], uid = p[1], name = p[2] }).ToList(),
@@ -768,6 +770,26 @@ admin.MapPost("/settings", (JsonElement b) =>
             foreach (var row in v.Split('\n'))
                 if (Regex.IsMatch(row.Trim(), @"^[A-Za-z0-9_-]{10,40}\|[A-Za-z0-9_-]{10,40}\|[^|<>]{1,60}$")) lines.Add(row.Trim());
             v = string.Join("\n", lines.Distinct());
+        }
+        if (p.Name == "home_slides")
+        {
+            // Each slide: an image we host, short text, and a link on this site or an https link.
+            try
+            {
+                var sl = JsonSerializer.Deserialize<List<Dictionary<string, string>>>(v)!;
+                string F(Dictionary<string, string> x, string k) => (x.GetValueOrDefault(k) ?? "").Trim();
+                if (sl.Count > 6 || sl.Any(x => !(F(x, "image").StartsWith("/img/") || F(x, "image").StartsWith("/uploads/")) || F(x, "title").Length is < 2 or > 60
+                    || F(x, "tag").Length > 40 || F(x, "text").Length > 160 || F(x, "button").Length > 30
+                    || !(F(x, "link").StartsWith("/") && !F(x, "link").StartsWith("//") || F(x, "link").StartsWith("https://")))) throw new Exception();
+                v = JsonSerializer.Serialize(sl.Select(x => new { image = F(x, "image"), tag = F(x, "tag"), title = F(x, "title"), text = F(x, "text"), button = F(x, "button"), link = F(x, "link") }));
+            }
+            catch { return Bad("Banner slides are not valid. Each slide needs a photo, a title (up to 60 characters) and a link starting with / or https://. Up to 6 slides."); }
+        }
+        if (p.Name == "instagram_posts")
+        {
+            // Accept pasted post/reel links (or embed codes) and keep a clean link for each, up to 6.
+            v = string.Join("\n", Regex.Matches(v, @"instagram\.com/(?:[A-Za-z0-9_.]+/)?(p|reel|tv)/([A-Za-z0-9_-]{5,40})")
+                .Select(m => $"https://www.instagram.com/{m.Groups[1].Value}/{m.Groups[2].Value}/").Distinct().Take(6));
         }
         if (p.Name is "ship_tiers" or "usps_tiers")
         {
