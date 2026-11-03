@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Staff Dashboard | Dawah Bookshop</title>
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+  body { background: #f8f1de; }
+  .adm-top { background: var(--green-d); color: #fff; position: sticky; top: 0; z-index: 20; }
+  .adm-top .wrap { display: flex; align-items: center; gap: 16px; padding: 10px 0; flex-wrap: wrap; }
+  .adm-top .brand { color: #fff; font-size: 1.15rem; } .adm-top .brand img { height: 32px; filter: brightness(0) invert(1); }
+  .tabs { display: flex; gap: 4px; margin-left: 12px; flex-wrap: wrap; }
+  .tabs button { background: none; border: 0; color: #cfe0d2; padding: .55em 1em; border-radius: 999px; font: 600 .92rem var(--sans); cursor: pointer; position: relative; }
+  .tabs button[aria-selected="true"] { background: #fff; color: var(--green-d); }
+  .tabs .dot { background: var(--clay); color: #fff; border-radius: 999px; font-size: .72rem; padding: 0 .5em; margin-left: .4em; }
+  .adm-top .who { margin-left: auto; font-size: .85rem; display: flex; gap: 10px; align-items: center; }
+  .list { display: grid; gap: 10px; }
+  .ord { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
+  .ord:hover { border-color: var(--green); box-shadow: var(--shadow); }
+  .ord .n { font: 700 1.05rem var(--serif); } .ord.unseen { border-left: 6px solid var(--clay); }
+  .ord .meta { font-size: .85rem; color: var(--muted); }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  @media (max-width: 600px) { .ord { grid-template-columns: 1fr; gap: 8px; } .ord .badges { justify-content: flex-start; } }
+  .side { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100%); background: var(--cream); z-index: 50; transform: translateX(100%); transition: transform .25s, box-shadow .25s; overflow-y: auto; }
+  .side.open { transform: none; box-shadow: -10px 0 40px rgba(0,0,0,.25); } .side .in { padding: 22px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: .95rem; } .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+  .shipto { background: #fff; border: 2px dashed var(--green); border-radius: 12px; padding: 14px 16px; font-size: 1.05rem; line-height: 1.45; position: relative; margin: 10px 0 16px; }
+  .shipto button { position: absolute; top: 8px; right: 8px; }
+  .toolbar2 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .toolbar2 .grow { flex: 1; min-width: 180px; }
+  .sel { padding: .5em .8em; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: 600 .9rem var(--sans); cursor: pointer; }
+  .sel[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
+  .act { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 14px; }
+  .act h3 { font-family: var(--sans); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; background: var(--sand); }
+  .pmodal { position: fixed; inset: 0; background: rgba(18,22,16,.55); z-index: 60; display: none; align-items: flex-start; justify-content: center; padding: 20px; overflow-y: auto; }
+  .pmodal.open { display: flex; } .pmodal .panel { width: min(640px, 100%); margin: auto; }
+  #banner .icon, #sound .icon { width: 16px; height: 16px; vertical-align: -3px; }
+  #banner { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: var(--clay); color: #fff; padding: 12px 22px; border-radius: 999px; z-index: 70; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.3); display: none; cursor: pointer; }
+  .check { width: auto; margin-right: 8px; transform: scale(1.3); }
+  .tog { display: flex; align-items: center; gap: 8px; font-weight: 500; } .tog input { width: auto; }
+  .boxrow { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .boxrow .bx2 { grid-column: 1 / -1; display: flex; gap: 16px; flex-wrap: wrap; }
+  .sliderow { display: grid; grid-template-columns: 110px 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .sliderow .thumb { width: 110px; height: 80px; object-fit: cover; border-radius: 8px; }
+  .sliderow .field { margin-bottom: 8px; } .sliderow .toolbar2 { margin: 0; }
+  @media (max-width: 600px) { .sliderow { grid-template-columns: 1fr; } }
+  .boxrow label { display: flex; align-items: center; gap: 6px; font-weight: 500; margin: 0; } .boxrow .bw { width: 72px; } .boxrow .bp { width: 96px; }
+</style>
+</head>
+<body>
+<div id="login" style="display:none;min-height:100vh;place-items:center;padding:20px">
+  <form class="panel" id="lf" style="width:min(380px,100%)">
+    <div class="center"><img src="/img/logo.png" alt="" style="height:64px;margin:0 auto 8px"><h1 style="font-size:1.6rem">Staff sign in</h1></div>
+    <div id="lerr" class="alert err" hidden></div>
+    <div class="field"><label for="u">Username</label><input id="u" autocomplete="username" required autofocus></div>
+    <div class="field"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
+    <button class="btn" style="width:100%">Sign in</button>
+    <p class="small muted center" style="margin-top:14px"><a href="/">&larr; Back to the store</a></p>
+  </form>
+</div>
+
+<div id="app" style="display:none">
+  <div class="adm-top"><div class="wrap">
+    <a class="brand" href="/admin/"><img src="/img/logo.png" alt="">Staff</a>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-t="orders" aria-selected="true">Orders <span class="dot" id="dotOrders" hidden></span></button>
+      <button role="tab" data-t="products" aria-selected="false">Products</button>
+      <button role="tab" data-t="library" aria-selected="false">Oil Library</button>
+      <button role="tab" data-t="wholesale" aria-selected="false">Wholesale <span class="dot" id="dotWs" hidden></span></button>
+      <button role="tab" data-t="reviews" aria-selected="false">Reviews <span class="dot" id="dotRv" hidden></span></button>
+      <button role="tab" data-t="messages" aria-selected="false">Inbox <span class="dot" id="dotMsg" hidden></span></button>
+      <button role="tab" data-t="settings" aria-selected="false">Settings</button>
+    </div>
+    <div class="who"><button class="btn sm ghost" id="sound" style="color:#fff;border-color:#fff" title="Play a sound when a new order arrives">Sound off</button><span id="whoami"></span><button class="btn sm gold" id="logout">Sign out</button></div>
+  </div></div>
+  <div id="banner" role="alert"></div>
+  <main class="wrap" style="padding:22px 0 60px">
+    <section id="t-orders">
+      <div class="toolbar2">
+        <div id="views" class="toolbar2" style="margin:0"></div>
+        <input class="grow" id="oq" type="search" placeholder="Search name, email, order # or tracking&hellip;" style="max-width:340px;margin-left:auto">
+        <button class="btn sm ghost" id="pick">Print pick list</button>
+      </div>
+      <p id="shipsum" class="small muted" style="margin:-4px 0 12px" hidden></p>
+      <div id="olist" class="list"></div>
+    </section>
+    <section id="t-products" hidden></section>
+    <section id="t-library" hidden></section>
+    <section id="t-wholesale" hidden></section>
+    <section id="t-reviews" hidden></section>
+    <section id="t-messages" hidden></section>
+    <section id="t-settings" hidden></section>
+  </main>
+  <div class="scrim" id="scrim"></div>
+  <aside class="side" id="side" aria-label="Order details"></aside>
+  <div class="pmodal" id="pm"></div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+const SHIP_STATUS = { pending_payment: 'Awaiting payment', new: 'New', packing: 'Packing', shipped: 'Shipped', delivered: 'Delivered', picked_up: 'Picked up', cancelled: 'Cancelled' };
+const dollars = c => (c / 100).toFixed(2), cents = v => Math.round(parseFloat(v || 0) * 100);
+let view = 'active', tab = 'orders', soundOn = false, lastUnseen = null, cfgInfo = {};
+const VIEWS = [['active', 'To pack'], ['awaiting', 'Awaiting payment'], ['shipped', 'Shipped / done'], ['cancelled', 'Cancelled'], ['all', 'All']];
+
+async function boot() {
+  const me = await api('/api/admin/me');
+  if (!me.staff) { $('#login').style.display = 'grid'; $('#app').style.display = 'none'; return; }
+  cfgInfo = me; $('#login').style.display = 'none'; $('#app').style.display = '';
+  $('#whoami').textContent = me.staff.username;
+  loadOrders(); poll(); setInterval(poll, 15000);
+}
+$('#lf').onsubmit = async e => {
+  e.preventDefault(); $('#lerr').hidden = true;
+  try { await api('/api/admin/login', { username: $('#u').value, password: $('#p').value }); boot(); }
+  catch (er) { $('#lerr').textContent = er.message; $('#lerr').hidden = false; }
+};
+$('#logout').onclick = async () => { await api('/api/admin/logout', {}); location.reload(); };
+$$('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+function showTab(t) {
+  tab = t; $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  ['orders', 'products', 'library', 'wholesale', 'reviews', 'messages', 'settings'].forEach(x => $('#t-' + x).hidden = x !== t);
+  ({ orders: loadOrders, products: loadProducts, library: loadLibrary, wholesale: loadCustomers, reviews: loadReviews, messages: loadMessages, settings: loadSettings })[t]();
+}
+const soundLabel = () => $('#sound').innerHTML = icon('bell') + (soundOn ? ' Sound on' : ' Sound off');
+soundLabel();
+$('#sound').onclick = () => { soundOn = !soundOn; soundLabel(); if (soundOn) beep(); };
+function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.setValueAtTime(.2, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .6); o.start(); o.stop(a.currentTime + .6); } catch {} }
+
+// ---------- new-order polling ----------
+async function poll() {
+  let s; try { s = await api('/api/admin/summary'); } catch (e) { if (e.status === 401) location.reload(); return; }
+  const n = (s.counts.new || 0) + (s.counts.packing || 0);
+  $('#dotOrders').hidden = !s.unseen; $('#dotOrders').textContent = s.unseen;
+  $('#dotWs').hidden = !s.pending_wholesale; $('#dotWs').textContent = s.pending_wholesale;
+  $('#dotRv').hidden = !s.pending_reviews; $('#dotRv').textContent = s.pending_reviews;
+  $('#dotMsg').hidden = !s.new_messages; $('#dotMsg').textContent = s.new_messages;
+  document.title = (s.unseen ? `(${s.unseen}) ` : '') + 'Staff Dashboard | Dawah Bookshop';
+  if (lastUnseen !== null && s.unseen > lastUnseen) {
+    const b = $('#banner'); b.innerHTML = `${icon('box')} ${s.unseen - lastUnseen} new order${s.unseen - lastUnseen > 1 ? 's' : ''} &mdash; click to view`; b.style.display = 'block'; b.onclick = () => { b.style.display = 'none'; showTab('orders'); };
+    setTimeout(() => b.style.display = 'none', 15000); if (soundOn) beep();
+    if (tab === 'orders') loadOrders();
+  }
+  lastUnseen = s.unseen;
+  const sh = s.shipping_30d;
+  $('#shipsum').hidden = !sh.orders;
+  if (sh.orders) {
+    const diff = sh.charged_labeled_cents - sh.label_cents, all = sh.with_label === sh.orders;
+    $('#shipsum').innerHTML = `Last 30 days: ${sh.orders} order${sh.orders > 1 ? 's' : ''} shipped, customers paid ${money(sh.charged_cents)} for shipping.` +
+      (sh.with_label ? ` ${all ? 'Labels' : `On the ${sh.with_label} with a label cost entered, customers paid ${money(sh.charged_labeled_cents)} and labels`} cost ${money(sh.label_cents)}: ` +
+        (diff >= 0 ? `<strong style="color:var(--green)">${money(diff)} ahead</strong>.` : `<strong style="color:var(--red)">${money(-diff)} short</strong>.`) : ' Enter label costs when shipping to see if this covers what you pay.');
+  }
+  $$('[data-vc]').forEach(el => { const v = el.dataset.vc; const c = v === 'active' ? n : v === 'awaiting' ? s.counts.pending_payment : 0; el.dataset.count = c || ''; });
+}
+
+// ---------- orders ----------
+function badge(st) { const cls = { new: 'warn', packing: 'gold', pending_payment: 'grey', cancelled: 'grey' }[st] || ''; return `<span class="badge ${cls}">${SHIP_STATUS[st] || st}</span>`; }
+function payBadge(o) { return o.payment_status === 'paid' ? '<span class="badge">Paid</span>' : o.payment_method === 'invoice' ? '<span class="badge gold">Invoice</span>' : '<span class="badge warn">Unpaid</span>'; }
+async function loadOrders() {
+  $('#views').innerHTML = VIEWS.map(([v, t]) => `<button class="sel" data-v="${v}" aria-pressed="${v === view}">${t}</button>`).join('');
+  $$('#views .sel').forEach(b => b.onclick = () => { view = b.dataset.v; loadOrders(); });
+  const rows = await api(`/api/admin/orders?view=${view}&q=${encodeURIComponent($('#oq').value)}`);
+  $('#olist').innerHTML = rows.length ? rows.map(o => `<button class="ord ${o.seen ? '' : 'unseen'}" data-id="${o.id}">
+    <div><div class="n">${esc(o.number)}</div><div class="meta">${new Date(o.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div></div>
+    <div><strong>${esc(o.name)}</strong> ${o.kind === 'wholesale' ? '<span class="badge gold">Wholesale</span>' : ''}<div class="meta">${o.ship_method === 'pickup' ? 'Store pickup' : esc(o.city + ', ' + o.state)} &middot; ${o.item_count} item${o.item_count == 1 ? '' : 's'} &middot; ${money(o.total_cents)}${o.tracking ? ' &middot; ' + esc(o.tracking) : ''}</div></div>
+    <div class="badges">${o.ship_method !== 'pickup' ? `<span class="badge grey">${esc(o.carrier)}</span>` : ''}${badge(o.status)}${payBadge(o)}</div></button>`).join('') : '<div class="empty panel">Nothing here right now.</div>';
+  $$('#olist .ord').forEach(b => b.onclick = () => openOrder(+b.dataset.id));
+}
+let oqT; $('#oq').oninput = () => { clearTimeout(oqT); oqT = setTimeout(loadOrders, 250); };
+$('#pick').onclick = () => window.open('/admin/slip.html?pick=1', '_blank');
+function closeSide() { $('#side').classList.remove('open'); $('#scrim').classList.remove('open'); }
+$('#scrim').onclick = closeSide;
+
+async function openOrder(id) {
+  const r = await api('/api/admin/orders/' + id), o = r.order, c = r.customer;
+  const pickup = o.ship_method === 'pickup';
+  const addr = `${o.name}\n${o.addr1}${o.addr2 ? '\n' + o.addr2 : ''}\n${o.city}, ${o.state} ${o.zip}\n${o.phone}`;
+  const next = o.status === 'new' ? ['packing', 'Start packing'] : null;
+  $('#side').innerHTML = `<div class="in">
+    <div class="section-head"><div><h2 style="margin:0">${esc(o.number)}</h2><span class="muted small">${new Date(o.created_at).toLocaleString()}</span></div>
+      <div class="badges">${badge(o.status)}${payBadge(o)}${o.kind === 'wholesale' ? '<span class="badge gold">Wholesale</span>' : ''}<button class="iconbtn" id="xs" aria-label="Close">&times;</button></div></div>
+    ${o.status === 'pending_payment' ? '<div class="alert info">Customer has not finished paying by card yet. It will move to <strong>New</strong> automatically when payment clears.</div>' : ''}
+    <h3>${pickup ? 'Customer pickup' : 'Ship to'}</h3>
+    ${pickup ? `<div class="shipto"><strong>${esc(o.name)}</strong> is picking up in store.<br>${esc(o.phone)}</div>` :
+      `<p class="small" style="margin:0"><span class="badge">${esc(o.ship_method.toUpperCase())}</span> Customer chose ${esc(o.ship_method.toUpperCase())} and paid ${money(o.shipping_cents)} for shipping.</p>
+      <div class="shipto"><button class="btn sm ghost" id="copyaddr">Copy</button>${esc(o.name)}<br>${esc(o.addr1)}${o.addr2 ? '<br>' + esc(o.addr2) : ''}<br>${esc(o.city)}, ${esc(o.state)} ${esc(o.zip)}<br><span class="muted">${esc(o.phone)}</span></div>`}
+    <h3>Pack these items</h3>
+    <table class="t"><tbody>${o.items.map(i => `<tr><td style="width:36px"><input type="checkbox" class="check"></td><td><strong>${i.qty} &times;</strong> ${esc(i.name)}</td><td class="right">${money(i.line_cents)}</td></tr>`).join('')}</tbody></table>
+    <div class="totals" style="margin:10px 0"><div><span>Subtotal</span><span>${money(o.subtotal_cents)}</span></div><div><span>Shipping charged</span><span>${money(o.shipping_cents)}</span></div><div><span>Tax</span><span>${money(o.tax_cents)}</span></div><div class="grand"><span>Total</span><span>${money(o.total_cents)}</span></div></div>
+    <p class="small muted">Est. package weight: ${(o.weight_oz / 16).toFixed(1)} lb (${o.weight_oz} oz)</p>
+    ${o.notes ? `<div class="alert info"><strong>Customer note:</strong> ${esc(o.notes)}</div>` : ''}
+    ${c ? `<dl class="kv"><dt>Business</dt><dd>${esc(c.business_name)}</dd><dt>Contact</dt><dd>${esc(c.contact_name)}</dd><dt>Resale cert</dt><dd>${esc(c.resale_cert) || '&mdash;'}</dd><dt>Terms</dt><dd>${c.tax_exempt ? 'Tax exempt. ' : ''}${c.net_terms ? 'Invoice terms.' : ''}</dd></dl>` : ''}
+    <dl class="kv"><dt>Email</dt><dd><a href="mailto:${esc(o.email)}">${esc(o.email)}</a></dd><dt>Phone</dt><dd><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></dd></dl>
+
+    ${o.payment_status !== 'paid' && o.status !== 'pending_payment' && o.payment_method !== 'invoice' ? `<div class="act"><h3>Payment</h3><div class="toolbar2" style="margin:0"><select id="pm2" style="width:auto"><option value="cash">Cash</option><option value="card-in-store">Card in store</option><option value="phone">Card over the phone</option><option value="paypal">PayPal</option><option value="money-order">Money order</option><option value="zelle">Zelle / Cash App</option></select><button class="btn sm" id="markpaid">Mark paid</button></div></div>` : ''}
+    ${o.payment_status !== 'paid' && o.payment_method === 'invoice' ? `<div class="act"><h3>Invoice</h3><button class="btn sm" id="markpaid">Mark invoice paid</button></div>` : ''}
+
+    <div class="act"><h3>Fulfillment</h3>
+      ${['cancelled', 'pending_payment'].includes(o.status) ? '' : pickup ? `<div class="toolbar2" style="margin:0">${next ? `<button class="btn sm ghost" data-st="packing">Start packing</button>` : ''}<button class="btn sm" data-st="picked_up">Mark picked up</button></div>` : `
+        <div class="row"><div class="field"><label for="car">Carrier</label><select id="car">${['USPS', 'UPS'].map(k => `<option ${k === (o.carrier || 'USPS') ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+          <div class="field"><label for="box">Box</label><select id="box"></select></div></div>
+        <div class="row"><div class="field"><label for="lbl">Label cost ($)</label><input id="lbl" type="number" step="0.01" min="0" value="${o.label_cents != null ? dollars(o.label_cents) : ''}" placeholder="What you paid"></div>
+          <div class="field"><label for="trk">Tracking number</label><input id="trk" value="${esc(o.tracking)}" autocomplete="off"></div></div>
+        <div id="margin" class="alert info" hidden></div>
+        <div class="toolbar2" style="margin:0">${next ? `<button class="btn sm ghost" data-st="packing">Start packing</button>` : ''}<button class="btn sm" data-st="shipped">${o.status === 'shipped' ? 'Save shipping details' : 'Mark shipped'}</button>${o.status === 'shipped' ? '<button class="btn sm ghost" data-st="delivered">Mark delivered</button>' : ''}</div>
+        <p class="small muted" style="margin:10px 0 0">Make the label on <a target="_blank" rel="noopener" href="https://cns.usps.com/">USPS Click-N-Ship</a> or <a target="_blank" rel="noopener" href="https://www.ups.com/ship/guided/origin?loc=en_US">ups.com</a>, then enter what the label cost and the tracking number. The customer is emailed their tracking link.</p>`}
+      <div class="toolbar2" style="margin:12px 0 0"><button class="btn sm ghost" id="slip">Print packing slip</button>${['new', 'packing', 'pending_payment'].includes(o.status) ? '<button class="btn sm danger" data-st="cancelled">Cancel order</button>' : ''}</div></div>
+    <div class="act"><h3>Staff notes (private)</h3><textarea id="snote" rows="2">${esc(o.staff_notes)}</textarea><button class="btn sm ghost" id="savenote" style="margin-top:8px">Save note</button></div>
+  </div>`;
+  $('#side').classList.add('open'); $('#scrim').classList.add('open');
+  if ($('#box')) shipPicker(o, r.boxes, r.rates);
+  $('#xs').onclick = () => { closeSide(); loadOrders(); poll(); };
+  $('#copyaddr')?.addEventListener('click', () => { navigator.clipboard?.writeText(addr); toast('Address copied'); });
+  $('#slip').onclick = () => window.open('/admin/slip.html?id=' + id, '_blank');
+  $('#savenote').onclick = async () => { await api(`/api/admin/orders/${id}/note`, { note: $('#snote').value }); toast('Note saved'); };
+  $('#markpaid')?.addEventListener('click', async () => { await api(`/api/admin/orders/${id}/paid`, { method: $('#pm2')?.value || 'invoice' }); openOrder(id); });
+  $$('[data-st]', $('#side')).forEach(b => b.onclick = async () => {
+    const st = b.dataset.st;
+    if (st === 'cancelled' && !confirm('Cancel this order?')) return;
+    const ship = $('#box') ? { carrier: $('#car').value, box: $('#box').value, label_cents: $('#lbl').value === '' ? '' : String(cents($('#lbl').value)) } : {};
+    try { await api(`/api/admin/orders/${id}/status`, { status: st, tracking: $('#trk')?.value || '', ...ship }); toast('Updated'); openOrder(id); poll(); }
+    catch (e) { alert(e.message); }
+  });
+}
+
+// Box choices for the selected carrier. The box's usual label cost shows as a hint; staff type the real one.
+function shipPicker(o, boxes, rates) {
+  const lb = o.weight_oz / 16, car = $('#car'), box = $('#box'), lbl = $('#lbl');
+  function fill() {
+    const c = car.value, own = `${c} own box (by weight)`;
+    const list = boxes.filter(b => b.carrier === c);
+    const fits = list.filter(b => b.max_lb >= lb), low = fits.length ? Math.min(...fits.map(b => b.cents)) : null;
+    box.innerHTML = `<option value="${own}" data-c="${rates[c]}">Own box, priced by weight (~${money(rates[c])})</option>` +
+      list.map(b => `<option value="${esc(b.name)}" data-c="${b.cents}" ${b.max_lb < lb ? 'disabled' : ''}>${esc(b.name)} (~${money(b.cents)})${b.cents === low ? ' lowest' : ''}${b.max_lb < lb ? ' too heavy' : ''}</option>`).join('');
+    if ([...box.options].some(x => x.value === o.box)) box.value = o.box;
+  }
+  function margin() {
+    const m = $('#margin'), v = lbl.value;
+    if (v === '') { m.hidden = true; return; }
+    const diff = o.shipping_cents - cents(v);
+    m.className = 'alert ' + (diff >= 0 ? 'ok' : 'err'); m.hidden = false;
+    m.innerHTML = diff >= 0 ? `Customer paid ${money(o.shipping_cents)}, label ${money(cents(v))}: shipping covered${diff ? ` with ${money(diff)} to spare` : ''}.`
+      : `Label costs ${money(-diff)} more than the customer paid (${money(o.shipping_cents)}). If this keeps happening, raise the ${esc(car.value)} rates in Settings.`;
+  }
+  function suggest() { lbl.placeholder = `Usually about ${money(+box.selectedOptions[0].dataset.c)}`; }
+  car.onchange = () => { fill(); suggest(); };
+  box.onchange = suggest;
+  lbl.oninput = margin;
+  fill(); suggest(); margin();
+}
+
+// ---------- products ----------
+let prodCache = [], prodFilter = '', drafts = 0;
+const DRAFTS = '\u0000drafts';
+async function loadProducts() {
+  prodCache = await api('/api/admin/products');
+  drafts = prodCache.filter(p => !p.active && !p.price_cents).length;
+  const t = $('#t-products');
+  t.innerHTML = `<div class="toolbar2"><h2 style="margin:0">Products</h2><input id="pq" type="search" placeholder="Search products&hellip;" style="max-width:260px;margin-left:auto" value="${prodFilter === DRAFTS ? '' : esc(prodFilter)}"><button class="btn sm" id="addp">+ Add product</button></div>
+    <p class="small muted">Oils sold by the ounce or pound are under <strong>Oil Library</strong>. A product with sizes is several rows with the same name and a different size each.</p>
+    ${drafts ? `<div class="alert info toolbar2" style="margin-bottom:14px"><span><strong>${drafts} photo drafts need a price.</strong> These are products from your photos that weren't on the price list. Open one, enter the price, tick <em>Visible in shop</em> and save.</span><button class="btn sm" id="showdrafts" style="margin-left:auto">${prodFilter === DRAFTS ? 'Show all products' : 'Show drafts'}</button></div>` : ''}
+    <div class="panel" style="padding:0;overflow:auto"><table class="t"><thead><tr><th></th><th>Name</th><th>Category</th><th class="right">Retail</th><th class="right">Wholesale</th><th>Stock</th><th></th></tr></thead><tbody>
+    ${prodCache.filter(p => prodFilter === DRAFTS ? !p.active && !p.price_cents : !prodFilter || (p.name + ' ' + p.category + ' ' + p.opt).toLowerCase().includes(prodFilter.toLowerCase())).map(p => `<tr style="${p.active ? '' : 'opacity:.5'}"><td>${p.image ? `<img class="thumb" src="${esc(p.image)}" alt="">` : '<div class="thumb"></div>'}</td><td><strong>${esc(p.name)}</strong>${p.opt ? ` <span class="badge">${esc(p.opt)}</span>` : ''}${p.active ? '' : ' <span class="badge grey">Hidden</span>'}</td><td>${esc(p.category)}</td>
+    <td class="right">${money(p.price_cents)}${p.bundle_qty > 1 ? `<br><span class="small muted">${p.bundle_qty} for ${money(p.bundle_cents)}</span>` : ''}</td>
+    <td class="right">${p.wholesale_cents != null ? money(p.wholesale_cents) : '<span class="muted small">default</span>'}</td>
+    <td><button class="sel" data-stock="${p.id}" aria-pressed="${p.in_stock == 1}">${p.in_stock == 1 ? 'In stock' : 'Out'}</button></td><td><button class="btn sm ghost" data-edit="${p.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>`;
+  $('#addp').onclick = () => editProduct(null);
+  $('#showdrafts')?.addEventListener('click', () => { prodFilter = prodFilter === DRAFTS ? '' : DRAFTS; loadProducts(); });
+  let pqT; $('#pq').oninput = e => { clearTimeout(pqT); pqT = setTimeout(() => { prodFilter = e.target.value; loadProducts().then(() => { const i = $('#pq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 250); };
+  $$('[data-edit]', t).forEach(b => b.onclick = () => editProduct(prodCache.find(p => p.id == b.dataset.edit)));
+  $$('[data-stock]', t).forEach(b => b.onclick = async () => { const p = prodCache.find(x => x.id == b.dataset.stock); await api('/api/admin/products', { ...p, in_stock: p.in_stock == 1 ? 0 : 1 }); loadProducts(); });
+}
+function editProduct(p) {
+  p = p || { name: '', category: '', description: '', price_cents: 0, wholesale_cents: null, bundle_qty: 0, bundle_cents: 0, weight_oz: 4, image: '', active: 1, in_stock: 1, featured: 0 };
+  const cats = [...new Set(prodCache.map(x => x.category))];
+  const m = $('#pm');
+  m.innerHTML = `<form class="panel" id="pf"><div class="section-head"><h2 style="margin:0">${p.id ? 'Edit' : 'Add'} product</h2><button type="button" class="iconbtn" id="pc">&times;</button></div>
+    <div id="perr" class="alert err" hidden></div>
+    <div class="field"><label>Name</label><input id="pn" value="${esc(p.name)}" required></div>
+    <div class="row"><div class="field"><label>Category</label><input id="pcat" list="cats" value="${esc(p.category)}" required><datalist id="cats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+      <div class="field"><label>Weight (oz, for shipping)</label><input id="pw" type="number" min="1" value="${p.weight_oz}"></div></div>
+    <div class="field"><label>Description</label><textarea id="pd" rows="3">${esc(p.description)}</textarea></div>
+    <div class="row"><div class="field"><label>Retail price ($)</label><input id="pp" type="number" step="0.01" min="0" value="${dollars(p.price_cents)}" required></div>
+      <div class="field"><label>Wholesale price ($) &mdash; blank = default discount</label><input id="pwh" type="number" step="0.01" min="0" value="${p.wholesale_cents != null ? dollars(p.wholesale_cents) : ''}"></div></div>
+    <div class="row"><div class="field"><label>Size / option (optional, e.g. "1 lb")</label><input id="popt" value="${esc(p.opt || '')}" maxlength="60"></div>
+      <div class="field"><label>Size order (0 = first)</label><input id="posort" type="number" min="0" value="${p.opt_sort || 0}"></div></div>
+    <div class="row"><div class="field"><label>Quantity price: buy this many or more&hellip;</label><input id="ptq" type="number" min="0" value="${p.tier_qty || ''}"></div>
+      <div class="field"><label>&hellip;and each costs ($)</label><input id="ptc" type="number" step="0.01" min="0" value="${p.tier_cents ? dollars(p.tier_cents) : ''}"></div></div>
+    <div class="row"><div class="field"><label>Bundle deal: quantity (e.g. 2)</label><input id="pbq" type="number" min="0" value="${p.bundle_qty || ''}"></div>
+      <div class="field"><label>Bundle deal: price ($)</label><input id="pbc" type="number" step="0.01" min="0" value="${p.bundle_cents ? dollars(p.bundle_cents) : ''}"></div></div>
+    <div class="field"><label>Photo</label><div class="toolbar2" style="margin:0"><img id="pimg" class="thumb" src="${esc(p.image)}" alt="" style="width:64px;height:64px"><input id="pfile" type="file" accept="image/jpeg,image/png,image/webp" style="flex:1"></div></div>
+    <div class="toolbar2"><label class="tog"><input type="checkbox" id="pa" ${p.active == 1 ? 'checked' : ''}> Visible in shop</label><label class="tog"><input type="checkbox" id="ps" ${p.in_stock == 1 ? 'checked' : ''}> In stock</label><label class="tog"><input type="checkbox" id="pf2" ${p.featured == 1 ? 'checked' : ''}> Featured on home page</label></div>
+    <div class="toolbar2" style="margin-bottom:0"><button class="btn">Save</button><button type="button" class="btn ghost" id="pc2">Cancel</button></div></form>`;
+  m.classList.add('open');
+  const close = () => m.classList.remove('open'); $('#pc').onclick = close; $('#pc2').onclick = close;
+  let image = p.image;
+  $('#pfile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f);
+    const r = await fetch('/api/admin/upload', { method: 'POST', body: fd, credentials: 'same-origin' }); const j = await r.json();
+    if (!r.ok) { $('#perr').textContent = j.error; $('#perr').hidden = false; return; } image = j.url; $('#pimg').src = image;
+  };
+  $('#pf').onsubmit = async e => {
+    e.preventDefault();
+    const wh = $('#pwh').value;
+    try {
+      await api('/api/admin/products', { id: p.id || 0, name: $('#pn').value, category: $('#pcat').value, description: $('#pd').value, price_cents: cents($('#pp').value), wholesale_cents: wh === '' ? null : cents(wh),
+        opt: $('#popt').value, opt_sort: +$('#posort').value || 0, tier_qty: +$('#ptq').value || 0, tier_cents: cents($('#ptc').value), bundle_qty: +$('#pbq').value || 0, bundle_cents: cents($('#pbc').value), weight_oz: +$('#pw').value || 1, image, active: $('#pa').checked ? 1 : 0, in_stock: $('#ps').checked ? 1 : 0, featured: $('#pf2').checked ? 1 : 0 });
+      close(); loadProducts();
+    } catch (er) { $('#perr').textContent = er.message; $('#perr').hidden = false; }
+  };
+}
+
+// ---------- oil library ----------
+let libSection = 'incense', libQ = '';
+const LIB = [['incense', 'Incense & Burning Oils'], ['sale', 'Burning Oils on Sale'], ['body', 'Body Oils'], ['designer', 'Designer-Inspired'], ['essential', 'Essential & Carrier'], ['arabian', 'Arabian Oils']];
+async function loadLibrary() {
+  const t = $('#t-library');
+  t.innerHTML = `<div class="toolbar2"><h2 style="margin:0">Oil Library</h2>
+      <select id="lsec" style="width:auto;margin-left:auto">${LIB.map(([k, l]) => `<option value="${k}" ${k === libSection ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <input id="lq" type="search" placeholder="Search scents&hellip;" style="max-width:240px" value="${esc(libQ)}"></div>
+    <p class="small muted">Change a price and press Enter (or click away) to save. Untick <strong>In stock</strong> when you run out; untick <strong>Shown</strong> to remove a size from the website.</p>
+    <div class="panel" style="padding:0;overflow:auto" id="lrows"><p class="empty">Loading&hellip;</p></div>`;
+  $('#lsec').onchange = e => { libSection = e.target.value; libQ = ''; loadLibrary(); };
+  let lqT; $('#lq').oninput = e => { clearTimeout(lqT); lqT = setTimeout(() => { libQ = e.target.value; drawLib(); }, 300); };
+  drawLib();
+}
+async function drawLib() {
+  const rows = await api(`/api/admin/products?scope=library&section=${libSection}&q=${encodeURIComponent(libQ)}`);
+  const shown = rows.slice(0, 600);
+  $('#lrows').innerHTML = `<table class="t"><thead><tr><th>Scent</th><th>Size</th><th class="right">Price ($)</th><th>In stock</th><th>Shown</th></tr></thead><tbody>
+    ${shown.map(r => `<tr data-id="${r.id}" style="${r.active ? '' : 'opacity:.5'}"><td><strong>${esc(r.grp)}</strong>${r.note ? `<br><span class="small muted">${esc(r.note)}</span>` : ''}</td><td>${esc(r.opt)}</td>
+      <td class="right"><input class="lp" type="number" step="0.01" min="0.01" value="${dollars(r.price_cents)}" style="width:96px;text-align:right"></td>
+      <td><input class="ls" type="checkbox" ${r.in_stock ? 'checked' : ''} style="width:auto"></td><td><input class="la" type="checkbox" ${r.active ? 'checked' : ''} style="width:auto"></td></tr>`).join('')}</tbody></table>
+    ${rows.length > shown.length ? `<p class="small muted center">Showing the first ${shown.length} of ${rows.length} sizes. Search to narrow it down.</p>` : ''}${rows.length ? '' : '<p class="empty">No scents found.</p>'}`;
+  $$('#lrows tr[data-id]').forEach(tr => {
+    const save = async () => {
+      try { await api('/api/admin/library/' + tr.dataset.id, { price_cents: cents($('.lp', tr).value), in_stock: $('.ls', tr).checked ? 1 : 0, active: $('.la', tr).checked ? 1 : 0 }); tr.style.opacity = $('.la', tr).checked ? '' : '.5'; toast('Saved'); }
+      catch (e) { alert(e.message); }
+    };
+    $('.lp', tr).onchange = save; $('.ls', tr).onchange = save; $('.la', tr).onchange = save;
+  });
+}
+
+// ---------- wholesale ----------
+async function loadCustomers() {
+  const rows = await api('/api/admin/customers'), t = $('#t-wholesale');
+  t.innerHTML = `<h2>Wholesale accounts</h2>` + (rows.length ? `<div class="list">${rows.map(c => `<div class="panel" style="${c.status === 'pending' ? 'border-left:6px solid var(--clay)' : ''}">
+    <div class="section-head" style="margin-bottom:8px"><div><h3 style="margin:0">${esc(c.business_name)}</h3><span class="small muted">${esc(c.contact_name)} &middot; <a href="mailto:${esc(c.email)}">${esc(c.email)}</a> &middot; ${esc(c.phone)}</span></div>
+      <span class="badge ${c.status === 'approved' ? '' : c.status === 'pending' ? 'warn' : 'grey'}">${c.status}</span></div>
+    <p class="small" style="margin:0 0 6px">${esc(c.addr1)} ${esc(c.addr2)}, ${esc(c.city)}, ${esc(c.state)} ${esc(c.zip)} &middot; Resale #: ${esc(c.resale_cert) || '&mdash;'} &middot; ${c.order_count} orders</p>
+    ${c.about ? `<p class="small muted" style="margin:0 0 8px">&ldquo;${esc(c.about)}&rdquo;</p>` : ''}
+    <div class="toolbar2" style="margin:0"><label class="tog"><input type="checkbox" data-te="${c.id}" ${c.tax_exempt ? 'checked' : ''}> Tax exempt</label><label class="tog"><input type="checkbox" data-nt="${c.id}" ${c.net_terms ? 'checked' : ''}> Invoice terms</label>
+      <span style="margin-left:auto" class="toolbar2">${c.status !== 'approved' ? `<button class="btn sm" data-ap="${c.id}">Approve</button>` : ''}${c.status !== 'rejected' ? `<button class="btn sm ghost" data-rj="${c.id}">${c.status === 'approved' ? 'Disable' : 'Reject'}</button>` : ''}</span></div></div>`).join('')}</div>` : '<div class="empty panel">No applications yet.</div>');
+  const save = async (id, status) => { const c = rows.find(x => x.id == id); await api('/api/admin/customers/' + id, { status: status || c.status, tax_exempt: $(`[data-te="${id}"]`).checked ? 1 : 0, net_terms: $(`[data-nt="${id}"]`).checked ? 1 : 0 }); loadCustomers(); poll(); };
+  $$('[data-ap]', t).forEach(b => b.onclick = () => save(b.dataset.ap, 'approved'));
+  $$('[data-rj]', t).forEach(b => b.onclick = () => save(b.dataset.rj, 'rejected'));
+  $$('[data-te],[data-nt]', t).forEach(b => b.onchange = () => save(b.dataset.te || b.dataset.nt));
+}
+
+// ---------- reviews ----------
+async function loadReviews() {
+  const [rows, prods] = await Promise.all([api('/api/admin/reviews'), api('/api/admin/products')]), t = $('#t-reviews');
+  const src = r => r.order_number ? `<span class="badge">Verified &middot; ${esc(r.order_number)}</span>` : r.source === 'in-store' ? '<span class="badge gold">In-store (staff entered)</span>' : r.source === 'google' ? '<span class="badge">From Google</span>' : '<span class="badge grey">Website visitor</span>';
+  t.innerHTML = `<div class="toolbar2"><h2 style="margin:0">Reviews</h2><button class="btn sm" id="addrv" style="margin-left:auto">+ Add an in-store review</button></div>
+    <p class="small muted">New reviews wait here until you approve them. Only add in-store reviews a customer actually gave you and agreed to share.</p>
+    <div id="rvadd"></div>
+    ${rows.length ? `<div class="list">${rows.map(r => `<div class="panel" style="${r.status === 'pending' ? 'border-left:6px solid var(--clay)' : ''}">
+      <div class="section-head" style="margin-bottom:6px"><div>${stars(r.rating)} <strong>${esc(r.title || '')}</strong><br><span class="small muted">${esc(r.name)}${r.city ? ', ' + esc(r.city) : ''} &middot; ${new Date(r.created_at).toLocaleDateString()} &middot; ${r.product_name ? esc(r.product_name) : 'Shop review'}</span></div>
+        <div class="badges">${src(r)}<span class="badge ${r.status === 'approved' ? '' : r.status === 'pending' ? 'warn' : 'grey'}">${r.status}</span></div></div>
+      <p style="margin:0 0 10px">${esc(r.body)}</p>
+      <div class="field" style="margin-bottom:8px"><label class="small">Public reply (optional)</label><input data-reply="${r.id}" value="${esc(r.reply)}" placeholder="Thank you for visiting!"></div>
+      <div class="toolbar2" style="margin:0">${r.status !== 'approved' ? `<button class="btn sm" data-rs="approved" data-id="${r.id}">Approve</button>` : `<button class="btn sm ghost" data-rs="approved" data-id="${r.id}">Save reply</button>`}${r.status !== 'hidden' ? `<button class="btn sm ghost" data-rs="hidden" data-id="${r.id}">Hide</button>` : ''}</div></div>`).join('')}</div>` : '<div class="empty panel">No reviews yet.</div>'}`;
+  $$('[data-rs]', t).forEach(b => b.onclick = async () => { await api('/api/admin/reviews/' + b.dataset.id, { status: b.dataset.rs, reply: $(`[data-reply="${b.dataset.id}"]`).value }); toast('Saved'); loadReviews(); poll(); });
+  $('#addrv').onclick = () => {
+    $('#rvadd').innerHTML = `<form class="panel" id="rvf" style="margin-bottom:16px"><div id="rverr" class="alert err" hidden></div>
+      <div class="row"><div class="field"><label>Customer first name</label><input id="rvn" required></div><div class="field"><label>City (optional)</label><input id="rvc"></div></div>
+      <div class="row"><div class="field"><label>Stars</label><select id="rvr"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></div>
+        <div class="field"><label>Product (optional)</label><select id="rvp"><option value="0">Whole shop</option>${prods.filter(p => p.active).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div></div>
+      <div class="field"><label>Their words</label><textarea id="rvb" rows="3" required></textarea></div>
+      <div class="toolbar2" style="margin:0"><button class="btn sm">Publish</button><button type="button" class="btn sm ghost" onclick="this.closest('form').remove()">Cancel</button></div></form>`;
+    $('#rvf').onsubmit = async e => {
+      e.preventDefault();
+      try { await api('/api/admin/reviews', { name: $('#rvn').value, city: $('#rvc').value, rating: +$('#rvr').value, product_id: +$('#rvp').value, body: $('#rvb').value }); loadReviews(); }
+      catch (er) { $('#rverr').textContent = er.message; $('#rverr').hidden = false; }
+    };
+  };
+}
+
+// ---------- inbox ----------
+async function loadMessages() {
+  const rows = await api('/api/admin/messages'), t = $('#t-messages');
+  t.innerHTML = `<h2>Inbox</h2><p class="small muted">Messages from the website contact form.</p>` + (rows.length ? `<div class="list">${rows.map(m => `<div class="panel" style="${m.handled ? 'opacity:.6' : 'border-left:6px solid var(--clay)'}">
+    <div class="section-head" style="margin-bottom:6px"><div><strong>${esc(m.name)}</strong> <span class="badge grey">${esc(m.topic || 'general')}</span><br>
+      <span class="small"><a href="mailto:${esc(m.email)}">${esc(m.email)}</a>${m.phone ? ` &middot; <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : ''} &middot; ${new Date(m.created_at).toLocaleString()}</span></div>
+      <button class="btn sm ${m.handled ? 'ghost' : ''}" data-mh="${m.id}" data-v="${m.handled ? 0 : 1}">${m.handled ? 'Mark unread' : 'Mark handled'}</button></div>
+    <p style="margin:0;white-space:pre-wrap">${esc(m.body)}</p></div>`).join('')}</div>` : '<div class="empty panel">No messages yet.</div>');
+  $$('[data-mh]', t).forEach(b => b.onclick = async () => { await api('/api/admin/messages/' + b.dataset.mh, { handled: +b.dataset.v }); loadMessages(); poll(); });
+}
+
+// ---------- settings ----------
+async function loadSettings() {
+  const s = await api('/api/admin/settings'), staff = await api('/api/admin/staff'), t = $('#t-settings');
+  const tiers = { ups: JSON.parse(s.ship_tiers), usps: JSON.parse(s.usps_tiers) }, offered = s.ship_carriers.split(','), boxes = JSON.parse(s.ship_boxes);
+  const carrierPanel = (k, name, extra) => `<div class="panel" style="margin-bottom:20px"><h3>${name} shipping rates</h3>
+    <label class="tog" style="margin-bottom:10px"><input type="checkbox" class="s_car" value="${k}" ${offered.includes(k) ? 'checked' : ''}> Offer ${name} at checkout</label>
+    <p class="small muted">What customers pay, by estimated package weight. Keep these a little above what ${name} labels usually cost you.</p>
+    <div class="tiers" data-k="${k}">${tiers[k].map(tierRow).join('')}</div>
+    <button class="btn sm ghost addtier" data-k="${k}" type="button">+ Add tier</button>
+    <div class="field" style="margin-top:12px"><label>Extra per additional lb above the last tier ($)</label><input id="s_extra_${k}" type="number" step="0.01" value="${dollars(+extra)}"></div></div>`;
+  t.innerHTML = `<h2>Settings</h2><div class="two">
+  <div><div class="panel" style="margin-bottom:20px"><h3>Pricing &amp; tax</h3><div id="serr" class="alert err" hidden></div>
+    <div class="row"><div class="field"><label>Sales tax rate (%)</label><input id="s_tax" type="number" step="0.01" value="${esc(s.tax_rate_pct)}"></div><div class="field"><label>Default wholesale discount (%)</label><input id="s_disc" type="number" step="1" value="${esc(s.wholesale_default_discount_pct)}"></div></div>
+    <div class="row"><div class="field"><label>Wholesale minimum order ($)</label><input id="s_min" type="number" step="1" value="${dollars(+s.wholesale_min_cents)}"></div><div class="field"><label>Free shipping over ($, 0 = off)</label><input id="s_free" type="number" step="1" value="${dollars(+s.free_ship_over_cents)}"></div></div>
+    <p class="small muted">Tax is charged on California deliveries and store pickups (not on tax-exempt wholesale accounts). Confirm the rate and rules with your accountant.</p>
+    <label class="tog"><input type="checkbox" id="s_pick" ${s.pickup_enabled === '1' ? 'checked' : ''}> Offer free store pickup</label></div>
+  ${carrierPanel('usps', 'USPS', s.usps_extra_per_lb_cents)}
+  ${carrierPanel('ups', 'UPS', s.ship_extra_per_lb_cents)}
+  <div class="panel"><h3>Shipping boxes</h3>
+    <p class="small muted">Flat-rate boxes (USPS) and Simple Rate boxes (UPS) cost the same to anywhere in the U.S. up to the weight limit. Staff pick one when shipping an order and see whether it beats the weight price. Update the costs from usps.com and ups.com when prices change.</p>
+    <div id="boxes">${boxes.map(boxRow).join('')}</div>
+    <button class="btn sm ghost" id="addbox" type="button">+ Add box</button></div>
+  <div class="panel" style="margin-top:20px"><h3>Home page banner</h3>
+    <p class="small muted">The big slides at the top of the home page, shown in this order (up to 6). Use them for new arrivals, seasonal specials or sales. Wide, bright photos look best.</p>
+    <div id="slidelist">${JSON.parse(s.home_slides || '[]').map(slideRow).join('')}</div>
+    <button class="btn sm ghost" id="addslide" type="button">+ Add slide</button></div>
+  <div class="panel" style="margin-top:20px"><h3>Website</h3>
+    <div class="field"><label>Announcement banner (top of every page)</label><input id="s_ann" maxlength="160" value="${esc(s.announcement)}"></div>
+    <div class="field"><label>Yelp page link</label><input id="s_yurl" value="${esc(s.yelp_url)}"></div>
+    <div class="row"><div class="field"><label>Yelp rating shown (blank = hide)</label><input id="s_yr" value="${esc(s.yelp_rating)}"></div><div class="field"><label>Yelp review count (blank = hide)</label><input id="s_yc" value="${esc(s.yelp_count)}"></div></div>
+    <p class="small muted">Copy these from your Yelp page now and then so they stay accurate.</p>
+    <div class="field"><label>Google listing link</label><input id="s_gurl" value="${esc(s.google_reviews_url)}" placeholder="https://www.google.com/maps?cid=..."></div>
+    <div class="row"><div class="field"><label>Google rating shown (blank = hide)</label><input id="s_gr" value="${esc(s.google_rating)}"></div><div class="field"><label>Google review count</label><input id="s_gc" value="${esc(s.google_count)}"></div></div>
+    <p class="small muted">${cfgInfo.google_live ? 'Google reviews are connected: the rating, count and review cards update automatically.' : 'Copy these from Google now and then. To show Google review cards and keep these numbers up to date automatically, add a Google Places API key (see README).'}</p>
+    <div class="field"><label>Instagram link</label><input id="s_ig" value="${esc(s.instagram_url)}"></div>
+    <div class="field"><label>Instagram posts on the home page</label><textarea id="s_igp" rows="4" style="font:12px monospace">${esc(s.instagram_posts)}</textarea>
+      <p class="small muted" style="margin:6px 0 0">To add one: on Instagram, open a post or reel, tap <strong>&hellip;</strong> &rarr; <strong>Copy link</strong>, and paste it here on its own line (up to 6; 3 looks best). They show in this order. Leave it empty to show just the Follow button.</p></div>
+    <div class="field"><label>Yelp reviews on the home page</label><textarea id="s_ye" rows="5" style="font:12px monospace">${esc(s.yelp_embeds)}</textarea>
+      <p class="small muted" style="margin:6px 0 0">To add one: on your Yelp page, open a review's <strong>&hellip;</strong> menu &rarr; <strong>Embed review</strong>, copy the code, and paste it here (any number, one after another). To remove one, delete its line. They show in this order.</p></div></div>
+  <div class="toolbar2" style="margin-top:16px"><button class="btn" id="saveset">Save settings</button></div></div>
+  <div><div class="panel" style="margin-bottom:20px"><h3>Status</h3>
+    <p>Card payments: ${cfgInfo.card_payments ? '<span class="badge">Stripe connected</span>' : '<span class="badge warn">Not set up</span> <span class="small muted">Orders are saved as &ldquo;pay later&rdquo; and you mark them paid.</span>'}</p>
+    <p>Email alerts: ${cfgInfo.email_enabled ? '<span class="badge">On</span>' : '<span class="badge warn">Off</span> <span class="small muted">New orders still show here with an alert and sound.</span>'}</p>
+    <p class="small muted">Order alerts go to ${esc(s.notify_email)}.</p>
+    <div class="field"><label>Notification email</label><input id="s_notify" type="email" value="${esc(s.notify_email)}"></div></div>
+  <div class="panel" style="margin-bottom:20px"><h3>Change my password</h3><div id="perr2" class="alert err" hidden></div><div class="field"><label>Current password</label><input id="pw0" type="password" autocomplete="current-password"></div><div class="field"><label>New password (8+ characters)</label><input id="pw1" type="password" autocomplete="new-password"></div><button class="btn sm" id="chpw">Update password</button></div>
+  <div class="panel"><h3>Staff logins</h3><p class="small">${staff.map(x => esc(x.username)).join(', ')}</p><div id="nerr" class="alert err" hidden></div>
+    <div class="row"><div class="field"><label>New username</label><input id="nu" autocomplete="off"></div><div class="field"><label>Password</label><input id="np" type="password" autocomplete="new-password"></div></div><button class="btn sm" id="addstaff">Add staff login</button></div></div></div>`;
+  $$('.addtier', t).forEach(b => b.onclick = () => $(`.tiers[data-k="${b.dataset.k}"]`).insertAdjacentHTML('beforeend', tierRow({ max_oz: 0, cents: 0 })));
+  $('#addbox').onclick = () => $('#boxes').insertAdjacentHTML('beforeend', boxRow({ carrier: 'USPS', name: '', max_lb: 70, cents: 0 }));
+  $('#addslide').onclick = () => $('#slidelist').insertAdjacentHTML('beforeend', slideRow({ image: '/img/storefront.webp', tag: '', title: '', text: '', button: 'Shop now', link: '/shop.html' }));
+  $('#slidelist').onclick = e => {
+    const row = e.target.closest('.sliderow'); if (!row) return;
+    if (e.target.closest('.sl-del')) row.remove();
+    if (e.target.closest('.sl-up') && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+  };
+  $('#slidelist').onchange = async e => {
+    if (!e.target.matches('.sl-file') || !e.target.files[0]) return;
+    const row = e.target.closest('.sliderow'), fd = new FormData(); fd.append('file', e.target.files[0]);
+    const r = await fetch('/api/admin/upload', { method: 'POST', body: fd, credentials: 'same-origin' }); const j = await r.json();
+    if (!r.ok) { $('#serr').textContent = j.error; $('#serr').hidden = false; scrollTo(0, 0); return; }
+    $('.sl-img', row).value = j.url; $('.thumb', row).src = j.url;
+  };
+  $('#saveset').onclick = async () => {
+    const rows = k => JSON.stringify($$(`.tiers[data-k="${k}"] .toolbar2`).map(r => ({ max_oz: Math.round(+$('.mo', r).value * 16), cents: cents($('.tc', r).value) })).filter(x => x.max_oz > 0));
+    const slides = $$('#slidelist .sliderow').map(r => ({ image: $('.sl-img', r).value, tag: $('.sl-tag', r).value, title: $('.sl-title', r).value, text: $('.sl-text', r).value, button: $('.sl-btn', r).value, link: $('.sl-link', r).value }));
+    const boxList = $$('#boxes .boxrow').map(r => ({ carrier: $('.bc', r).value, name: $('.bn', r).value.trim(), max_lb: +$('.bw', r).value, cents: cents($('.bp', r).value) })).filter(x => x.name);
+    try {
+      await api('/api/admin/settings', { tax_rate_pct: $('#s_tax').value, wholesale_default_discount_pct: $('#s_disc').value, wholesale_min_cents: cents($('#s_min').value), free_ship_over_cents: cents($('#s_free').value),
+        ship_carriers: $$('.s_car', t).filter(x => x.checked).map(x => x.value).join(','), ship_boxes: JSON.stringify(boxList),
+        ship_extra_per_lb_cents: cents($('#s_extra_ups').value), usps_extra_per_lb_cents: cents($('#s_extra_usps').value), ship_tiers: rows('ups'), usps_tiers: rows('usps'),
+        pickup_enabled: $('#s_pick').checked ? '1' : '0', notify_email: $('#s_notify').value,
+        announcement: $('#s_ann').value, yelp_url: $('#s_yurl').value, yelp_rating: $('#s_yr').value, yelp_count: $('#s_yc').value, google_reviews_url: $('#s_gurl').value, google_rating: $('#s_gr').value, google_count: $('#s_gc').value, instagram_url: $('#s_ig').value, instagram_posts: $('#s_igp').value, home_slides: JSON.stringify(slides), yelp_embeds: $('#s_ye').value });
+      if ($('#s_ye').value.trim() || $('#s_igp').value.trim()) loadSettings();
+      Store.reset(); toast('Settings saved'); $('#serr').hidden = true;
+    } catch (e) { $('#serr').textContent = e.message; $('#serr').hidden = false; scrollTo(0, 0); }
+  };
+  $('#chpw').onclick = async () => { try { await api('/api/admin/password', { current: $('#pw0').value, new: $('#pw1').value }); toast('Password updated'); $('#pw0').value = $('#pw1').value = ''; $('#perr2').hidden = true; } catch (e) { $('#perr2').textContent = e.message; $('#perr2').hidden = false; } };
+  $('#addstaff').onclick = async () => { try { await api('/api/admin/staff', { username: $('#nu').value, password: $('#np').value }); loadSettings(); } catch (e) { $('#nerr').textContent = e.message; $('#nerr').hidden = false; } };
+}
+function boxRow(x) { return `<div class="boxrow"><select class="bc" aria-label="Carrier">${['USPS', 'UPS'].map(k => `<option ${k === x.carrier ? 'selected' : ''}>${k}</option>`).join('')}</select><input class="bn" maxlength="80" placeholder="Box name" aria-label="Box name" value="${esc(x.name)}"><button type="button" class="iconbtn" onclick="this.closest('.boxrow').remove()" aria-label="Remove box">&times;</button>
+  <div class="bx2"><label>Max <input class="bw" type="number" step="1" min="1" value="${x.max_lb}"> lb</label><label>Usual cost $<input class="bp" type="number" step="0.01" min="0" value="${dollars(x.cents)}"></label></div></div>`; }
+function slideRow(x) { return `<div class="sliderow"><img class="thumb" src="${esc(x.image)}" alt="">
+  <div><div class="row"><div class="field"><label>Small label</label><input class="sl-tag" maxlength="40" value="${esc(x.tag)}" placeholder="e.g. New arrivals"></div><div class="field"><label>Title</label><input class="sl-title" maxlength="60" value="${esc(x.title)}"></div></div>
+    <div class="field"><label>Text</label><input class="sl-text" maxlength="160" value="${esc(x.text)}"></div>
+    <div class="row"><div class="field"><label>Button</label><input class="sl-btn" maxlength="30" value="${esc(x.button)}"></div><div class="field"><label>Link</label><input class="sl-link" value="${esc(x.link)}" placeholder="/shop.html?cat=..."></div></div>
+    <div class="toolbar2"><label class="small">Change photo <input class="sl-file" type="file" accept="image/jpeg,image/png,image/webp"></label><input class="sl-img" type="hidden" value="${esc(x.image)}">
+      <button type="button" class="btn sm ghost sl-up">Move up</button><button type="button" class="btn sm ghost sl-del">Remove</button></div></div></div>`; }
+function tierRow(x) { return `<div class="toolbar2" style="margin-bottom:8px"><span>Up to</span><input class="mo" type="number" step="0.5" min="0" style="width:90px" value="${x.max_oz / 16}"><span>lb &rarr; $</span><input class="tc" type="number" step="0.01" min="0" style="width:100px" value="${dollars(x.cents)}"><button type="button" class="iconbtn" onclick="this.parentElement.remove()" aria-label="Remove tier">&times;</button></div>`; }
+
+boot();
+</script>
+</body>
+</html>

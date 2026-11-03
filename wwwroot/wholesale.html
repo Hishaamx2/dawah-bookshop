@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wholesale | Dawah Bookshop</title>
+<meta name="description" content="Wholesale accounts for shops and vendors. Sage, palo santo, shea butter, oils, incense and more from Dawah Bookshop in Los Angeles.">
+<link rel="icon" href="/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main id="main"></main>
+<script src="/app.js"></script>
+<script>
+(async () => {
+  const cfg = await mountChrome('wholesale');
+  const main = $('#main');
+  if (cfg.customer) return account(cfg);
+  main.innerHTML = `
+  <section class="hero" style="background:var(--green-d)"><div class="wrap"><div class="eyebrow">Wholesale</div><h1>Stock your shelves with us.</h1>
+    <p>Wholesale pricing on sage, palo santo, shea butter, salts, wax, bitters and more. Order online whenever you like. We pack it and ship it by USPS or UPS, or you can pick it up on Crenshaw.</p></div></section>
+  <section class="block"><div class="wrap two">
+    <div class="panel" id="loginpanel"><h2>Sign in</h2>
+      <div id="lerr" class="alert err" hidden></div>
+      <form id="login"><div class="field"><label for="le">Email</label><input id="le" type="email" autocomplete="username" required></div>
+        <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
+        <button class="btn" style="width:100%">Sign in</button></form>
+      <p class="small muted" style="margin-top:14px">Forgot your password? Call the shop at ${esc(cfg.shop.phone)} and we'll reset it.</p>
+      <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+      <h3>How it works</h3>
+      <p class="small muted">1. Apply. Our team reviews every application.<br>2. Sign in to see wholesale prices.<br>3. Order online. Minimum order ${money(cfg.wholesale_min_cents)}.</p></div>
+    <div class="panel" id="applypanel"><h2>Apply for a wholesale account</h2>
+      <div id="aerr" class="alert err" hidden></div><div id="aok" class="alert ok" hidden></div>
+      <form id="apply">
+        <div class="row"><div class="field"><label for="bn">Business name</label><input id="bn" required></div><div class="field"><label for="cn">Contact name</label><input id="cn" required></div></div>
+        <div class="row"><div class="field"><label for="ae">Email</label><input id="ae" type="email" required autocomplete="email"></div><div class="field"><label for="ph">Phone</label><input id="ph" type="tel" required autocomplete="tel"></div></div>
+        <div class="field"><label for="a1">Business address</label><input id="a1" required></div>
+        <div class="field"><label for="a2">Suite (optional)</label><input id="a2"></div>
+        <div class="row3"><div class="field"><label for="ci">City</label><input id="ci" required></div><div class="field"><label for="st">State</label><input id="st" maxlength="2" required style="text-transform:uppercase"></div><div class="field"><label for="zp">ZIP</label><input id="zp" required></div></div>
+        <div class="field"><label for="rc">Seller's permit / resale certificate # (for tax-exempt purchases)</label><input id="rc"></div>
+        <div class="field"><label for="ab">What do you sell? (optional)</label><textarea id="ab" rows="2"></textarea></div>
+        <div class="field"><label for="ap">Create a password (8+ characters)</label><input id="ap" type="password" minlength="8" required autocomplete="new-password"></div>
+        <button class="btn" style="width:100%">Submit application</button></form></div>
+  </div></section>`;
+  $('#login').onsubmit = async e => {
+    e.preventDefault(); $('#lerr').hidden = true;
+    try { await api('/api/wholesale/login', { email: $('#le').value, password: $('#lp').value }); Store.reset(); location.href = '/shop.html'; }
+    catch (er) { $('#lerr').textContent = er.message; $('#lerr').hidden = false; }
+  };
+  $('#apply').onsubmit = async e => {
+    e.preventDefault(); $('#aerr').hidden = true;
+    try {
+      await api('/api/wholesale/apply', { business_name: $('#bn').value, contact_name: $('#cn').value, email: $('#ae').value, phone: $('#ph').value, addr1: $('#a1').value, addr2: $('#a2').value, city: $('#ci').value, state: $('#st').value, zip: $('#zp').value, resale_cert: $('#rc').value, about: $('#ab').value, password: $('#ap').value });
+      $('#apply').hidden = true; $('#aok').textContent = 'Thanks! Your application was received. We\'ll review it and email you once your account is approved, then you can sign in with the password you just chose.'; $('#aok').hidden = false;
+    } catch (er) { $('#aerr').textContent = er.message; $('#aerr').hidden = false; $('#aerr').scrollIntoView({ block: 'center' }); }
+  };
+})();
+
+async function account(cfg) {
+  const c = cfg.customer;
+  const orders = await api('/api/wholesale/orders').catch(() => []);
+  $('#main').innerHTML = `<section class="block"><div class="wrap">
+    <div class="section-head"><div><div class="eyebrow">Wholesale account</div><h1 style="font-size:2.2rem;margin:0">${esc(c.business_name)}</h1></div>
+      <div class="actions" style="margin:0"><a class="btn" href="/shop.html">Shop wholesale prices</a><a class="btn ghost" href="/price-sheet.html" target="_blank">Print price sheet</a><button class="btn ghost" id="out">Sign out</button></div></div>
+    <div class="two"><div class="panel"><h2>Account</h2><p>${esc(c.contact_name)}<br>${esc(c.email)}<br>${esc(c.phone)}<br>${esc(c.addr1)} ${esc(c.addr2)}, ${esc(c.city)}, ${esc(c.state)} ${esc(c.zip)}</p>
+      <p>${c.tax_exempt ? '<span class="badge">Tax exempt (resale)</span> ' : ''}${c.net_terms ? '<span class="badge gold">Invoice terms</span>' : ''}</p>
+      <p class="small muted">Minimum order ${money(cfg.wholesale_min_cents)}. To change account details, call ${esc(cfg.shop.phone)}.</p></div>
+    <div class="panel"><h2>Your orders</h2>${orders.length ? `<table class="t"><thead><tr><th>Order</th><th>Status</th><th class="right">Total</th></tr></thead><tbody>${orders.map(o => `<tr><td><a href="/order.html?t=${o.token}">${esc(o.number)}</a><br><span class="small muted">${new Date(o.created_at).toLocaleDateString()}</span></td><td>${esc(o.status.replace('_', ' '))}${o.tracking ? `<br><a class="small" target="_blank" rel="noopener" href="https://www.ups.com/track?tracknum=${encodeURIComponent(o.tracking)}">${esc(o.tracking)}</a>` : ''}</td><td class="right">${money(o.total_cents)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No orders yet.</p>'}</div></div>
+  </div></section>`;
+  $('#out').onclick = async () => { await api('/api/wholesale/logout', {}); Store.reset(); location.href = '/wholesale.html'; };
+}
+</script>
+</body>
+</html>
