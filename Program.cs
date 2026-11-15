@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using DawahBookshop;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
 
 Db.Dir = Environment.GetEnvironmentVariable("DATA_DIR") ?? "data";
@@ -34,6 +35,15 @@ using (var c = Db.Open())
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamingPolicy = null);
 var app = builder.Build();
+
+// Behind a hosting proxy (Railway), trust its forwarded headers so cookies are marked Secure
+// and login rate limits see each visitor's real IP instead of the proxy's.
+if (Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT") is not null || Environment.GetEnvironmentVariable("TRUST_PROXY") == "1")
+{
+    var fwd = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
+    fwd.KnownIPNetworks.Clear(); fwd.KnownProxies.Clear();
+    app.UseForwardedHeaders(fwd);
+}
 
 app.Use(async (ctx, next) =>
 {

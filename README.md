@@ -145,6 +145,12 @@ Needs any host that runs .NET 10 (a small VPS, Azure App Service, Fly.io, Railwa
 persistent disk for `data/` (set `DATA_DIR` to its path). **Back up `data/dawah.db` regularly**.
 It holds all orders and accounts.
 
+**Railway:** the `Dockerfile` builds and runs the site. New project > Deploy from GitHub repo, then:
+1. Add a **Volume** to the service mounted at `/data` (database and uploaded photos live there).
+2. Under Variables, set `DAWAH_ADMIN_PASSWORD` (the staff login for user `admin`, used only when the
+   database is first created) and `PUBLIC_URL` once you know the site's address.
+3. Settings > Networking > **Generate Domain** for a `*.up.railway.app` link, or add a custom domain.
+
 ## Google reviews in the home-page strip
 
 14 five-star Google reviews (`Seed/google_reviews.tsv`, imported once) are shown word for word with
