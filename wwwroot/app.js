@@ -59,6 +59,33 @@ const Store = {
   },
 };
 
+// Dropdowns under Shop and Oil Library. Fills each one the first time it's opened, from the live categories and oil sections,
+// so empty categories never show. Desktop opens on hover; the arrow button (and phones) toggle it.
+function navMenus() {
+  const fill = {
+    async shop() {
+      const counts = {};
+      groupProducts(await Store.products()).forEach(p => counts[p.category] = (counts[p.category] || 0) + 1);
+      return `<a href="/shop.html"><strong>All products</strong></a>` + Object.keys(counts).sort().map(c =>
+        `<a href="/shop.html?cat=${encodeURIComponent(c)}">${esc(c)} <span>${counts[c]}</span></a>`).join('');
+    },
+    async oils() {
+      const { sections } = await api('/api/library');
+      return sections.map(s => `<a href="/oils.html?section=${encodeURIComponent(s.key)}">${esc(s.label)} <span>${s.count}</span></a>`).join('')
+        + `<a href="/price-sheet.html"><strong>Printable price sheet</strong></a>`;
+    },
+  };
+  $$('.dd').forEach(dd => {
+    const panel = dd.querySelector('.ddpanel'), btn = dd.querySelector('.ddbtn');
+    let loaded = null;
+    const load = () => loaded ||= fill[dd.dataset.dd]().then(h => panel.innerHTML = h).catch(() => { loaded = null; });
+    dd.addEventListener('pointerenter', load);
+    dd.addEventListener('focusin', load);
+    btn.onclick = () => { load(); const o = dd.classList.toggle('open'); btn.setAttribute('aria-expanded', o); };
+  });
+  document.addEventListener('click', e => $$('.dd.open').forEach(dd => { if (!dd.contains(e.target)) { dd.classList.remove('open'); dd.querySelector('.ddbtn').setAttribute('aria-expanded', false); } }));
+}
+
 // Collapse size options (rows sharing `grp`) into one shop item: { key, name, category, image, description, options[] }.
 function groupProducts(prods) {
   const items = [], byKey = {};
@@ -99,8 +126,8 @@ async function mountChrome(active) {
         <button aria-label="Search">${icon('search')}</button></form>
       <button class="menu" aria-label="Menu" aria-expanded="false">${icon('menu')}</button>
       <nav class="main" id="nav">
-        <a href="/shop.html" ${cur('shop')}>Shop</a>
-        <a href="/oils.html" ${cur('oils')}>Oil Library</a>
+        <div class="dd" data-dd="shop"><a href="/shop.html" ${cur('shop')}>Shop</a><button class="ddbtn" aria-expanded="false" aria-label="Shop categories"></button><div class="ddpanel"></div></div>
+        <div class="dd" data-dd="oils"><a href="/oils.html" ${cur('oils')}>Oil Library</a><button class="ddbtn" aria-expanded="false" aria-label="Oil Library sections"></button><div class="ddpanel"></div></div>
         <a href="/wholesale.html" ${cur('wholesale')}>${cust ? 'My Wholesale Account' : 'Wholesale'}</a>
         <a href="/about.html" ${cur('about')}>Our Story</a>
         <a href="/contact.html" ${cur('contact')}>Visit &amp; Contact</a>
@@ -127,6 +154,7 @@ async function mountChrome(active) {
       <span class="credit">Website by <a href="https://hishaamabdul.dev/" target="_blank" rel="noopener">Hishaam Abdul Muhaimin</a></span></div></div></footer>`);
 
   $('.menu').onclick = e => { const o = $('#nav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); };
+  navMenus();
   $('#cartbtn').onclick = openCart; $('#closecart').onclick = closeCart; $('#scrim').onclick = closeCart;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
   Cart.on(() => { updateBadge(); if ($('#drawer').classList.contains('open')) renderCart(); });
@@ -142,10 +170,12 @@ function updateBadge() {
 }
 
 // Sections below the first one ease in as they scroll into view (CSS skips this when reduced motion is on).
+// Pages that load content after the header (like the home page) call this again once it's in,
+// since sections that started on screen may have been pushed below it.
 function revealOnScroll() {
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-  $$('main > section:not(:first-child), main > .trust').forEach(s => {
+  $$('main > section:not(:first-child):not(.reveal), main > .trust:not(.reveal)').forEach(s => {
     if (s.getBoundingClientRect().top < innerHeight) return; // already on screen: leave it alone
     s.classList.add('reveal'); io.observe(s);
   });

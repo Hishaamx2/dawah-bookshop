@@ -63,11 +63,10 @@
 <section class="block"><div class="wrap">
   <div class="center"><div class="eyebrow">Reviews</div><h2 style="margin:0 0 6px">What customers say</h2></div>
   <div class="revsum" id="revsum"></div>
-  <div class="carousel" id="carousel">
-    <button class="cbtn prev" aria-label="Previous reviews">&lsaquo;</button>
-    <div class="ctrack" id="ctrack" tabindex="0" aria-label="Customer reviews"></div>
-    <button class="cbtn next" aria-label="More reviews">&rsaquo;</button>
-  </div>
+</div>
+<div class="marquee" id="marquee" role="region" aria-label="Customer reviews" hidden></div>
+<div class="wrap">
+  <div class="mctl" id="mctl" hidden><button class="btn sm ghost" id="mpause" aria-pressed="false">Pause reviews</button></div>
   <div class="panel" style="margin-top:20px" id="hreviewbox">
     <div class="section-head" style="margin:0"><div><h3 style="margin:0">Shopped with us in store or online?</h3><p class="small muted" style="margin:4px 0 0">We'd love to hear how we did.</p></div>
     <button class="btn ghost" id="hwrite">Leave a review</button></div>
@@ -78,14 +77,18 @@
   <div>
     <div class="eyebrow">Our story</div>
     <h2>A Crenshaw institution for half a century</h2>
-    <p>Dawah Bookshop has served South LA for more than 50 years as both a neighborhood shop and a wholesale supplier. Our shelves carry books alongside the everyday essentials our community comes back for: incense and body oils, essential oils, sage and palo santo, shea butter, black and natural soaps, bitters, and natural hair and body care.</p>
+    <p>Founded by Zaid Abdul Muhaimin, Dawah Bookshop has served South LA for more than 50 years as both a neighborhood shop and a wholesale supplier. Our shelves carry books alongside the everyday essentials our community comes back for: incense and body oils, essential oils, sage and palo santo, shea butter, black and natural soaps, bitters, and natural hair and body care.</p>
+    <ul class="milestones">
+      <li><b>1975</b><span>Zaid starts making incense</span></li>
+      <li><b>1978</b><span>First shop opens</span></li>
+      <li><b>1994</b><span>Moves to 4801 Crenshaw</span></li>
+    </ul>
     <div class="actions"><a class="btn ghost" href="/about.html">Read our story</a></div>
   </div>
-  <div class="steps">
-    <div><h3>Apply for wholesale</h3><p class="small muted">Tell us about your business. We review every application.</p></div>
-    <div><h3>Order online</h3><p class="small muted">Sign in to see your pricing and place orders any time.</p></div>
-    <div><h3>We pack &amp; ship</h3><p class="small muted">Orders go straight to our team and leave by USPS or UPS.</p></div>
-  </div>
+  <figure class="oldprint">
+    <img src="/img/history/storefront-1994.jpg" width="1000" height="591" loading="lazy" alt="Black-and-white photo of the Dawah Book Shop sign at 4801 Crenshaw Blvd in 1994">
+    <figcaption>Grand opening, Dec &rsquo;94</figcaption>
+  </figure>
 </div></section>
 
 <section class="block" id="insta" hidden><div class="wrap">
@@ -94,29 +97,29 @@
   <div class="igstrip" id="igposts"></div>
 </div></section>
 
-<section class="block alt" id="visit"><div class="wrap two">
+<section class="block alt" id="visit"><div class="wrap two visit">
   <div>
     <div class="eyebrow">Visit us</div>
     <h2>4801 Crenshaw Blvd</h2>
     <p>Los Angeles, CA 90043<br><a href="tel:3232990335">(323) 299-0335</a> &middot; <a href="mailto:dawahbooks@sbcglobal.net">dawahbooks@sbcglobal.net</a></p>
     <div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a><a class="btn ghost" href="/contact.html">Send us a message</a></div>
-    <div class="storewrap">
-      <figure class="storefront light">
-        <img src="/img/storefront.webp" width="641" height="445" loading="lazy" alt="The Dawah Book Shop storefront on Crenshaw Blvd, with its yellow sign and green trim">
-        <figcaption><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>4801 Crenshaw Blvd</figcaption>
-      </figure>
-      <div class="handnote ink" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M34 6C24 8 14 16 10 32"/><path d="M5 25l5 7 7-4"/></svg>family-run since &rsquo;78</div>
+    <div class="panel">
+      <h3>Hours</h3>
+      <table class="hours">
+        <tr><td>Monday &ndash; Thursday</td><td>10:00 am &ndash; 6:00 pm</td></tr>
+        <tr><td>Friday</td><td>10:00 am &ndash; 1:00 pm, 2:15 &ndash; 6:00 pm</td></tr>
+        <tr><td>Saturday</td><td>10:00 am &ndash; 3:00 pm</td></tr>
+        <tr><td>Sunday</td><td>Closed</td></tr>
+      </table>
+      <p class="small muted" style="margin:12px 0 0">Choose <strong>Pick up at the shop</strong> at checkout and we'll have your order ready.</p>
     </div>
   </div>
-  <div class="panel">
-    <h2>Hours</h2>
-    <table class="hours">
-      <tr><td>Monday &ndash; Thursday</td><td>10:00 am &ndash; 6:00 pm</td></tr>
-      <tr><td>Friday</td><td>10:00 am &ndash; 1:00 pm, 2:15 &ndash; 6:00 pm</td></tr>
-      <tr><td>Saturday</td><td>10:00 am &ndash; 3:00 pm</td></tr>
-      <tr><td>Sunday</td><td>Closed</td></tr>
-    </table>
-    <p class="small muted" style="margin:12px 0 0">Choose <strong>Pick up at the shop</strong> at checkout and we'll have your order ready.</p>
+  <div class="storewrap">
+    <figure class="storefront light">
+      <img src="/img/storefront.webp" width="641" height="445" loading="lazy" alt="The Dawah Book Shop storefront on Crenshaw Blvd, with its yellow sign and green trim">
+      <figcaption><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>4801 Crenshaw Blvd</figcaption>
+    </figure>
+    <div class="handnote ink" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M34 6C24 8 14 16 10 32"/><path d="M5 25l5 7 7-4"/></svg>family-run since &rsquo;78</div>
   </div>
 </div></section>
 </main>
@@ -136,6 +139,7 @@
   }).join('');
   $('#featured').innerHTML = items.filter(p => p.featured).slice(0, 8).map(productCard).join('');
   wireProducts($('#featured'), prods);
+  revealOnScroll();
 
   // Review band: Google rating summary + a scrolling strip of Google reviews (when the API key is set),
   // and our own reviews.
@@ -150,14 +154,7 @@
   const gCards = (g?.reviews || []).map(x => `<div class="ccard"><article class="review gcard"><div class="rhead">${x.photo ? `<img class="gav" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer">` : ''}<div><a href="${esc(x.author_url)}" target="_blank" rel="noopener nofollow"><strong>${esc(x.author)}</strong></a><div class="small muted">${esc(x.when)}</div></div><span class="rs-g sm" title="Posted on Google">Google</span></div>
     <div>${stars(x.rating)}</div><p class="clamp">${esc(x.text)}</p>${x.link ? `<a class="small" href="${esc(x.link)}" target="_blank" rel="noopener">Read on Google</a>` : ''}</article></div>`);
   const ownCards = r.reviews.filter(x => x.rating >= 4).slice(0, 24).map(x => `<div class="ccard">${reviewCard(x)}</div>`);
-  const cards = [...gCards, ...ownCards];
-  if (!cards.length) $('#carousel').hidden = true;
-  else {
-    $('#ctrack').innerHTML = cards.join('');
-    const tr = $('#ctrack'), step = () => tr.clientWidth * 0.9;
-    $('#carousel .prev').onclick = () => tr.scrollBy({ left: -step(), behavior: 'smooth' });
-    $('#carousel .next').onclick = () => tr.scrollBy({ left: step(), behavior: 'smooth' });
-  }
+  marquee([...gCards, ...ownCards]);
   $('#hwrite').onclick = () => reviewForm($('#hreviewbox'), { title: 'Review Dawah Bookshop' });
 
   // Instagram: a follow button plus the posts chosen in Settings, shown with Instagram's embed.
@@ -174,15 +171,35 @@
       const s = document.createElement('script'); s.src = 'https://www.instagram.com/embed.js'; s.async = true; document.body.append(s);
     }, { rootMargin: '600px' }).observe($('#insta'));
   }
+  revealOnScroll();
 })();
 
 // Banner slides from Settings: swipe or use the arrows/dots; advances every 7s until someone touches it
 // (never when reduced motion is on or the pointer is over it).
+// Reviews drift slowly to the left in one row. The row holds its cards twice and slides by half its
+// width, so the loop is seamless; the copy is inert so keyboard and screen reader users only meet
+// each review once. Hover or the Pause button stops it, and with reduced motion it's a plain
+// swipeable strip.
+function marquee(cards) {
+  if (!cards.length) return;
+  let set = cards; while (set.length < 7) set = set.concat(cards); // wide enough to never show a gap
+  $('#marquee').innerHTML = `<div class="mrow"><div class="mtrack" style="--dur:${set.length * 16}s">
+    <div class="mset">${set.join('')}</div><div class="mset" inert aria-hidden="true">${set.join('')}</div></div></div>`;
+  $('#marquee').hidden = false;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $('#mctl').hidden = false;
+  $('#mpause').onclick = e => {
+    const p = $('#marquee').classList.toggle('paused');
+    e.currentTarget.setAttribute('aria-pressed', p);
+    e.currentTarget.textContent = p ? 'Play reviews' : 'Pause reviews';
+  };
+}
+
 function banner(slides) {
   if (!slides.length) return;
   $('#banner').hidden = false;
   const tr = $('#slides'), n = slides.length;
-  tr.innerHTML = slides.map((s, i) => `<article class="slide" aria-roledescription="slide" aria-label="${i + 1} of ${n}">
+  tr.innerHTML = slides.map((s, i) => `<article class="slide" aria-roledescription="slide" aria-label="${i + 1} of ${n}" style="--bg:url('${esc(s.image)}')">
     <div class="stext">${s.tag ? `<div class="eyebrow">${esc(s.tag)}</div>` : ''}<h2>${esc(s.title)}</h2>${s.text ? `<p>${esc(s.text)}</p>` : ''}
       ${s.button ? `<a class="btn gold" href="${esc(s.link)}">${esc(s.button)} &rarr;</a>` : ''}</div>
     <a class="simg" href="${esc(s.link)}" tabindex="-1" aria-hidden="true"><img src="${esc(s.image)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a></article>`).join('');

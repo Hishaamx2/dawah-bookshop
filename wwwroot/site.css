@@ -49,6 +49,25 @@ nav.main a[aria-current] { background: var(--green-l); color: var(--green-d); }
 .cartbtn .n { background: var(--gold); color: #1b1303; border-radius: 999px; min-width: 1.5em; padding: 0 .4em; font-size: .8rem; line-height: 1.5em; text-align: center; }
 .menu { display: none; background: none; border: 1px solid var(--line); border-radius: 10px; padding: .5em .7em; font-size: 1.1rem; cursor: pointer; }
 .brand, nav.main a { white-space: nowrap; }
+/* Dropdowns under Shop and Oil Library. */
+.dd { position: relative; display: flex; align-items: center; }
+.dd > a { padding-right: .35em; }
+.ddbtn { background: none; border: 0; padding: .5em .5em .5em .1em; cursor: pointer; color: var(--muted); border-radius: 999px; }
+.ddbtn::before { content: ""; display: block; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.dd.open .ddbtn::before { transform: translateY(1px) rotate(-135deg); }
+.ddpanel { display: none; position: absolute; top: 100%; left: 0; z-index: 40; min-width: 260px; padding: 8px; margin-top: 8px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.ddpanel::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; } /* keeps hover alive between link and panel */
+.ddpanel:empty { display: none !important; }
+nav.main .ddpanel a { display: flex; justify-content: space-between; gap: 16px; padding: .5em .8em; border-radius: 8px; font-weight: 400; }
+.ddpanel a span { color: var(--muted); font-size: .85rem; }
+.dd.open .ddpanel { display: block; }
+@media (hover: hover) and (min-width: 961px) { .dd:hover .ddpanel { display: block; } }
+@media (max-width: 960px) {
+  .dd { flex-wrap: wrap; }
+  .dd > a { flex: 1; }
+  .ddbtn { padding: .7em .9em; }
+  .ddpanel { position: static; flex-basis: 100%; min-width: 0; margin: 0 0 6px 14px; padding: 4px 0 4px 8px; border: 0; border-left: 2px solid var(--line); border-radius: 0; box-shadow: none; background: none; }
+}
 @media (max-width: 960px) {
   .menu { display: block; margin-left: auto; }
   nav.main { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--cream); flex-direction: column; align-items: stretch; padding: 10px 16px 16px; border-bottom: 1px solid var(--line); margin: 0; }
@@ -203,14 +222,23 @@ input:focus, select:focus, textarea:focus { outline: 3px solid rgba(232,169,21,.
 .gav { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .rs-links { margin-top: 8px; color: var(--muted); font-size: .92rem; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-.carousel { position: relative; }
-.ctrack { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; scrollbar-width: thin; }
-.ccard { flex: 0 0 min(340px, 86%); scroll-snap-align: start; }
+/* Home page reviews: one full-width row drifting left, faded at the edges. */
+.marquee { margin-top: 24px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.mrow { overflow: hidden; padding: 4px 0 12px; }
+.mtrack { display: flex; width: max-content; animation: drift var(--dur) linear infinite; }
+.marquee:hover .mtrack, .marquee:focus-within .mtrack, .marquee.paused .mtrack { animation-play-state: paused; }
+.mset { display: flex; gap: 16px; padding-right: 16px; }
+.ccard { flex: 0 0 340px; }
 .ccard > .review { height: 100%; }
-.yelpcard { flex-basis: min(400px, 92%); background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 4px 0; min-height: 200px; overflow: hidden; }
-.yelpcard { position: relative; }
-.yelpcard::before { content: "Loading review from Yelp\2026"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: .85rem; }
-.yelpcard iframe { width: 100% !important; border: 0; position: relative; }
+.mctl { display: flex; justify-content: center; margin-top: 8px; }
+@keyframes drift { to { transform: translateX(-50%); } }
+@media (max-width: 600px) { .ccard { flex-basis: 280px; } }
+@media (prefers-reduced-motion: reduce) {
+  .mtrack { animation: none; }
+  .mrow { overflow-x: auto; scroll-snap-type: x mandatory; }
+  .mset[inert] { display: none; }
+  .ccard { scroll-snap-align: start; }
+}
 .cbtn { position: absolute; top: 45%; transform: translateY(-50%); z-index: 2; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow); font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--ink); }
 .cbtn.prev { left: -14px; } .cbtn.next { right: -14px; } .cbtn:hover { border-color: var(--green); }
 @media (max-width: 700px) { .cbtn { display: none; } }
@@ -253,10 +281,16 @@ details.q > div { padding: 0 18px 14px; } details.q p:last-child { margin: 0; }
 .tile { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-decoration: none; color: var(--ink); box-shadow: var(--shadow); display: block; }
 .tile img { aspect-ratio: 4/3; width: 100%; object-fit: cover; } .tile div { padding: 12px 16px; font: 600 1.05rem var(--serif); display: flex; justify-content: space-between; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 4vw, 56px); align-items: start; } @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+/* Key years in the home page Our Story section. */
+.milestones { list-style: none; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 12px clamp(16px, 4vw, 40px); padding: 0; margin: 20px 0 4px; }
+.milestones b { display: block; font: 700 1.6rem/1.1 var(--serif); color: var(--green-d); }
+.milestones span { font-size: .85rem; color: var(--muted); }
+/* The 1994 photo styled as an old print: warm tone, white border, slight tilt, handwritten caption. */
+.oldprint { margin: 0; align-self: center; justify-self: center; width: min(100%, 500px); background: #fffdf7; padding: 12px 12px 0; box-shadow: 0 2px 4px rgba(60,40,10,.08), 0 18px 40px rgba(60,40,10,.16); transform: rotate(-2deg); }
+.oldprint img { display: block; width: 100%; height: auto; filter: sepia(.7) saturate(1.15) contrast(.92) brightness(1.1); }
+.oldprint figcaption { font: 600 1.6rem/1 "Caveat", cursive; color: #5b4a32; text-align: center; padding: 12px 0 14px; }
+@media (max-width: 800px) { .oldprint { transform: rotate(-1deg); margin-top: 8px; } }
 .hours { width: 100%; border-collapse: collapse; } .hours td { padding: 6px 0; border-bottom: 1px dashed var(--line); } .hours td:last-child { text-align: right; font-weight: 600; }
-.steps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); counter-reset: s; }
-.steps > div { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; counter-increment: s; }
-.steps > div::before { content: counter(s); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--green); color: #fff; font-weight: 700; margin-bottom: 10px; }
 footer.site { background: var(--green-d); color: #cfe0d3; padding: 44px 0 24px; margin-top: 0; border-top: 4px solid var(--gold); }
 footer.site a { color: #fff; } footer.site .cols { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 footer.site h3 { color: #fff; font-size: 1rem; } footer.site .legal { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 32px; border-top: 1px solid rgba(255,255,255,.15); margin-top: 28px; padding-top: 16px; font-size: .8rem; color: #9fb4a3; }
@@ -269,20 +303,23 @@ table.t { width: 100%; border-collapse: collapse; } table.t th, table.t td { pad
 .ccard .review > p { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
 a.rs-g { text-decoration: none; }
 
-/* Home page banner: full width, text half lined up with the page content, photo half to the edge
-   (half the screen keeps the ~1000px shop photos sharp). Slides are swiped or scrolled sideways. */
-.banner { position: relative; background: var(--green-d); }
+/* Home page banner: full width, text lined up with the page content, photo to the edge
+   (about half the screen keeps the ~1000px shop photos sharp). Slides are swiped or scrolled sideways.
+   Behind the text is a blurred, darkened copy of the slide's own photo (--bg) instead of a flat
+   color, so each slide takes its colors from its picture and the photo fades straight into it. */
+.banner { position: relative; background: #1a1712; }
 .slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .slides::-webkit-scrollbar { display: none; }
-.slide { flex: 0 0 100%; scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: clamp(340px, 34vw, 480px); color: #fff; }
-.stext { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 56px 48px 64px max(24px, calc((100vw - 1160px) / 2)); background: radial-gradient(500px 300px at 0% 100%, rgba(232,169,21,.16), transparent 70%), radial-gradient(800px 420px at 20% 0%, #19773c, var(--green-d) 75%); }
+.slide { flex: 0 0 100%; scroll-snap-align: start; position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); min-height: clamp(340px, 34vw, 480px); color: #fff; }
+.slide::before { content: ""; position: absolute; inset: -40px; background: var(--bg) center / cover; filter: blur(28px) brightness(.42) saturate(1.2); }
+.stext { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 56px 48px 64px max(24px, calc((100vw - 1160px) / 2)); text-shadow: 0 1px 14px rgba(0,0,0,.4); }
+.stext a { text-shadow: none; }
 .stext .eyebrow { color: #f6c544; margin-bottom: .7em; }
 .stext h2 { font-size: clamp(1.8rem, 3.6vw, 2.9rem); margin: 0 0 .35em; max-width: 16ch; }
-.stext p { margin: 0 0 1.3em; color: #dbe9de; font-size: 1.05rem; max-width: 40ch; }
+.stext p { margin: 0 0 1.3em; color: #eee9df; font-size: 1.05rem; max-width: 40ch; }
 .simg { display: block; position: relative; overflow: hidden; }
 .simg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* Fade the photo into the green panel so there's no hard seam between the halves. */
-.simg img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%); mask-image: linear-gradient(90deg, transparent, #000 26%); }
+.simg img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
 .banner .cbtn.prev { left: 16px; } .banner .cbtn.next { right: 16px; } .banner .cbtn { top: 50%; }
 .sdots { position: absolute; bottom: 22px; left: max(24px, calc((100vw - 1160px) / 2)); display: flex; gap: 8px; }
 .sdots button { width: 9px; height: 9px; padding: 0; border-radius: 999px; border: 0; background: rgba(255,255,255,.4); cursor: pointer; transition: width .2s, background .2s; }
@@ -292,7 +329,6 @@ a.rs-g { text-decoration: none; }
   .slide { grid-template-columns: 1fr; grid-template-rows: 200px auto; min-height: 0; }
   .simg { grid-row: 1; } .stext { grid-row: 2; padding: 22px 20px 44px; }
   .simg img { -webkit-mask-image: linear-gradient(180deg, #000 65%, transparent); mask-image: linear-gradient(180deg, #000 65%, transparent); }
-  .stext { background: radial-gradient(500px 300px at 0% 100%, rgba(232,169,21,.16), transparent 70%); }
   .banner .cbtn { display: none; }
   .sdots { left: 20px; bottom: 18px; }
 }
@@ -314,8 +350,13 @@ a.rs-g { text-decoration: none; }
 .handnote { position: absolute; top: -34px; right: 8px; z-index: 2; display: flex; align-items: flex-end; gap: 2px; font: 600 1.7rem/1 "Caveat", cursive; color: #f6c544; transform: rotate(-5deg); pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
 .handnote svg { width: 40px; height: 40px; margin-bottom: -26px; stroke-width: 2.6; }
 .handnote.ink { color: var(--red); filter: none; }
-.storewrap { margin-top: 48px; }
-@media (max-width: 860px) { .handnote { font-size: 1.4rem; top: -28px; } .storewrap { margin-top: 40px; } }
+/* Visit: hours sit under the address, the photo fills the right column to the same height. */
+.visit { align-items: stretch; }
+.visit .panel { margin-top: 24px; }
+.visit .storewrap { display: flex; }
+.visit .storefront { flex: 1; aspect-ratio: auto; min-height: 300px; }
+@media (max-width: 860px) { .handnote { font-size: 1.4rem; top: -28px; } }
+@media (max-width: 800px) { .visit .storewrap { margin-top: 40px; } }
 
 /* Motion: kept light, and off entirely for people who ask their device to reduce motion. */
 @keyframes pop { 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
@@ -323,10 +364,10 @@ a.rs-g { text-decoration: none; }
   .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
   .reveal.in { opacity: 1; transform: none; }
   .cartbtn .n.pop { animation: pop .4s ease; }
-  .card, .tile, .steps > div { transition: transform .2s ease, box-shadow .2s ease; }
+  .card, .tile { transition: transform .2s ease, box-shadow .2s ease; }
   .tile img { transition: transform .3s; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .card:hover, .tile:hover, .steps > div:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgba(29,33,27,.06), 0 16px 36px rgba(29,33,27,.12); }
+  .card:hover, .tile:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgba(29,33,27,.06), 0 16px 36px rgba(29,33,27,.12); }
   .tile:hover img { transform: scale(1.04); }
 }
