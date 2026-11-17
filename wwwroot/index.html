@@ -60,7 +60,7 @@
   <div class="grid" id="featured"></div>
 </div></section>
 
-<section class="block"><div class="wrap">
+<section class="block" id="reviews"><div class="wrap">
   <div class="center"><div class="eyebrow">Reviews</div><h2 style="margin:0 0 6px">What customers say</h2></div>
   <div class="revsum" id="revsum"></div>
 </div>
@@ -129,11 +129,13 @@
 (async () => {
   const cfg = await mountChrome();
   banner(cfg?.home_slides || []);
+  placeReviews();
+  phone.addEventListener('change', placeReviews);
   const prods = await Store.products();
   const items = groupProducts(prods);
   // Category tiles use the first product photo in each category; categories without photos are reached from the shop.
   const cats = [...new Set(items.map(p => p.category))].filter(c => items.some(p => p.category === c && p.image));
-  $('#tiles').innerHTML = `<a class="tile" href="/oils.html"><div class="ph" style="aspect-ratio:4/3">${icon('drop')}<span>1,600+ scents</span></div><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
+  $('#tiles').innerHTML = `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-bottles.webp" alt=""><span class="tbadge">1,600+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
     const first = items.find(p => p.category === c && p.image);
     return `<a class="tile" href="/shop.html?cat=${encodeURIComponent(c)}"><img loading="lazy" src="${esc(first.image)}" alt=""><div><span>${esc(c)}</span><span aria-hidden="true">&rarr;</span></div></a>`;
   }).join('');
@@ -171,8 +173,21 @@
       const s = document.createElement('script'); s.src = 'https://www.instagram.com/embed.js'; s.async = true; document.body.append(s);
     }, { rootMargin: '600px' }).observe($('#insta'));
   }
+  stripe();
   revealOnScroll();
 })();
+
+// Phones: reviews go right under the banner so nobody has to scroll past every section to see them.
+const phone = matchMedia('(max-width: 760px)'), revHome = $('#reviews').nextElementSibling;
+function placeReviews() {
+  if (phone.matches) $('main > .trust').after($('#reviews')); else revHome.before($('#reviews'));
+  stripe();
+}
+// Alternate white and sand backgrounds by the order sections actually appear in (moved or hidden ones included).
+function stripe() {
+  let i = 0;
+  $$('main > section.block').forEach(s => { if (!s.hidden) s.classList.toggle('alt', i++ % 2 === 1); });
+}
 
 // Banner slides from Settings: swipe or use the arrows/dots; advances every 7s until someone touches it
 // (never when reduced motion is on or the pointer is over it).
@@ -183,7 +198,7 @@
 function marquee(cards) {
   if (!cards.length) return;
   let set = cards; while (set.length < 7) set = set.concat(cards); // wide enough to never show a gap
-  $('#marquee').innerHTML = `<div class="mrow"><div class="mtrack" style="--dur:${set.length * 16}s">
+  $('#marquee').innerHTML = `<div class="mrow"><div class="mtrack" style="--n:${set.length}">
     <div class="mset">${set.join('')}</div><div class="mset" inert aria-hidden="true">${set.join('')}</div></div></div>`;
   $('#marquee').hidden = false;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
