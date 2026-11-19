@@ -6,22 +6,33 @@
 <meta name="description" content="Dawah Bookshop has served Crenshaw and South LA for over 50 years as a wholesale and retail shop for books, oils, incense, sage, shea butter and natural body care.">
 <link rel="icon" href="/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <style>
   .founder { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
   .archive { margin: 0; }
-  .archive img, .thennow img { display: block; width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
-  .archive figcaption, .thennow figcaption { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+  .archive img { display: block; width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
+  .archive figcaption { font-size: .85rem; color: var(--muted); margin-top: 8px; }
   .timeline { list-style: none; padding: 0; margin: 1.4em 0; border-left: 3px solid var(--gold); }
   .timeline li { position: relative; display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 0 0 16px 18px; }
   .timeline li:last-child { padding-bottom: 0; }
   .timeline li::before { content: ""; position: absolute; left: -8px; top: .35em; width: 13px; height: 13px; border-radius: 50%; background: var(--green); border: 2px solid var(--cream); }
   .timeline b { font: 600 1.15rem var(--serif); color: var(--green-d); }
-  .thennow { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .thennow figure { margin: 0; }
+  .thennow { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 10px 0; }
+  .thennow .oldprint { width: min(100%, 520px); }
+  .thennow .oldprint small { display: block; font: .78rem var(--sans); color: var(--muted); margin-top: 6px; }
   .thennow img { aspect-ratio: 16 / 10; object-fit: cover; }
-  @media (max-width: 760px) { .founder, .thennow { grid-template-columns: 1fr; } .archive { max-width: 420px; } }
+  /* Today's photo: same print frame, real colors, tilted the other way. */
+  .oldprint.today { transform: rotate(1.5deg); } .oldprint.today img { filter: none; }
+  @media (max-width: 800px) { .oldprint.today { transform: rotate(1deg); } }
+  /* In the press: the Kings Chamber cover and article as two prints beside the story. Click either to open it full size. */
+  .press { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .presspics { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; padding: 10px 6px; }
+  .presspics .oldprint { width: 100%; text-decoration: none; }
+  .presspics .oldprint img { aspect-ratio: 3 / 4; object-fit: cover; object-position: top; }
+  .presspics .oldprint:hover { transform: rotate(0deg) scale(1.02); transition: transform .2s ease; }
+  .presspics .cap { display: block; font: 600 1.45rem/1 "Caveat", cursive; color: #5b4a32; text-align: center; padding: 10px 0 12px; }
+  @media (max-width: 760px) { .founder, .thennow, .press { grid-template-columns: 1fr; } .archive { max-width: 420px; } }
 </style>
 </head>
 <body>
@@ -31,8 +42,8 @@
 
 <section class="block"><div class="wrap founder">
   <figure class="archive">
-    <a href="/img/history/kings-chamber-1994-cover.jpg" target="_blank" rel="noopener"><img src="/img/history/kings-chamber-1994-cover.jpg" width="900" height="1173" alt="Zaid Abdul Muhaimin, founder of Dawah Bookshop, on the cover of Kings Chamber magazine in 1994"></a>
-    <figcaption>Our founder, Zaid Abdul Muhaimin, on the cover of <em>Kings Chamber</em>, 1994. Photo by Sibir.</figcaption>
+    <img src="/img/history/zaid-at-the-shop.jpg" width="973" height="942" alt="Zaid Abdul Muhaimin, founder of Dawah Bookshop, standing in front of the shop's yellow Dawah Book Shop, Incense, Body Oils sign on Crenshaw Blvd">
+    <figcaption>Our founder, Zaid Abdul Muhaimin, outside the shop on Crenshaw.</figcaption>
   </figure>
   <div class="prose">
     <div class="eyebrow">Where it started</div>
@@ -49,18 +60,31 @@
   </div>
 </div></section>
 
-<section class="block alt"><div class="wrap">
-  <div class="section-head"><div><div class="eyebrow">Then &amp; now</div><h2 style="margin:0">4801 Crenshaw Blvd</h2></div>
-    <a href="/img/history/kings-chamber-1994-article.jpg" target="_blank" rel="noopener">Read the 1994 article &rarr;</a></div>
-  <div class="thennow">
-    <figure><img src="/img/history/storefront-1994.jpg" width="1000" height="591" loading="lazy" alt="Black-and-white photo of the Dawah Book Shop sign at 4801 Crenshaw Blvd in 1994">
-      <figcaption>1994, the year we moved in. Photo by Sibir, <em>Kings Chamber</em>.</figcaption></figure>
-    <figure><img src="/img/storefront.webp" width="641" height="445" loading="lazy" alt="The Dawah Book Shop storefront on Crenshaw Blvd today, with its yellow sign and green trim">
-      <figcaption>Today</figcaption></figure>
+<section class="block alt" id="press"><div class="wrap press">
+  <div class="presspics">
+    <a class="oldprint today" href="/img/history/kings-chamber-1994-cover.jpg" target="_blank" rel="noopener"><img src="/img/history/kings-chamber-1994-cover.jpg" width="900" height="1173" loading="lazy" alt="Zaid Abdul Muhaimin on the cover of the Kings Chamber special edition, 1994"><span class="cap">The cover</span></a>
+    <a class="oldprint" href="/img/history/kings-chamber-1994-article.jpg" target="_blank" rel="noopener"><img src="/img/history/kings-chamber-1994-article.jpg" width="1400" height="2100" loading="lazy" alt="The Kings Chamber article: Zaid Abdul Muhaimin, Businessman of the Past, Present, and Future, by Aminifu"><span class="cap">The article</span></a>
+  </div>
+  <div class="prose">
+    <div class="eyebrow">In the press</div>
+    <h2 style="margin-top:0"><em>Kings Chamber</em>, 1994</h2>
+    <p>When the shop opened at 4801 Crenshaw on December 3, 1994, <em>Kings Chamber</em> put Zaid on the cover of a special edition.</p>
+    <p>The article, <strong>&ldquo;Zaid Abdul Muhaimin: Businessman of the Past, Present, and Future&rdquo;</strong>, was written by Aminifu, a fellow incense merchant who had known Zaid since 1976. It describes the grand opening day and how the shop grew from Islamic books on West Vernon into a mail-order house with customers as far away as London.</p>
+    <div class="actions"><a class="btn" href="/img/history/kings-chamber-1994-article.jpg" target="_blank" rel="noopener">Read the article</a><a class="btn ghost" href="/img/history/kings-chamber-1994-cover.jpg" target="_blank" rel="noopener">See the cover</a></div>
   </div>
 </div></section>
 
-<section class="block"><div class="wrap two">
+<section class="block"><div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">Then &amp; now</div><h2 style="margin:0">4801 Crenshaw Blvd</h2></div></div>
+  <div class="thennow">
+    <figure class="oldprint"><img src="/img/history/storefront-1994.jpg" width="1000" height="591" loading="lazy" alt="Black-and-white photo of the Dawah Book Shop sign at 4801 Crenshaw Blvd in 1994">
+      <figcaption>1994, the year we moved in<small>Photo by Sibir, <em>Kings Chamber</em></small></figcaption></figure>
+    <figure class="oldprint today"><img src="/img/storefront.webp" width="641" height="445" loading="lazy" alt="The Dawah Book Shop storefront on Crenshaw Blvd today, with its yellow sign and green trim">
+      <figcaption>Still here today</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="block alt"><div class="wrap two">
   <div class="prose">
     <h2 style="margin-top:0">Who we are</h2>
     <p>Dawah Bookshop has been part of the Crenshaw community for more than half a century. We started, and remain, a place where neighbors come for books and for the everyday natural goods they rely on, and where shop owners come to stock their own shelves.</p>
@@ -92,21 +116,22 @@
   </div>
 </div></section>
 
-<section class="block alt"><div class="wrap">
+<section class="block"><div class="wrap">
   <div class="section-head"><div><div class="eyebrow">In the shop</div><h2 style="margin:0">On our shelves</h2></div><a href="/shop.html">Shop online &rarr;</a></div>
-  <div class="shelf">
-    <img loading="lazy" src="/img/products/kufis-colorful.jpg" alt="Knit kufi caps in many colors">
-    <img loading="lazy" src="/img/products/essential-oils-2.jpg" alt="Lemongrass and lavender essential oils">
-    <img loading="lazy" src="/img/products/honey-turmeric-black-seed.jpg" alt="Turmeric and black seed honey">
-    <img loading="lazy" src="/img/products/oil-burner.jpg" alt="Purple glass oil burner">
-    <img loading="lazy" src="/img/products/sage-variety-2.jpg" alt="A basket of sage bundles">
-    <img loading="lazy" src="/img/products/natural-toothpaste.jpg" alt="Herbal, miswak and neem toothpastes">
-    <img loading="lazy" src="/img/products/whipped-butters.jpg" alt="Tubs of whipped body butter">
-    <img loading="lazy" src="/img/products/bajen-lavender.jpg" alt="Bajen lavender body bar">
-  </div>
+  <div class="shelf" id="shelf"></div>
 </div></section>
 </main>
 <script src="/app.js"></script>
-<script>mountChrome('about');</script>
+<script>
+(async () => {
+  await mountChrome('about');
+  // A few of our best sellers, each linking to its product page. Picked by name so a hidden item simply drops out.
+  const picks = ['Black Seed Shea Butter', 'Herboganic Herbal Soap', 'Soursop+ Bitters (Extra Strong)', 'Sea Moss Gel',
+    'Al-Falah Herbal Honey (16 oz)', 'Chebe Shampoo (Amalico)', 'Herboganic Sea Moss Gummies (60 ct)', 'Irish Sea Moss'];
+  const items = groupProducts(await Store.products());
+  $('#shelf').innerHTML = picks.map(n => items.find(i => i.name === n)).filter(Boolean).slice(0, 8).map(i => { const p = i.options[0];
+    return `<a href="/product.html?id=${p.id}"><img loading="lazy" src="${esc(p.image)}" alt=""><span>${esc(i.name)}</span><small>${i.options.length > 1 ? 'from ' : ''}${money(Math.min(...i.options.map(o => o.price_cents)))}</small></a>`; }).join('');
+})();
+</script>
 </body>
 </html>
