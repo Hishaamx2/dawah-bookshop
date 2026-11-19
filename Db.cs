@@ -144,6 +144,13 @@ public static class Db
             c.Exec("INSERT INTO settings(key,value) VALUES('nophoto_hidden','1')");
         }
         Catalog.ImportShop2026(c);
+
+        // Once: swap the old banner slides for the 2026 close-ups (soaps, shea, bitters). Edits made in Settings afterwards stick.
+        if (c.Row("SELECT value FROM settings WHERE key='slides_2026'") is null)
+        {
+            c.Exec("UPDATE settings SET value=$v WHERE key='home_slides'", ("$v", Settings.Defaults["home_slides"]));
+            c.Exec("INSERT INTO settings(key,value) VALUES('slides_2026','1')");
+        }
     }
 
     static void AddColumn(SqliteConnection c, string table, string col, string def)
@@ -246,10 +253,9 @@ public static class Settings
         // Home page banner slides (JSON list, shown in order): image, tag, title, text, button, link.
         ["home_slides"] = JsonSerializer.Serialize(new[]
         {
-            new { image = "/img/banners/oils.webp", tag = "Oil Library", title = "1,600+ oils, by the scent", text = "Incense, body, designer-inspired, essential and Arabian oils. All alcohol-free.", button = "Browse the oils", link = "/oils.html" },
-            new { image = "/img/banners/sage.webp", tag = "Sage & smudging", title = "Sage, palo santo & sweet grass", text = "Bundles, smudge kits and sprays to cleanse your home and space.", button = "Shop sage", link = "/shop.html?cat=Sage%20%26%20Smudging" },
-            new { image = "/img/banners/kufis.webp", tag = "Prayer items & books", title = "Kufis, prayer items & books", text = "Knit and crochet kufis in every color, plus books and prayer essentials.", button = "Shop prayer items", link = "/shop.html?cat=Prayer%20Items%20%26%20Books" },
-            new { image = "/img/banners/wholesale.webp", tag = "Wholesale", title = "Stock your shelves with us", text = "Wholesale pricing for shops and vendors. Apply online, then order any time.", button = "Apply for wholesale", link = "/wholesale.html" },
+            new { image = "/img/banners/soaps-closeup.webp", tag = "Customer favorite", title = "Herbal Soaps", text = "Camel milk, oatmeal & honey, turmeric and more. $3.50 a bar, or 2 for $6.", button = "Shop soaps", link = "/shop.html?cat=Soap" },
+            new { image = "/img/banners/shea-closeup.webp", tag = "1 lb tubs", title = "Shea Butter", text = "Black seed, lavender, lemongrass, African yellow and more. $12 a pound.", button = "Shop shea butter", link = "/shop.html?cat=Shea%20Butter" },
+            new { image = "/img/banners/bitters-closeup.webp", tag = "Straight from Crenshaw", title = "Herbal Bitters", text = "Soursop+, Attote+, ginger, sea moss and 18 more. $35 a bottle.", button = "Shop bitters", link = "/shop.html?cat=Bitters" },
         }),
         ["instagram_url"] = "https://www.instagram.com/dawahbookshop/",
         // Instagram posts shown on the home page via Instagram's official embed: one post link per line.
