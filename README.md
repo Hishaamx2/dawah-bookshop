@@ -51,12 +51,22 @@ The shop's Nov 2020 price list (the 27-page PDF) was transcribed into `Seed/oils
 ## Shop photos
 
 83 photos the shop posted on its Yelp page (customer-posted photos were left out) were reviewed;
-56 are now in `wwwroot/img/products/`. They're used on the kufi and bitters products, an
-"On our shelves" gallery on the Our Story page, and the essential-oils tab of the Oil Library.
+56 are in `wwwroot/img/products/`. Most shop items now use the Nov 2026 photos instead; the old ones are still
+used on the essential-oils tab of the Oil Library. The "On our shelves" row on Our Story links to best sellers by name.
 Products shown in those photos that weren't on the price list (Bajen body bars, Al-Falah honeys,
 Hemani oils, deodorants, toothpastes, capsules, diffuser, burner...) were added as **hidden drafts with
 no price** (`Seed/photo_products.tsv`). In the dashboard: Products > **Show drafts**, set a price, tick
 *Visible in shop*. The site won't show a product priced at $0.
+
+## Nov 2026 photo shoot
+
+`Seed/shop_2026.txt` lists the products photographed in the shop (photos edited in Photoroom, resized into
+`wwwroot/img/shop/`), with the current retail prices. It is imported once on startup: every shop item is hidden, then the
+photographed ones are shown again (existing products updated in place) or added. Items with no readable price come in
+hidden; price them under Products. It also sets the 4 oz prices in the Oil Library from the same notes.
+
+**Pickup only:** fresh items (sea moss gel, lemonades, soursop tea) have *Pickup only* ticked in the product form.
+They show a "Pickup only" badge, and an order containing one can only be placed for pickup.
 
 ## Product gallery export
 
@@ -96,6 +106,8 @@ form. Results are cached for 6 hours, so it makes only a few calls a day.
 - Instagram: the home page has a Follow button and shows the posts listed under Settings > Website
   (paste a post or reel link per line; 3 looks best). They load through Instagram's own embed, so
   swap in newer posts now and then. The footer links to the account too.
+- TikTok: next to the Instagram posts, the home page plays videos customers made about the shop (with a short note), in TikTok's
+  official player. Paste video links (one per line, up to 6) under Settings > Website. Empty hides the section.
 
 ## Other pages
 

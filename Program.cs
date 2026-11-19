@@ -126,6 +126,7 @@ app.MapGet("/api/config", (HttpContext ctx) =>
         home_slides = JsonSerializer.Deserialize<JsonElement>(s["home_slides"]),
         instagram_url = s["instagram_url"],
         instagram_posts = s["instagram_posts"].Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+        tiktok_videos = s["tiktok_videos"].Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
         yelp_embeds = s["yelp_embeds"].Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(l => l.Trim().Split('|')).Where(p => p.Length == 3)
             .Select(p => new { id = p[0], uid = p[1], name = p[2] }).ToList(),
@@ -166,7 +167,7 @@ app.MapGet("/api/products", (HttpContext ctx, string? ids) =>
         retail_cents = p["price_cents"],
         bundle_qty = cust is null ? p["bundle_qty"] : 0L, bundle_cents = cust is null ? p["bundle_cents"] : 0L,
         tier_qty = cust is null ? p["tier_qty"] : 0L, tier_cents = cust is null ? p["tier_cents"] : 0L,
-        in_stock = p.Long("in_stock") == 1, featured = p.Long("featured") == 1,
+        in_stock = p.Long("in_stock") == 1, featured = p.Long("featured") == 1, pickup_only = p.Long("pickup_only") == 1,
         };
     }).ToList());
 });
@@ -685,16 +686,16 @@ admin.MapPost("/products", (JsonElement b) =>
         ("$bq", N(b, "bundle_qty")), ("$bc", N(b, "bundle_cents")), ("$oz", Math.Max(N(b, "weight_oz"), 1)), ("$i", img),
         ("$a", N(b, "active") == 1 ? 1 : 0), ("$s", N(b, "in_stock") == 1 ? 1 : 0), ("$f", N(b, "featured") == 1 ? 1 : 0),
         ("$g", S(b, "opt", 60) == "" ? "" : name), ("$o", S(b, "opt", 60)), ("$os", N(b, "opt_sort")),
-        ("$tq", N(b, "tier_qty")), ("$tc", N(b, "tier_cents")),
+        ("$tq", N(b, "tier_qty")), ("$tc", N(b, "tier_cents")), ("$po", N(b, "pickup_only") == 1 ? 1 : 0),
     };
     using var c = Db.Open();
     var id = N(b, "id");
     if (id > 0)
-        c.Exec("UPDATE products SET name=$n,category=$c,description=$d,price_cents=$p,wholesale_cents=$w,bundle_qty=$bq,bundle_cents=$bc,weight_oz=$oz,image=$i,active=$a,in_stock=$s,featured=$f,grp=$g,opt=$o,opt_sort=$os,tier_qty=$tq,tier_cents=$tc WHERE library='' AND id=" + id, args);
+        c.Exec("UPDATE products SET name=$n,category=$c,description=$d,price_cents=$p,wholesale_cents=$w,bundle_qty=$bq,bundle_cents=$bc,weight_oz=$oz,image=$i,active=$a,in_stock=$s,featured=$f,grp=$g,opt=$o,opt_sort=$os,tier_qty=$tq,tier_cents=$tc,pickup_only=$po WHERE library='' AND id=" + id, args);
     else
         id = c.Exec("""
-            INSERT INTO products(name,category,description,price_cents,wholesale_cents,bundle_qty,bundle_cents,weight_oz,image,active,in_stock,featured,grp,opt,opt_sort,tier_qty,tier_cents,sort)
-            VALUES($n,$c,$d,$p,$w,$bq,$bc,$oz,$i,$a,$s,$f,$g,$o,$os,$tq,$tc,COALESCE((SELECT MAX(sort) FROM products WHERE grp=$g AND $g!=''),(SELECT COALESCE(MAX(sort),0)+1 FROM products)))
+            INSERT INTO products(name,category,description,price_cents,wholesale_cents,bundle_qty,bundle_cents,weight_oz,image,active,in_stock,featured,grp,opt,opt_sort,tier_qty,tier_cents,pickup_only,sort)
+            VALUES($n,$c,$d,$p,$w,$bq,$bc,$oz,$i,$a,$s,$f,$g,$o,$os,$tq,$tc,$po,COALESCE((SELECT MAX(sort) FROM products WHERE grp=$g AND $g!=''),(SELECT COALESCE(MAX(sort),0)+1 FROM products)))
             """, args);
     return Results.Json(new { ok = true, id });
 });
@@ -800,6 +801,12 @@ admin.MapPost("/settings", (JsonElement b) =>
             // Accept pasted post/reel links (or embed codes) and keep a clean link for each, up to 6.
             v = string.Join("\n", Regex.Matches(v, @"instagram\.com/(?:[A-Za-z0-9_.]+/)?(p|reel|tv)/([A-Za-z0-9_-]{5,40})")
                 .Select(m => $"https://www.instagram.com/{m.Groups[1].Value}/{m.Groups[2].Value}/").Distinct().Take(6));
+        }
+        if (p.Name == "tiktok_videos")
+        {
+            // Accept pasted video links (or embed codes) and keep a clean link for each, up to 6.
+            v = string.Join("\n", Regex.Matches(v, @"tiktok\.com/@([A-Za-z0-9_.]{2,40})/video/([0-9]{10,25})")
+                .Select(m => $"https://www.tiktok.com/@{m.Groups[1].Value}/video/{m.Groups[2].Value}").Distinct().Take(6));
         }
         if (p.Name is "ship_tiers" or "usps_tiers")
         {

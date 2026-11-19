@@ -246,4 +246,81 @@ public static class Catalog
         c.Exec("COMMIT");
         Console.WriteLine($"[catalog] Added {n} gallery products.");
     }
+
+    // Nov 2026 in-store photo shoot (Seed/shop_2026.txt): new photos and current prices. Hides every shop item first,
+    // then shows the photographed ones again (updating the existing product where `match` names one) or adds them.
+    // Rows with price 0 come in hidden for staff to price. Also sets the 4 oz prices from the shop's notes in the Oil Library.
+    public static void ImportShop2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='shop_2026_imported'") is not null) return;
+        var file = SeedPath("shop_2026.txt");
+        if (!File.Exists(file)) return;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        static long Cents(string s, System.Globalization.CultureInfo inv) => s == "" ? 0 : (long)Math.Round(decimal.Parse(s, inv) * 100);
+
+        c.Exec("BEGIN");
+        c.Exec("UPDATE products SET active=0, featured=0 WHERE library=''");
+        var sort = (long)c.Row("SELECT COALESCE(MAX(sort),0) m FROM products")!["m"]!;
+        var groupSort = new Dictionary<string, (long Sort, int Next)>();
+        int updated = 0, added = 0;
+        foreach (var line in File.ReadLines(file))
+        {
+            if (line.StartsWith('#') || line.Trim() == "") continue;
+            var f = line.Split('|');
+            if (f.Length < 14) continue;
+            var (match, cat, name, opt, img, desc) = (f[1], f[2], f[3], f[4], f[12], f[13]);
+            var price = Cents(f[5], inv);
+            var key = opt == "" ? "\u0001" + name + (sort + 1) : name; // one-off key for single products
+            if (!groupSort.TryGetValue(key, out var gs)) groupSort[key] = gs = (++sort, 0);
+            groupSort[key] = (gs.Sort, gs.Next + 1);
+            var args = new (string, object?)[]
+            {
+                ("$n", name), ("$c", cat), ("$d", desc), ("$p", price),
+                ("$tq", f[6] == "" ? 0 : int.Parse(f[6])), ("$tc", Cents(f[7], inv)), ("$w", int.Parse(f[8])),
+                ("$i", $"/img/shop/{img}.jpg"), ("$a", f[9] == "1" && price > 0 ? 1 : 0), ("$po", f[10] == "1" ? 1 : 0), ("$f", f[11] == "1" ? 1 : 0),
+                ("$s", gs.Sort), ("$g", opt == "" ? "" : name), ("$o", opt), ("$os", gs.Next),
+            };
+            var parts = match.Split('~');
+            var existing = match == "" ? null : parts.Length == 2
+                ? c.Row("SELECT id FROM products WHERE library='' AND name=$m AND opt=$o ORDER BY id LIMIT 1", ("$m", parts[0]), ("$o", parts[1]))
+                : c.Row("SELECT id FROM products WHERE library='' AND name=$m ORDER BY id LIMIT 1", ("$m", match));
+            if (existing is not null)
+            {
+                c.Exec($"""
+                    UPDATE products SET name=$n, category=$c, description=$d, price_cents=$p, tier_qty=$tq, tier_cents=$tc, weight_oz=$w,
+                      image=$i, active=$a, in_stock=1, pickup_only=$po, featured=$f, sort=$s, grp=$g, opt=$o, opt_sort=$os,
+                      bundle_qty=0, bundle_cents=0, wholesale_cents=CASE WHEN wholesale_cents > $p THEN NULL ELSE wholesale_cents END
+                    WHERE id={existing.Long("id")}
+                    """, args);
+                updated++;
+            }
+            else
+            {
+                c.Exec("""
+                    INSERT INTO products(name,category,description,price_cents,tier_qty,tier_cents,weight_oz,image,active,in_stock,pickup_only,featured,sort,grp,opt,opt_sort,library,note)
+                    VALUES($n,$c,$d,$p,$tq,$tc,$w,$i,$a,1,$po,$f,$s,$g,$o,$os,'','')
+                    """, args);
+                added++;
+            }
+        }
+
+        // Oil Library, essential & carrier oils: 4 oz prices from the shop's notes, and the scents photographed that weren't listed.
+        var ess = Sections.First(s => s.Key == "essential");
+        foreach (var scent in new[] { "Aloe Vera", "Camphor", "Emu", "CBD", "Avocado", "Oregano", "Myrrh" })
+            c.Exec("UPDATE products SET price_cents=2000, wholesale_cents=2000 WHERE library='essential' AND grp=$g AND opt='4 oz'", ("$g", scent));
+        var libSort = (long)c.Row("SELECT COALESCE(MAX(sort),0) m FROM products")!["m"]!;
+        foreach (var (scent, cents) in new[] { ("Arnica", 2000L), ("Calendula", 2000L), ("Abyssinian", 1500L), ("Cassia", 1500L), ("Carrot", 1500L) })
+        {
+            if (c.Row("SELECT id FROM products WHERE library='essential' AND grp=$g", ("$g", scent)) is not null) continue;
+            c.Exec("""
+                INSERT INTO products(name,category,description,price_cents,wholesale_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note)
+                VALUES($n,$c,$d,$p,$p,$w,'',1,1,0,$s,$g,'4 oz',0,'essential','')
+                """,
+                ("$n", $"{scent} {ess.Suffix}"), ("$c", ess.Category), ("$d", ess.Description), ("$p", cents), ("$w", ess.Oz[0]), ("$s", ++libSort), ("$g", scent));
+        }
+
+        c.Exec("INSERT INTO settings(key,value) VALUES('shop_2026_imported','1')");
+        c.Exec("COMMIT");
+        Console.WriteLine($"[catalog] Nov 2026 photo shoot: updated {updated} products, added {added}; other shop items hidden.");
+    }
 }

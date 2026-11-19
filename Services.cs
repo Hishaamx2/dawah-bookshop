@@ -122,7 +122,7 @@ public static class Pricing
         var s = Settings.All(c);
         var disc = Discount(s);
         var lines = new List<Dictionary<string, object?>>();
-        long sub = 0; var oz = 0;
+        long sub = 0; var oz = 0; var pickupOnly = new List<string>();
         foreach (var grp in items.GroupBy(i => i.Id))
         {
             var qty = grp.Sum(i => i.Qty);
@@ -133,11 +133,15 @@ public static class Pricing
             var total = LineTotal(p, qty, wholesale, disc);
             sub += total; oz += qty * (int)p.Long("weight_oz");
             var label = p.Str("opt") == "" ? p.Str("name") : $"{p.Str("name")} ({p.Str("opt")})";
+            if (p.Long("pickup_only") == 1) pickupOnly.Add(label);
             lines.Add(new() { ["id"] = p["id"], ["name"] = label, ["image"] = p["image"], ["qty"] = qty, ["line_cents"] = total, ["weight_oz"] = p["weight_oz"] });
         }
         if (lines.Count == 0) return Err("Your cart is empty.");
         if (wholesale && sub < long.Parse(s["wholesale_min_cents"]))
             return Err($"Wholesale orders have a {Money(long.Parse(s["wholesale_min_cents"]))} minimum.");
+
+        if (pickupOnly.Count > 0 && shipMethod != "pickup")
+            return Err($"{string.Join(", ", pickupOnly)} {(pickupOnly.Count == 1 ? "is" : "are")} pickup only (fresh items we don't ship). Choose pickup at the shop, or remove {(pickupOnly.Count == 1 ? "it" : "them")} from your cart.");
 
         long ship = 0;
         if (Carriers(s).Contains(shipMethod)) ship = ShipCharge(s, oz, sub, shipMethod);

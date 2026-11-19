@@ -1,0 +1,141 @@
+# Shop products from the Nov 2026 in-store photo shoot (photos edited in Photoroom, prices from the shop's notes and bin signs).
+# Imported once (Catalog.ImportShop2026). Every existing shop item is hidden first; rows here are shown again or added.
+# Columns: photo | match (existing name, or name~option; blank = new) | category | name | option | price | tier qty | tier price | weight oz | active | pickup only | featured | image | description
+# Rows with the same name and an option are one product with a choice of options.
+IMG_0154|Black Seed Shea Butter|Shea Butter|Black Seed Shea Butter||12|||18|1||1|black-seed-shea-butter|All natural shea butter with black seed, in a 1 lb tub.
+IMG_0155|Neem Shea Butter (1 lb)|Shea Butter|Neem Shea Butter||12|||18|1|||neem-shea-butter|All natural shea butter with neem, in a 1 lb tub.
+IMG_0156||Shea Butter|Lemongrass Shea Butter||12|||18|1|||lemongrass-shea-butter|All natural shea butter with lemongrass, in a 1 lb tub.
+IMG_0157|Tea Tree Shea Butter|Shea Butter|Tea Tree Shea Butter||12|||18|1|||tea-tree-shea-butter|All natural shea butter with tea tree, in a 1 lb tub.
+IMG_0160|Lavender Shea Butter|Shea Butter|Lavender Shea Butter||12|||18|1|||lavender-shea-butter|All natural shea butter with lavender, in a 1 lb tub.
+IMG_0159|Mango Shea Butter|Shea Butter|Mango Shea Butter||12|||18|1|||mango-shea-butter|All natural shea butter blended with mango, in a 1 lb tub.
+IMG_0158|White Shea Butter|Shea Butter|African Shea Butter (White)||12|||18|1|||african-shea-butter|All natural African shea butter, smooth and unscented, in a 1 lb tub.
+IMG_0163|Yellow Shea Butter|Shea Butter|African Yellow Shea Butter||12|||18|1|||yellow-shea-butter|100% natural African yellow shea butter, in a 1 lb tub.
+IMG_0164|Shea Cocoa Butter & Shea Butter|Shea Butter|Coco Butter Shea Butter||12|||18|1|||coco-butter-shea-butter|All natural shea butter blended with cocoa butter, in a 1 lb tub.
+IMG_0161|Coconut Oil Shea Butter (1 lb)|Shea Butter|Coconut Oil Shea Butter||8|||18|1|||coconut-oil-shea-butter|Shea butter with coconut oil, in a 1 lb tub.
+IMG_0165|Cocoa Butter~1 lb|Shea Butter|Cocoa Butter||12|||18|1|||cocoa-butter|All natural cocoa butter, in a 1 lb tub.
+IMG_0162|Mango Butter|Shea Butter|Mango Butter||12|||18|1|||mango-butter|Mango butter, in a 1 lb tub.
+IMG_0166||Shea Butter|Jojoba Butter||12|||18|1|||jojoba-butter|All natural jojoba butter, in a 1 lb tub.
+IMG_0167||Shea Butter|Kokum Butter||12|||18|1|||kokum-butter|100% natural organic kokum butter, in a 1 lb tub.
+IMG_0175|Whipped Body Butter|Shea Butter|Whipped Shea Butter|Brown Sugar|8|||14|1|||whipped-brown-sugar|Whipped shea butter dripped in fragrance.
+IMG_0176||Shea Butter|Whipped Shea Butter|Baby Powder|8|||14|1|||whipped-baby-powder|Whipped shea butter dripped in fragrance.
+IMG_0177||Shea Butter|Whipped Shea Butter|Creed Type|8|||14|1|||whipped-creed|Whipped shea butter dripped in fragrance. A designer-inspired scent, not an original brand-name fragrance.
+IMG_0168|Irish Sea Moss~16 oz container|Sea Moss & Herbs|Irish Sea Moss||10|||10|1||1|irish-sea-moss|All natural dried Irish sea moss.
+IMG_0169||Sea Moss & Herbs|Purple Sea Moss||15|||10|1|||purple-sea-moss|Organic wild-crafted dried purple sea moss.
+IMG_0178|Moringa Seed / Powder (16 oz)|Sea Moss & Herbs|Moringa Seeds||10|||12|1|||moringa-seeds|Moringa seeds, 16 oz tub.
+IMG_0297||Sea Moss & Herbs|Cinnamon||5|||4|1|||cinnamon|Cinnamon sticks and ground cinnamon in a resealable bag.
+IMG_0170|Organic Palm Oil~1 lb|Sea Moss & Herbs|Palm Oil||10|||18|1|||palm-oil|Red palm oil, in a 1 lb tub.
+IMG_0366||Fresh Sea Moss & Drinks|Sea Moss Gel|Strawberry|30|||24|1|1|1|sea-moss-gel-strawberry|Homemade sea moss gel in a glass jar. Kept cold; pickup at the shop only.
+IMG_0362||Fresh Sea Moss & Drinks|Sea Moss Gel|Ginger, Turmeric & Black Pepper|30|||24|1|1||sea-moss-gel-ginger-turmeric|Homemade sea moss gel in a glass jar. Kept cold; pickup at the shop only.
+IMG_0372||Fresh Sea Moss & Drinks|Sea Moss Gel|Green Apple|30|||24|1|1||sea-moss-gel-green-apple|Homemade sea moss gel in a glass jar. Kept cold; pickup at the shop only.
+IMG_0368||Fresh Sea Moss & Drinks|Sea Moss Gel|Peach Mango|30|||24|1|1||sea-moss-gel-peach-mango|Homemade sea moss gel in a glass jar. Kept cold; pickup at the shop only.
+IMG_0370||Fresh Sea Moss & Drinks|Sea Moss Gel|Soursop|30|||24|1|1||sea-moss-gel-soursop|Homemade sea moss gel in a glass jar. Kept cold; pickup at the shop only.
+IMG_0360||Fresh Sea Moss & Drinks|Sea Moss Gel|Blueberry|30|||24|1|1||sea-moss-gel-blueberry|Homemade sea moss gel in a glass jar. Kept cold; pickup at the shop only.
+IMG_0355||Fresh Sea Moss & Drinks|Sea Moss Lemonade|Pineapple Ginger|10|||20|1|1||lemonade-pineapple-ginger|Homemade sea moss lemonade. Kept cold; pickup at the shop only.
+IMG_0356||Fresh Sea Moss & Drinks|Sea Moss Lemonade|Strawberry|10|||20|1|1||lemonade-strawberry|Homemade sea moss lemonade. Kept cold; pickup at the shop only.
+IMG_0357||Fresh Sea Moss & Drinks|Sea Moss Lemonade|Cherry|10|||20|1|1||lemonade-cherry|Homemade sea moss lemonade. Kept cold; pickup at the shop only.
+IMG_0374||Fresh Sea Moss & Drinks|Peach Soursop Tea||10|||20|1|1||peach-soursop-tea|Homemade peach soursop tea. Kept cold; pickup at the shop only.
+IMG_0375||Fresh Sea Moss & Drinks|Soursop Tea (1 gallon)||30|||140|1|1||soursop-tea-gallon|Homemade soursop tea by the gallon. Pickup at the shop only.
+IMG_0187||Bitters|Soursop+ Bitters (Extra Strong)||35|||22|1||1|soursop-plus-bitters|Mandingo extra strong Soursop+ herbal bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0189|Soursop Bitters|Bitters|Soursop Bitters (Serene Herbs)||35|||22|1|||soursop-bitters-serene|Serene Herbs exotic soursop bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0191||Bitters|Soursop Bitters (21 Herbs)||35|||22|1|||soursop-bitters-21-herbs|Soursop herbal bitters made with 21 different herbs, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0192||Bitters|Soursop Bitters (Herbs & Roots)||35|||22|1|||soursop-bitters-herbs-roots|Liquid soursop extract with herbs and roots, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0197|Moringa Bitters|Bitters|Moringa Bitters (Extra Strong)||35|||22|1|||moringa-bitters|Extra strong moringa herbal bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0188||Bitters|Moringa Living Bitters (Extra Strong)||35|||22|1|||moringa-living-bitters-extra|Mandingo extra strong moringa living bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0201||Bitters|Moringa Living Bitters||35|||22|1|||moringa-living-bitters|Mandingo moringa living bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0190||Bitters|Shilajit Living Bitters||35|||22|1|||shilajit-living-bitters|Mandingo pure Himalayan shilajit living bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0204|Blackseed Bitters|Bitters|Black Seed Bitters||35|||22|1|||black-seed-bitters|Gye Nyame black seed bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0206|Sea Moss Bitters|Bitters|Sea Moss Bladder Wrack Living Bitters||35|||22|1|||sea-moss-bitters|Mandingo sea moss and bladder wrack living bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0200|Ginger Living Bitters|Bitters|Ginger Living Bitters||35|||22|1|||ginger-living-bitters|Nature Life ginger living bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0203|Attote~Clear bottle|Bitters|Attote+ Bitters||35|||22|1|||attote-plus|Mandingo Attote+ original, 100% natural, made in Africa, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0205|Bullamatardi Bitters|Bitters|Bullamatardi Bitters||35|||22|1|||bullamatardi-bitters|Mandingo Bullamatardi bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0195||Bitters|D'Bayor Living Bitters||35|||22|1|||dbayor-living-bitters|D'Bayor black seed living bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0194||Bitters|Men Stamina Bitters||35|||22|1|||men-stamina-bitters|Men Stamina herbal bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0207|Women Wellness Bitters|Bitters|Women Wellness Living Bitters||35|||22|1|||women-wellness-bitters|Mandingo Women Wellness living bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0199|Power Bitters|Bitters|Power Bitters||35|||22|1|||power-bitters|Power herbal bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0196|Herbal Tonic|Bitters|Herbal Tonic||35|||22|1|||herbal-tonic|Herbal tonic, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0202|Flat Belly Bitters|Bitters|Flat Belly Detox & Energizer Living Bitters||35|||22|1|||flat-belly-bitters|Mandingo Flat Belly detox and energizer living bitters, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0198||Bitters|Slim Fit & Weight Loss Tea||35|||22|1|||slim-fit-tea|Slim Fit herbal tea drink, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0208|Dandelion Detox|Bitters|Dandelion Detox||35|||22|1|||dandelion-detox|Dandelion detox herbal drink, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0209|Diabetes Formula Bitters|Bitters|Diabetes Formula||35|||22|1|||diabetes-formula|Herbal formula, 16 oz. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0183|Al-Falah Herbal Honey (16 oz)~Ashwagandha & Ginkgo|Honey|Al-Falah Herbal Honey (16 oz)|Ashwagandha & Ginkgo Biloba|25|||24|1||1|honey-ashwagandha-ginkgo|Al-Falah natural honey blended with herbs, 16 oz.
+IMG_0184|Al-Falah Herbal Honey (16 oz)~Yohimbe Bark & Red Ginseng|Honey|Al-Falah Herbal Honey (16 oz)|Yohimbe Bark & Red Ginseng|25|||24|1|||honey-yohimbe-ginseng|Al-Falah natural honey blended with herbs, 16 oz.
+IMG_0186|Al-Falah Herbal Honey (16 oz)~Ajwa Dates & Black Seed|Honey|Al-Falah Herbal Honey (16 oz)|Ajwa Dates & Black Seed|25|||24|1|||honey-ajwa-black-seed|Al-Falah natural honey blended with herbs, 16 oz.
+IMG_0185||Honey|Turmeric Honey Blend||25|||24|1|||turmeric-honey-blend|Turmeric honey blend.
+IMG_0325||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Ginger|20|||10|1||1|gummies-ginger|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0326||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Black Seed|20|||10|1|||gummies-black-seed|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0335||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Ashwagandha|20|||10|1|||gummies-ashwagandha|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0327||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Ginkgo Biloba|20|||10|1|||gummies-ginkgo|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0328||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Ginseng Gold|20|||10|1|||gummies-ginseng|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0329||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Shilajit|20|||10|1|||gummies-shilajit|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0330||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Turmeric|20|||10|1|||gummies-turmeric|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0331||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Moringa|20|||10|1|||gummies-moringa|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0337||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Apple Cider Vinegar|20|||10|1|||gummies-acv|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0334||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Libido|20|||10|1|||gummies-libido|Herboganic sea moss gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0336||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Women Wellness|20|||10|1|||gummies-women-wellness|Herboganic gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0332||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Energy Booster|20|||10|1|||gummies-energy|Herboganic gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0333||Herbs & Supplements|Herboganic Sea Moss Gummies (60 ct)|Elderberry|20|||10|1|||gummies-elderberry|Herboganic gummies, 60 per jar. Not intended to diagnose, treat, cure or prevent any disease.
+IMG_0318||Hair Care|Chebe Shampoo (Amalico)|Moringa|15|||20|1||1|chebe-shampoo-moringa|Amalico shampoo enhanced with chebe powder from Chad.
+IMG_0319||Hair Care|Chebe Shampoo (Amalico)|Amla|15|||20|1|||chebe-shampoo-amla|Amalico shampoo enhanced with chebe powder from Chad.
+IMG_0316||Hair Care|Chebe Shampoo (Amalico)|Karkar|15|||20|1|||chebe-shampoo-karkar|Amalico shampoo enhanced with chebe powder from Chad.
+IMG_0320||Hair Care|Chebe Shampoo (Amalico)|Shea Butter|15|||20|1|||chebe-shampoo-shea|Amalico shampoo enhanced with chebe powder from Chad.
+IMG_0317||Hair Care|Chebe Shampoo (Amalico)|Original|15|||20|1|||chebe-shampoo-original|Amalico shampoo enhanced with chebe powder from Chad.
+IMG_0308||Hair Care|Chebe Conditioner (Amalico)|Moringa|15|||20|1|||chebe-conditioner-moringa|Amalico conditioner enhanced with chebe powder from Chad.
+IMG_0309||Hair Care|Chebe Conditioner (Amalico)|Amla|15|||20|1|||chebe-conditioner-amla|Amalico conditioner enhanced with chebe powder from Chad.
+IMG_0310||Hair Care|Chebe Conditioner (Amalico)|Karkar|15|||20|1|||chebe-conditioner-karkar|Amalico conditioner enhanced with chebe powder from Chad.
+IMG_0311||Hair Care|Chebe Conditioner (Amalico)|Shea Butter|15|||20|1|||chebe-conditioner-shea|Amalico conditioner enhanced with chebe powder from Chad.
+IMG_0307||Hair Care|Chebe Conditioner (Amalico)|Original|15|||20|1|||chebe-conditioner-original|Amalico conditioner enhanced with chebe powder from Chad.
+IMG_0312||Hair Care|Chebe Hair Mask (Amalico)|Moringa|15|||20|1|||chebe-mask-moringa|Amalico hair mask enhanced with chebe powder from Chad.
+IMG_0315||Hair Care|Chebe Hair Mask (Amalico)|Amla|15|||20|1|||chebe-mask-amla|Amalico hair mask enhanced with chebe powder from Chad.
+IMG_0314||Hair Care|Chebe Hair Mask (Amalico)|Karkar|15|||20|1|||chebe-mask-karkar|Amalico hair mask enhanced with chebe powder from Chad.
+IMG_0313||Hair Care|Chebe Hair Mask (Amalico)|Shea Butter|15|||20|1|||chebe-mask-shea|Amalico hair mask enhanced with chebe powder from Chad.
+IMG_0321||Hair Care|Batana Oil Hair Mask (Amalico)||20|||16|1|||batana-hair-mask|Amalico hair mask made with 100% unrefined batana oil.
+IMG_0322||Hair Care|Batana Oil Pro Shampoo (Amalico)||20|||20|1|||batana-shampoo|Amalico natural shampoo with batana oil.
+IMG_0347||Hair Care|100% Pure Castor Oil (Natural Wonderz)||10|||10|1|||castor-oil|Natural Wonderz 100% pure castor oil for hair, skin and nails.
+IMG_0262||Hair Care|Black Seed Hair Fall Control Oil||10|||6|1|||black-seed-hair-oil|Herboganic black seed hair fall control oil.
+IMG_0348|Virgin Hair Fertilizer|Hair Care|Virgin Hair Fertilizer||8|||6|1|||virgin-hair-fertilizer|Virgin Hair Fertilizer hair conditioning cream.
+IMG_0179||Body Care|Cherry Blossom Body Wash||15|||36|1|||cherry-blossom-body-wash|Natural Wonderz cherry blossom body wash with shea and coconut oil, 32 oz.
+IMG_0263||Body Care|Papaya, Turmeric & Argan Oil Cream||10|||6|1|||papaya-turmeric-cream|Revitalizing and rehydrating cream with papaya, turmeric and argan oil.
+IMG_0281||Body Care|Harlem Shea Butter Body Lotion||0|||18|0|||harlem-shea-lotion|Harlem Fragrance shea butter body lotion.
+IMG_0339|Natural Toothpaste|Body Care|Natural Toothpaste|Miswak|5|||7|1|||toothpaste-miswak|Natural toothpaste, 6.5 oz.
+IMG_0343||Body Care|Natural Toothpaste|Sea Moss|5|||7|1|||toothpaste-seamoss|Natural toothpaste, 6.5 oz.
+IMG_0341||Body Care|Natural Toothpaste|Moringa|5|||7|1|||toothpaste-moringa|Natural toothpaste, 6.5 oz.
+IMG_0345||Body Care|Natural Toothpaste|Black Seed|5|||7|1|||toothpaste-black-seed|Natural toothpaste, 6.5 oz.
+IMG_0346||Body Care|Natural Toothpaste|Charcoal|5|||7|1|||toothpaste-charcoal|Natural toothpaste, 6.5 oz.
+IMG_0344||Body Care|Natural Toothpaste|Neem|5|||7|1|||toothpaste-neem|Natural toothpaste, 6.5 oz.
+IMG_0338|Zamzam Water|Prayer Items & Books|Zamzam Water||6|||20|1|||zamzam-water|Zamzam water, 500 ml.
+IMG_0182|African Black Soap~1 lb|Soap|African Black Soap|Small|5|||16|1|||african-black-soap|Raw African black soap wrapped by hand.
+IMG_0182|African Black Soap~1½ lb|Soap|African Black Soap|Large|7|||24|1|||african-black-soap|Raw African black soap wrapped by hand.
+IMG_0181||Soap|Neem Black Soap||7|||8|1|||neem-black-soap|Original neem black soap.
+IMG_0388|Dudu-Osun Soap (Nigeria)~6-pack|Soap|Dudu-Osun Black Soap|6-pack|10|||30|1|||dudu-osun|Tropical Naturals Dudu-Osun black soap with pure natural ingredients.
+IMG_0388||Soap|Dudu-Osun Black Soap|1 bar|2|||5|1|||dudu-osun|Tropical Naturals Dudu-Osun black soap with pure natural ingredients.
+IMG_0390||Soap|Black Seed Loofah Soap||3|||5|1|||black-seed-loofah-soap|Handmade herbal black seed soap with loofah, 100 g.
+IMG_0378|Bajen Body Bar~Turmeric|Soap|Bajen Body Bar|Turmeric|5|2|4|8|1|||bajen-turmeric|Bajen body bar, 7 oz. Buy 2 or more for $4 each.
+IMG_0380|Bajen Body Bar~Eucalyptus|Soap|Bajen Body Bar|Eucalyptus|5|2|4|8|1|||bajen-eucalyptus|Bajen body bar, 7 oz. Buy 2 or more for $4 each.
+IMG_0381|Bajen Body Bar~Patchouli|Soap|Bajen Body Bar|Patchouli|5|2|4|8|1|||bajen-patchouli|Bajen body bar, 7 oz. Buy 2 or more for $4 each.
+IMG_0396||Soap|Herboganic Herbal Soap|Camel Milk|3.50|2|3|6|1||1|herboganic-camel-milk|Herboganic herbal soap, 5 oz bar. 2 or more for $3 each (a 6-pack is $18).
+IMG_0397||Soap|Herboganic Herbal Soap|Oatmeal, Honey & Vitamin E|3.50|2|3|6|1|||herboganic-oatmeal-honey|Herboganic herbal soap, 5 oz bar. 2 or more for $3 each (a 6-pack is $18).
+IMG_0382||Soap|Herboganic Herbal Soap|Turmeric|3.50|2|3|6|1|||herboganic-turmeric|Herboganic herbal soap, 5 oz bar. 2 or more for $3 each (a 6-pack is $18).
+IMG_0383||Soap|Herboganic Herbal Soap|Neem, Rosemary & Turmeric|3.50|2|3|6|1|||herboganic-neem-rosemary|Herboganic herbal soap, 5 oz bar. 2 or more for $3 each (a 6-pack is $18).
+IMG_0234||Soap|Herboganic Herbal Soap|Olive Oil|3.50|2|3|6|1|||herboganic-olive-oil|Herboganic herbal soap, 5 oz bar. 2 or more for $3 each (a 6-pack is $18).
+IMG_0301||Soap|Harlem Handmade Soap|Black Seed|3.50|2|3|6|1|||harlem-black-seed|Harlem Fragrance handmade soap with vitamin C & E, 135 g. 2 or more for $3 each (a 6-pack is $18).
+IMG_0231||Soap|Harlem Handmade Soap|Bamboo Charcoal|3.50|2|3|6|1|||harlem-bamboo-charcoal|Harlem Fragrance handmade soap with vitamin C & E, 135 g. 2 or more for $3 each (a 6-pack is $18).
+IMG_0394||Soap|Olive Soap||3.50|2|3|6|1|||olive-soap|Olive soap with olive extract, 135 g. 2 or more for $3 each (a 6-pack is $18).
+IMG_0376||Soap|Bajen Turmeric Herbal Soap||3.50|2|3|6|1|||bajen-turmeric-herbal-soap|Bajen turmeric herbal soap with cocoa butter and black seed oil, 115 g. 2 or more for $3 each (a 6-pack is $18).
+IMG_0292||Soap|Pyary Ayurvedic Turmeric Soap|1 bar|3.50|2|3|5|1|||pyary-turmeric|Pyary Ayurvedic turmeric soap. 2 or more for $3 each.
+IMG_0292||Soap|Pyary Ayurvedic Turmeric Soap|Box of 12|35|||60|1|||pyary-turmeric|Pyary Ayurvedic turmeric soap. 2 or more for $3 each.
+IMG_0294||Soap|Papaya Soap|1 bar|3.50|2|3|6|1|||papaya-soap|Papaya soap, 135 g. 2 or more for $3 each.
+IMG_0294||Soap|Papaya Soap|Box of 12|35|||70|1|||papaya-soap|Papaya soap, 135 g. 2 or more for $3 each.
+IMG_0295||Soap|Lemon Soap with Green Bean|1 bar|3.50|2|3|6|1|||lemon-soap|Lemon soap with lemon and green bean extracts, 150 g. 2 or more for $3 each.
+IMG_0295||Soap|Lemon Soap with Green Bean|Box of 12|35|||70|1|||lemon-soap|Lemon soap with lemon and green bean extracts, 150 g. 2 or more for $3 each.
+IMG_0392||Soap|Green Tea with Neem Soap|1 bar|3.50|2|3|6|1|||green-tea-neem-soap|Green tea soap with neem, 150 g. 2 or more for $3 each.
+IMG_0392||Soap|Green Tea with Neem Soap|Box of 12|35|||70|1|||green-tea-neem-soap|Green tea soap with neem, 150 g. 2 or more for $3 each.
+IMG_0385||Soap|Nag Champa Herbal Soap|1 bar|3.50|2|3|5|1|||nagchampa-herbal-soap|Nag champa herbal soap. 2 or more for $3 each.
+IMG_0385||Soap|Nag Champa Herbal Soap|Box of 12|35|||60|1|||nagchampa-herbal-soap|Nag champa herbal soap. 2 or more for $3 each.
+IMG_0386||Soap|Satya Nag Champa Beauty Soap|1 bar|3.50|2|3|5|1|||satya-nag-champa-soap|Satya Sai Baba Nag Champa beauty soap. 2 or more for $3 each.
+IMG_0386||Soap|Satya Nag Champa Beauty Soap|Box of 12|35|||60|1|||satya-nag-champa-soap|Satya Sai Baba Nag Champa beauty soap. 2 or more for $3 each.
+IMG_0299||Soap|Copal Oatmeal Facial Soap||0|||5|0|||copal-oatmeal-soap|Copal oatmeal facial soap, natural Mexican handmade soap.
+IMG_0399||Soap|Ninon African Black Soap||0|||6|0|||ninon-african-black-soap|Ninon African black soap with shea butter, aloe vera and vitamin E, 5 oz.
+IMG_0173|Himalayan Salt (Rock)|Salt|Himalayan Salt (Rock)||5|||20|1|||himalayan-salt-rock|Himalayan rock salt.
+IMG_0174|Himalayan Salt (Fine)|Salt|Himalayan Salt (Fine/Coarse)||5|||20|1|||himalayan-salt-fine|Himalayan salt, fine or coarse.
+IMG_0171|All Natural Bee's Wax|Wax|All Natural Bee's Wax||10|||16|1|||beeswax|All natural bee's wax.
+IMG_0290||Herbs & Supplements|Licorice Lozenges||0|||2|0|||licorice-lozenges|Licorice herbal lozenges. 2 for $5.

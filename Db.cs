@@ -119,6 +119,8 @@ public static class Db
         // Quantity price: buying tier_qty or more makes every unit tier_cents (retail only).
         AddColumn(c, "products", "tier_qty", "INTEGER NOT NULL DEFAULT 0");
         AddColumn(c, "products", "tier_cents", "INTEGER NOT NULL DEFAULT 0");
+        // Fresh items (sea moss gel, drinks) that can only be picked up at the shop, never shipped.
+        AddColumn(c, "products", "pickup_only", "INTEGER NOT NULL DEFAULT 0");
         c.Exec("CREATE INDEX IF NOT EXISTS ix_products_library ON products(library, grp)");
         // What staff actually shipped in and paid for the label, to compare with what the customer was charged.
         AddColumn(c, "orders", "box", "TEXT NOT NULL DEFAULT ''");
@@ -141,6 +143,7 @@ public static class Db
                 """);
             c.Exec("INSERT INTO settings(key,value) VALUES('nophoto_hidden','1')");
         }
+        Catalog.ImportShop2026(c);
     }
 
     static void AddColumn(SqliteConnection c, string table, string col, string def)
@@ -252,6 +255,8 @@ public static class Settings
         // Instagram posts shown on the home page via Instagram's official embed: one post link per line.
         ["instagram_posts"] = string.Join("\n",
             "https://www.instagram.com/p/DZGV9CwSYxG/", "https://www.instagram.com/p/DNJQFIVS3qe/", "https://www.instagram.com/reel/DZVtZtTSZx4/"),
+        // TikTok videos of customers visiting the shop, shown on the home page via TikTok's official embed: one video link per line.
+        ["tiktok_videos"] = "https://www.tiktok.com/@naturallymellemarie/video/7528876192854822157",
         // Yelp reviews shown via Yelp's official embed: one "reviewId|userId|Name" per line.
         ["yelp_embeds"] = string.Join("\n",
             "K1xQXmP-NLjsdV1BgHpkIA|7RKX75h8jUm1jAn2Z3B-8g|Isiah G.", "ZeqeTZTrsAMPuNTn9odvZg|8Jhmo1BJAK4A6Ww0R3KxbA|Terrell L.",

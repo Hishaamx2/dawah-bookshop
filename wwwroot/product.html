@@ -55,7 +55,8 @@
         <button class="btn" id="add">Add to cart</button><button class="btn ghost" id="buy">Buy now</button></div>` : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>'}
       <p>${esc(p.description)}</p>
       <ul class="perks">
-        <li>${icon('truck')}<span><strong>Ships with USPS or UPS</strong>, packed by our team in Los Angeles.</span></li>
+        ${p.pickup_only ? `<li>${icon('store')}<span><strong>Pickup only.</strong> This is a fresh item, so we don't ship it. Choose pickup at checkout.</span></li>`
+          : `<li>${icon('truck')}<span><strong>Ships with USPS or UPS</strong>, packed by our team in Los Angeles.</span></li>`}
         <li>${icon('store')}<span><strong>Free pickup</strong> at 4801 Crenshaw Blvd during store hours.</span></li>
         <li>${icon('box')}<span><strong>Buying for a shop?</strong> <a href="/wholesale.html">Wholesale pricing</a> for approved accounts.</span></li>
       </ul></div></div>`;

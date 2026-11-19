@@ -294,7 +294,7 @@ function editProduct(p) {
     <div class="row"><div class="field"><label>Bundle deal: quantity (e.g. 2)</label><input id="pbq" type="number" min="0" value="${p.bundle_qty || ''}"></div>
       <div class="field"><label>Bundle deal: price ($)</label><input id="pbc" type="number" step="0.01" min="0" value="${p.bundle_cents ? dollars(p.bundle_cents) : ''}"></div></div>
     <div class="field"><label>Photo</label><div class="toolbar2" style="margin:0"><img id="pimg" class="thumb" src="${esc(p.image)}" alt="" style="width:64px;height:64px"><input id="pfile" type="file" accept="image/jpeg,image/png,image/webp" style="flex:1"></div></div>
-    <div class="toolbar2"><label class="tog"><input type="checkbox" id="pa" ${p.active == 1 ? 'checked' : ''}> Visible in shop</label><label class="tog"><input type="checkbox" id="ps" ${p.in_stock == 1 ? 'checked' : ''}> In stock</label><label class="tog"><input type="checkbox" id="pf2" ${p.featured == 1 ? 'checked' : ''}> Featured on home page</label></div>
+    <div class="toolbar2"><label class="tog"><input type="checkbox" id="pa" ${p.active == 1 ? 'checked' : ''}> Visible in shop</label><label class="tog"><input type="checkbox" id="ps" ${p.in_stock == 1 ? 'checked' : ''}> In stock</label><label class="tog"><input type="checkbox" id="pf2" ${p.featured == 1 ? 'checked' : ''}> Featured on home page</label><label class="tog"><input type="checkbox" id="ppu" ${p.pickup_only == 1 ? 'checked' : ''}> Pickup only (never shipped)</label></div>
     <div class="toolbar2" style="margin-bottom:0"><button class="btn">Save</button><button type="button" class="btn ghost" id="pc2">Cancel</button></div></form>`;
   m.classList.add('open');
   const close = () => m.classList.remove('open'); $('#pc').onclick = close; $('#pc2').onclick = close;
@@ -309,7 +309,7 @@ function editProduct(p) {
     const wh = $('#pwh').value;
     try {
       await api('/api/admin/products', { id: p.id || 0, name: $('#pn').value, category: $('#pcat').value, description: $('#pd').value, price_cents: cents($('#pp').value), wholesale_cents: wh === '' ? null : cents(wh),
-        opt: $('#popt').value, opt_sort: +$('#posort').value || 0, tier_qty: +$('#ptq').value || 0, tier_cents: cents($('#ptc').value), bundle_qty: +$('#pbq').value || 0, bundle_cents: cents($('#pbc').value), weight_oz: +$('#pw').value || 1, image, active: $('#pa').checked ? 1 : 0, in_stock: $('#ps').checked ? 1 : 0, featured: $('#pf2').checked ? 1 : 0 });
+        opt: $('#popt').value, opt_sort: +$('#posort').value || 0, tier_qty: +$('#ptq').value || 0, tier_cents: cents($('#ptc').value), pickup_only: $('#ppu').checked ? 1 : 0, bundle_qty: +$('#pbq').value || 0, bundle_cents: cents($('#pbc').value), weight_oz: +$('#pw').value || 1, image, active: $('#pa').checked ? 1 : 0, in_stock: $('#ps').checked ? 1 : 0, featured: $('#pf2').checked ? 1 : 0 });
       close(); loadProducts();
     } catch (er) { $('#perr').textContent = er.message; $('#perr').hidden = false; }
   };
@@ -439,6 +439,8 @@ async function loadSettings() {
     <div class="field"><label>Instagram link</label><input id="s_ig" value="${esc(s.instagram_url)}"></div>
     <div class="field"><label>Instagram posts on the home page</label><textarea id="s_igp" rows="4" style="font:12px monospace">${esc(s.instagram_posts)}</textarea>
       <p class="small muted" style="margin:6px 0 0">To add one: on Instagram, open a post or reel, tap <strong>&hellip;</strong> &rarr; <strong>Copy link</strong>, and paste it here on its own line (up to 6; 3 looks best). They show in this order. Leave it empty to show just the Follow button.</p></div>
+    <div class="field"><label>TikTok videos on the home page ("Seen on TikTok")</label><textarea id="s_tt" rows="3" style="font:12px monospace">${esc(s.tiktok_videos)}</textarea>
+      <p class="small muted" style="margin:6px 0 0">Videos customers made about the shop. To add one: on TikTok, open the video, tap <strong>Share</strong> &rarr; <strong>Copy link</strong>, and paste it here on its own line (up to 6). Leave it empty to hide the section.</p></div>
     <div class="field"><label>Yelp reviews on the home page</label><textarea id="s_ye" rows="5" style="font:12px monospace">${esc(s.yelp_embeds)}</textarea>
       <p class="small muted" style="margin:6px 0 0">To add one: on your Yelp page, open a review's <strong>&hellip;</strong> menu &rarr; <strong>Embed review</strong>, copy the code, and paste it here (any number, one after another). To remove one, delete its line. They show in this order.</p></div></div>
   <div class="toolbar2" style="margin-top:16px"><button class="btn" id="saveset">Save settings</button></div></div>
@@ -474,8 +476,8 @@ async function loadSettings() {
         ship_carriers: $$('.s_car', t).filter(x => x.checked).map(x => x.value).join(','), ship_boxes: JSON.stringify(boxList),
         ship_extra_per_lb_cents: cents($('#s_extra_ups').value), usps_extra_per_lb_cents: cents($('#s_extra_usps').value), ship_tiers: rows('ups'), usps_tiers: rows('usps'),
         pickup_enabled: $('#s_pick').checked ? '1' : '0', notify_email: $('#s_notify').value,
-        announcement: $('#s_ann').value, yelp_url: $('#s_yurl').value, yelp_rating: $('#s_yr').value, yelp_count: $('#s_yc').value, google_reviews_url: $('#s_gurl').value, google_rating: $('#s_gr').value, google_count: $('#s_gc').value, instagram_url: $('#s_ig').value, instagram_posts: $('#s_igp').value, home_slides: JSON.stringify(slides), yelp_embeds: $('#s_ye').value });
-      if ($('#s_ye').value.trim() || $('#s_igp').value.trim()) loadSettings();
+        announcement: $('#s_ann').value, yelp_url: $('#s_yurl').value, yelp_rating: $('#s_yr').value, yelp_count: $('#s_yc').value, google_reviews_url: $('#s_gurl').value, google_rating: $('#s_gr').value, google_count: $('#s_gc').value, instagram_url: $('#s_ig').value, instagram_posts: $('#s_igp').value, tiktok_videos: $('#s_tt').value, home_slides: JSON.stringify(slides), yelp_embeds: $('#s_ye').value });
+      if ($('#s_ye').value.trim() || $('#s_igp').value.trim() || $('#s_tt').value.trim()) loadSettings();
       Store.reset(); toast('Settings saved'); $('#serr').hidden = true;
     } catch (e) { $('#serr').textContent = e.message; $('#serr').hidden = false; scrollTo(0, 0); }
   };

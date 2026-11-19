@@ -62,6 +62,13 @@
   $('#shipchoices').innerHTML = carriers.map((k, i) => `<label class="choice"><input type="radio" name="ship" value="${k.key}" ${i === 0 ? 'checked' : ''}><span><strong>Ship with ${esc(k.name)} <span class="shipprice" data-c="${k.key}"></span></strong><span class="small muted">${CARRIER_NOTE[k.key] || ''}</span></span></label>`).join('');
   if (!cfg.pickup_enabled) $('#pickupChoice').hidden = true;
   if (!carriers.length) document.querySelector('[name=ship][value=pickup]').checked = true;
+  // Fresh items (sea moss gel, drinks) can't be shipped: lock the order to pickup and say why.
+  const inCart = await Store.lookup(Cart.items().map(i => i.id));
+  const fresh = Cart.items().map(i => inCart[i.id]).filter(p => p?.pickup_only);
+  if (fresh.length && cfg.pickup_enabled) {
+    $$('[name=ship]').forEach(r => { r.checked = r.value === 'pickup'; r.disabled = r.value !== 'pickup'; });
+    $('#shipchoices').insertAdjacentHTML('beforebegin', `<div class="alert info small">Your cart has fresh items that are pickup only (${fresh.map(p => esc(p.name + (p.opt ? ' (' + p.opt + ')' : ''))).join(', ')}), so this order is for pickup at the shop.</div>`);
+  }
   const pays = [];
   if (cfg.card_payments) pays.push(['card', 'Pay by card', 'You will be taken to our secure payment page (Stripe).']);
   else pays.push(['later', 'Pay when we confirm', 'We\'ll call or text you to take payment, or you can pay in person on pickup. Your order is saved right away.']);

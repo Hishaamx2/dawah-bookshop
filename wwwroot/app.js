@@ -229,8 +229,9 @@ const thumb = p => p.image ? `<img src="${esc(p.image)}" alt="">` : `<div class=
 function productCard(it) {
   const p = it.options[0], multi = it.options.length > 1;
   const wholesale = p.retail_cents !== p.price_cents;
-  const deal = !multi && p.bundle_qty > 1 ? `<div class="deal">${p.bundle_qty} for ${money(p.bundle_cents)}</div>`
-    : p.tier_qty > 1 && p.tier_cents ? `<div class="deal">${p.tier_qty}+ for ${money(p.tier_cents)} each</div>` : '';
+  const deal = (it.options.some(o => o.pickup_only) ? '<div class="pickup">Pickup only</div>' : '')
+    + (!multi && p.bundle_qty > 1 ? `<div class="deal">${p.bundle_qty} for ${money(p.bundle_cents)}</div>`
+    : p.tier_qty > 1 && p.tier_cents ? `<div class="deal">${p.tier_qty}+ for ${money(p.tier_cents)} each</div>` : '');
   const ratings = it.options.filter(o => o.rating_count);
   const rc = ratings.reduce((a, o) => a + o.rating_count, 0), ra = rc ? ratings.reduce((a, o) => a + o.rating_avg * o.rating_count, 0) / rc : 0;
   const rating = rc ? `<div class="rating">${stars(Math.round(ra * 10) / 10)} <span>(${rc})</span></div>` : '';
