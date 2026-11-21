@@ -45,20 +45,10 @@
 
 <div class="trust"><div class="wrap">
   <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 21l5-3 5 3-1.5-7"/></svg></span><span><b>50+ years</b>on Crenshaw Blvd</span></div>
-  <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v11H2z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg></span><span><b>Ships nationwide</b>packed by us, sent USPS or UPS</span></div>
+  <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v11H2z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg></span><span><b>Ships nationwide</b>via USPS or UPS</span></div>
   <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6z"/><path d="M4 10v10h16V10"/><path d="M10 20v-5h4v5"/></svg></span><span><b>Free pickup</b>at 4801 Crenshaw</span></div>
   <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span><span><b>Wholesale</b>pricing for shops &amp; vendors</span></div>
 </div></div>
-
-<section class="block"><div class="wrap">
-  <div class="section-head"><h2>Shop by category</h2><a href="/shop.html">See everything &rarr;</a></div>
-  <div class="tiles" id="tiles"></div>
-</div></section>
-
-<section class="block alt"><div class="wrap">
-  <div class="section-head"><h2>Customer favorites</h2><a href="/shop.html">View all products &rarr;</a></div>
-  <div class="grid" id="featured"></div>
-</div></section>
 
 <section class="block" id="reviews"><div class="wrap">
   <div class="center"><div class="eyebrow">Reviews</div><h2 style="margin:0 0 6px">What customers say</h2></div>
@@ -67,11 +57,15 @@
 <div class="marquee" id="marquee" role="region" aria-label="Customer reviews" hidden></div>
 <div class="wrap">
   <div class="mctl" id="mctl" hidden><button class="btn sm ghost" id="mpause" aria-pressed="false">Pause reviews</button></div>
-  <div class="panel" style="margin-top:20px" id="hreviewbox">
-    <div class="section-head" style="margin:0"><div><h3 style="margin:0">Shopped with us in store or online?</h3><p class="small muted" style="margin:4px 0 0">We'd love to hear how we did.</p></div>
-    <button class="btn ghost" id="hwrite">Leave a review</button></div>
-  </div>
 </div></section>
+
+<section class="block alt"><div class="wrap">
+  <div class="section-head"><h2>Shop by category</h2><a href="/shop.html">See everything &rarr;</a></div>
+  <div class="tiles" id="tiles"></div>
+</div></section>
+
+<!-- One row per shop section (built below), like an aisle: title, a line about it, its best sellers. -->
+<div id="catrows" hidden></div>
 
 <section class="block alt"><div class="wrap two">
   <div>
@@ -105,12 +99,8 @@
     <div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a><a class="btn ghost" href="/contact.html">Send us a message</a></div>
     <div class="panel">
       <h3>Hours</h3>
-      <table class="hours">
-        <tr><td>Monday &ndash; Thursday</td><td>10:00 am &ndash; 6:00 pm</td></tr>
-        <tr><td>Friday</td><td>10:00 am &ndash; 1:00 pm, 2:15 &ndash; 6:00 pm</td></tr>
-        <tr><td>Saturday</td><td>10:00 am &ndash; 3:00 pm</td></tr>
-        <tr><td>Sunday</td><td>Closed</td></tr>
-      </table>
+      <p class="openline" data-open hidden></p>
+      <table class="hours" data-hours></table>
       <p class="small muted" style="margin:12px 0 0">Choose <strong>Pick up at the shop</strong> at checkout and we'll have your order ready.</p>
     </div>
   </div>
@@ -129,18 +119,36 @@
 (async () => {
   const cfg = await mountChrome();
   banner(cfg?.home_slides || []);
-  placeReviews();
-  phone.addEventListener('change', placeReviews);
+  stripe();
   const prods = await Store.products();
   const items = groupProducts(prods);
-  // Category tiles use the first product photo in each category; categories without photos are reached from the shop.
-  const cats = [...new Set(items.map(p => p.category))].filter(c => items.some(p => p.category === c && p.image));
-  $('#tiles').innerHTML = `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-bottles.webp" alt=""><span class="tbadge">1,600+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
-    const first = items.find(p => p.category === c && p.image);
-    return `<a class="tile" href="/shop.html?cat=${encodeURIComponent(c)}"><img loading="lazy" src="${esc(first.image)}" alt=""><div><span>${esc(c)}</span><span aria-hidden="true">&rarr;</span></div></a>`;
-  }).join('');
-  $('#featured').innerHTML = items.filter(p => p.featured).slice(0, 8).map(productCard).join('');
-  wireProducts($('#featured'), prods);
+  const cats = [...new Set(items.map(p => p.category))];
+  $('#tiles').innerHTML = sectionTiles(items);
+  // Section rows: best sellers (featured) first, then items with photos. Sections with fewer than 3 items are left to the
+  // tiles above. New sections show up on their own, after these.
+  const BLURB = {
+    'Bitters & Herbal Remedies': 'Bitters, herbal teas, sea moss, honey and more. The remedies our customers come back for.',
+    'Shea Butter & Body Care': 'Raw and whipped shea, cocoa and mango butters by the pound, plus everyday body care.',
+    'Soap': 'African black soap, Dudu-Osun and herbal bars for face and body.',
+    'Hair Care': 'Chebe, batana and castor oil care for natural hair.',
+  };
+  const order = [...Object.keys(BLURB), ...cats.filter(c => !(c in BLURB))];
+  const rows = order.map(c => {
+    const all = items.filter(p => p.category === c);
+    if (all.length < 3) return null;
+    // Rank: best sellers, then ones named for the section ("Bitters..." leads with a bitters), then anything with a photo.
+    const word = c.split(/[\s&]+/)[0].toLowerCase();
+    const score = p => (p.featured ? 4 : 0) + (p.name.toLowerCase().includes(word) ? 2 : 0) + (p.image ? 1 : 0);
+    const pick = all.map((p, i) => [p, score(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).slice(0, 4).map(x => x[0]);
+    const s = document.createElement('section');
+    s.className = 'block catrow';
+    s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>${esc(c)}</h2>${BLURB[c] ? `<p class="muted">${esc(BLURB[c])}</p>` : ''}</div>
+      <a href="/shop.html?cat=${encodeURIComponent(c)}">Shop all ${all.length} &rarr;</a></div><div class="grid">${pick.map(productCard).join('')}</div></div>`;
+    wireProducts(s, prods);
+    return s;
+  }).filter(Boolean);
+  $('#catrows').replaceWith(...rows);
+  stripe();
   revealOnScroll();
 
   // Review band: Google rating summary + a scrolling strip of Google reviews (when the API key is set),
@@ -157,7 +165,6 @@
     <div>${stars(x.rating)}</div><p class="clamp">${esc(x.text)}</p>${x.link ? `<a class="small" href="${esc(x.link)}" target="_blank" rel="noopener">Read on Google</a>` : ''}</article></div>`);
   const ownCards = r.reviews.filter(x => x.rating >= 4).slice(0, 24).map(x => `<div class="ccard">${reviewCard(x)}</div>`);
   marquee([...gCards, ...ownCards]);
-  $('#hwrite').onclick = () => reviewForm($('#hreviewbox'), { title: 'Review Dawah Bookshop' });
 
   // Social row: the shop's Instagram posts (Instagram's embed; embed.js is only fetched once the section is close
   // to the screen), then TikTok videos customers made about the shop, each with a note saying what it is
@@ -183,13 +190,7 @@
   revealOnScroll();
 })();
 
-// Phones: reviews go right under the banner so nobody has to scroll past every section to see them.
-const phone = matchMedia('(max-width: 760px)'), revHome = $('#reviews').nextElementSibling;
-function placeReviews() {
-  if (phone.matches) $('main > .trust').after($('#reviews')); else revHome.before($('#reviews'));
-  stripe();
-}
-// Alternate white and sand backgrounds by the order sections actually appear in (moved or hidden ones included).
+// Alternate white and sand backgrounds by the order sections actually appear in (hidden ones skipped).
 function stripe() {
   let i = 0;
   $$('main > section.block').forEach(s => { if (!s.hidden) s.classList.toggle('alt', i++ % 2 === 1); });

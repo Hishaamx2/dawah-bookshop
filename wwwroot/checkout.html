@@ -7,7 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
-<style>.co { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: start; } @media (max-width: 880px) { .co { grid-template-columns: 1fr; } .co aside { order: -1; } } .co aside { position: sticky; top: 90px; }</style>
+<style>.co { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: start; } .co aside { position: sticky; top: 90px; }
+  /* Phones: one column, summary and Place order after the form, not stuck over it. */
+  .coitem { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .coitem img, .coitem .noimg { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; background: var(--sand); }
+  .coitem .nm { font-weight: 600; line-height: 1.3; } .cohead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .cohead button { background: none; border: 0; padding: 0; color: var(--green); font-weight: 600; text-decoration: underline; cursor: pointer; }
+  #mitems { display: none; }
+  /* Phones: one column, summary and Place order after the form, not stuck over it. The items show at the top instead. */
+  @media (max-width: 880px) { .co { grid-template-columns: 1fr; } .co aside { position: static; } #mitems { display: block; } .co aside .colines { display: none; } }</style>
 </head>
 <body>
 <section class="block" style="padding-top:32px" id="main"><div class="wrap">
@@ -15,6 +23,7 @@
   <div id="empty" class="empty" hidden><p>Your cart is empty.</p><a class="btn" href="/shop.html">Browse the shop</a></div>
   <form id="f" class="co" novalidate hidden>
     <div>
+      <div class="panel" id="mitems" style="margin-bottom:20px"></div>
       <div class="panel" style="margin-bottom:20px">
         <div id="wsnote"></div>
         <h2>Contact</h2>
@@ -24,14 +33,18 @@
       </div>
       <div class="panel" style="margin-bottom:20px">
         <h2>Delivery</h2>
-        <div id="shipchoices"></div>
-        <label class="choice" id="pickupChoice"><input type="radio" name="ship" value="pickup"><span><strong>Pick up at the shop (free)</strong><span class="small muted">4801 Crenshaw Blvd, Los Angeles. We'll let you know when it's ready.</span></span></label>
+        <label class="choice" id="shipChoice"><input type="radio" name="mode" value="ship" checked><span><strong>Ship it to me</strong><span class="small muted">USPS or UPS, anywhere in the U.S.</span></span></label>
+        <label class="choice" id="pickupChoice"><input type="radio" name="mode" value="pickup"><span><strong>Pick up at the shop (free)</strong><span class="small muted">4801 Crenshaw Blvd, Los Angeles. We'll let you know when it's ready.</span></span></label>
         <div id="addr" style="margin-top:14px">
           <div class="field"><label for="addr1">Street address</label><input id="addr1" autocomplete="address-line1"></div>
           <div class="field"><label for="addr2">Apt, suite, etc. (optional)</label><input id="addr2" autocomplete="address-line2"></div>
           <div class="row3"><div class="field"><label for="city">City</label><input id="city" autocomplete="address-level2"></div>
             <div class="field"><label for="state">State</label><input id="state" maxlength="2" placeholder="CA" autocomplete="address-level1" style="text-transform:uppercase"></div>
-            <div class="field"><label for="zip">ZIP</label><input id="zip" inputmode="numeric" autocomplete="postal-code"></div></div>
+            <div class="field"><label for="zip">ZIP</label><input id="zip" inputmode="numeric" maxlength="10" autocomplete="postal-code"></div></div>
+          <!-- Shipping prices depend on the ZIP (distance and box), so the options only show once it's entered. -->
+          <h3 style="margin:6px 0 10px">Shipping method</h3>
+          <p class="small muted" id="zipfirst" style="margin:0 0 6px">Enter your ZIP code to see shipping prices.</p>
+          <div id="shipchoices" hidden></div>
         </div>
         <div class="field"><label for="notes">Order notes (optional)</label><textarea id="notes" rows="2" placeholder="Gate code, gift note, scent preferences&hellip;"></textarea></div>
       </div>
@@ -57,17 +70,21 @@
     $('#wsnote').innerHTML = `<div class="alert ok">Wholesale order for <strong>${esc(c.business_name)}</strong>.${c.tax_exempt ? ' Sales tax exempt (resale).' : ''}</div>`;
     Object.entries({ name: c.contact_name, phone: c.phone, email: c.email, addr1: c.addr1, addr2: c.addr2, city: c.city, state: c.state, zip: c.zip }).forEach(([k, v]) => $('#' + k).value = v || '');
   }
-  const CARRIER_NOTE = { usps: 'We pack your order and send it with the U.S. Postal Service.', ups: 'We pack your order and send it with UPS.' };
+  const CARRIER_NOTE = { usps: 'We pack your order and send it with the U.S. Postal Service.', ups: 'We pack your order and send it with UPS, usually 1&ndash;5 business days.' };
   const carriers = cfg.ship_carriers || [];
-  $('#shipchoices').innerHTML = carriers.map((k, i) => `<label class="choice"><input type="radio" name="ship" value="${k.key}" ${i === 0 ? 'checked' : ''}><span><strong>Ship with ${esc(k.name)} <span class="shipprice" data-c="${k.key}"></span></strong><span class="small muted">${CARRIER_NOTE[k.key] || ''}</span></span></label>`).join('');
+  $('#shipchoices').innerHTML = carriers.map((k, i) => `<label class="choice"><input type="radio" name="ship" value="${k.key}" ${i === 0 ? 'checked' : ''}><span><strong>${esc(k.name)} <span class="shipprice" data-c="${k.key}"></span></strong><span class="small muted shipnote" data-c="${k.key}">${CARRIER_NOTE[k.key] || ''}</span></span></label>`).join('');
+  // USPS: say which service the price is for (Ground Advantage when it beats the Flat Rate box).
+  const uspsNote = box => /Ground Advantage/.test(box || '') ? 'USPS Ground Advantage, usually 2&ndash;5 business days.' : 'USPS Priority Mail, usually 1&ndash;3 business days.';
+  const zipOk = () => /^\d{5}(-?\d{4})?$/.test(val('zip'));
+  const mode = () => document.querySelector('[name=mode]:checked')?.value || 'ship';
   if (!cfg.pickup_enabled) $('#pickupChoice').hidden = true;
-  if (!carriers.length) document.querySelector('[name=ship][value=pickup]').checked = true;
+  if (!carriers.length) { $('#shipChoice').hidden = true; document.querySelector('[name=mode][value=pickup]').checked = true; }
   // Fresh items (sea moss gel, drinks) can't be shipped: lock the order to pickup and say why.
   const inCart = await Store.lookup(Cart.items().map(i => i.id));
   const fresh = Cart.items().map(i => inCart[i.id]).filter(p => p?.pickup_only);
   if (fresh.length && cfg.pickup_enabled) {
-    $$('[name=ship]').forEach(r => { r.checked = r.value === 'pickup'; r.disabled = r.value !== 'pickup'; });
-    $('#shipchoices').insertAdjacentHTML('beforebegin', `<div class="alert info small">Your cart has fresh items that are pickup only (${fresh.map(p => esc(p.name + (p.opt ? ' (' + p.opt + ')' : ''))).join(', ')}), so this order is for pickup at the shop.</div>`);
+    $$('[name=mode]').forEach(r => { r.checked = r.value === 'pickup'; r.disabled = r.value !== 'pickup'; });
+    $('#shipChoice').insertAdjacentHTML('beforebegin', `<div class="alert info small">Your cart has fresh items that are pickup only (${fresh.map(p => esc(p.name + (p.opt ? ' (' + p.opt + ')' : ''))).join(', ')}), so this order is for pickup at the shop.</div>`);
   }
   const pays = [];
   if (cfg.card_payments) pays.push(['card', 'Pay by card', 'You will be taken to our secure payment page (Stripe).']);
@@ -77,7 +94,7 @@
   $('#fine').textContent = cfg.card_payments ? 'Card details are handled by Stripe and never touch our server.' : '';
 
   const body = () => ({
-    items: Cart.items(), ship_method: document.querySelector('[name=ship]:checked').value,
+    items: Cart.items(), ship_method: mode() === 'pickup' ? 'pickup' : document.querySelector('[name=ship]:checked')?.value || '',
     name: val('name'), phone: val('phone'), email: val('email'), addr1: val('addr1'), addr2: val('addr2'),
     city: val('city'), state: val('state'), zip: val('zip'), notes: val('notes'),
     pay: document.querySelector('[name=pay]:checked')?.value === 'invoice' ? 'invoice' : 'card',
@@ -86,19 +103,31 @@
   async function quote() {
     const my = ++seq, b = body();
     const shipping = b.ship_method !== 'pickup', carrier = carriers.find(k => k.key === b.ship_method)?.name;
-    $('#addr').hidden = !shipping;
+    // Shipping prices only once there's a ZIP: they depend on the distance and the box.
+    const priced = !shipping || zipOk();
+    $('#addr').hidden = !shipping; $('#shipchoices').hidden = !zipOk(); $('#zipfirst').hidden = zipOk();
     try {
       const q = await api('/api/quote', b); if (my !== seq) return;
-      $('#err').hidden = true; $('#go').disabled = false;
-      $$('.shipprice').forEach(el => { const v = q.ship_options?.[el.dataset.c]; el.textContent = v == null ? '' : v ? '(' + money(v) + ')' : '(free)'; });
-      $('#sum').innerHTML = q.lines.map(l => `<div class="line" style="grid-template-columns:1fr auto"><div><span class="nm">${esc(l.name)}</span><br><span class="small muted">Qty ${l.qty}</span></div><strong>${money(l.line_cents)}</strong></div>`).join('') +
+      $('#err').hidden = true; $('#go').disabled = !priced;
+      $$('.shipprice').forEach(el => { const v = q.ship_options?.[el.dataset.c]; el.textContent = v == null ? '' : v ? money(v) : 'Free'; });
+      const un = $('.shipnote[data-c="usps"]'); if (un) un.innerHTML = uspsNote(q.ship_boxes?.usps);
+      // What's in the order, with photos: in the summary, and at the top of the page on phones.
+      const lines = q.lines.map(l => `<div class="coitem">${l.image ? `<img src="${esc(l.image)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<div><span class="nm">${esc(l.name)}</span><br><span class="small muted">Qty ${l.qty}</span></div><strong>${money(l.line_cents)}</strong></div>`).join('');
+      const count = q.lines.reduce((n, l) => n + l.qty, 0);
+      $('#mitems').innerHTML = `<div class="cohead"><h2 style="margin:0">Your order <span class="muted" style="font:500 1rem var(--sans)">(${count} item${count === 1 ? '' : 's'})</span></h2><button type="button" class="editcart">Edit</button></div>${lines}`;
+      $('#mitems .editcart').onclick = openCart;
+      $('#sum').innerHTML = `<div class="colines">${lines}</div>` +
         `<div class="totals" style="margin-top:10px"><div><span>Subtotal</span><span>${money(q.subtotal_cents)}</span></div>
-         <div><span>${shipping ? `Shipping (${esc(carrier)})` : 'Pickup'}</span><span>${!shipping ? 'Free' : q.shipping_cents ? money(q.shipping_cents) : 'Free'}</span></div>
+         <div><span>${shipping ? `Shipping${priced ? ` (${esc(carrier)})` : ''}` : 'Pickup'}</span><span>${!shipping ? 'Free' : !priced ? '<span class="muted">Enter ZIP</span>' : q.shipping_cents ? money(q.shipping_cents) : 'Free'}</span></div>
          <div><span>Sales tax</span><span>${money(q.tax_cents)}</span></div>
-         <div class="grand"><span>Total</span><span>${money(q.total_cents)}</span></div></div>`;
+         <div class="grand"><span>${priced ? 'Total' : 'Total before shipping'}</span><span>${money(q.total_cents - (priced ? 0 : q.shipping_cents))}</span></div></div>`;
     } catch (e) { if (my !== seq) return; $('#err').textContent = e.message; $('#err').hidden = false; $('#go').disabled = true; }
   }
-  ['change', 'input'].forEach(ev => f.addEventListener(ev, e => { if (e.target.name === 'ship' || e.target.id === 'state') quote(); }));
+  // Changing the cart from the drawer re-prices the order (or shows the empty message).
+  let placed = false; // the cart empties after a successful order; don't flash "empty" before the redirect
+  Cart.on(() => { if (placed) return; if (!Cart.count()) { f.hidden = true; $('#empty').hidden = false; } else quote(); });
+  // The ZIP sets the shipping price (and California tax), so re-price once it's complete or cleared.
+  ['change', 'input'].forEach(ev => f.addEventListener(ev, e => { if (['mode', 'ship'].includes(e.target.name) || e.target.id === 'state' || e.target.id === 'zip' && (zipOk() || val('zip').length < 5)) quote(); }));
   quote();
 
   f.onsubmit = async e => {
@@ -106,7 +135,7 @@
     const btn = $('#go'); btn.disabled = true; btn.textContent = 'Placing order…'; $('#err').hidden = true;
     try {
       const r = await api('/api/orders', body());
-      Cart.clear();
+      placed = true; Cart.clear();
       location.href = r.checkout_url || `/order.html?t=${r.token}&new=1`;
     } catch (er) { $('#err').textContent = er.message; $('#err').hidden = false; btn.disabled = false; btn.textContent = 'Place order'; $('#err').scrollIntoView({ block: 'center' }); }
   };

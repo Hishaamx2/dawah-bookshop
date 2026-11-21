@@ -121,6 +121,10 @@ public static class Db
         AddColumn(c, "products", "tier_cents", "INTEGER NOT NULL DEFAULT 0");
         // Fresh items (sea moss gel, drinks) that can only be picked up at the shop, never shipped.
         AddColumn(c, "products", "pickup_only", "INTEGER NOT NULL DEFAULT 0");
+        // Packed size in inches, used to pick the shipping box. 0 = estimate it from what the product is (Shipping.Estimate).
+        AddColumn(c, "products", "size_l", "REAL NOT NULL DEFAULT 0");
+        AddColumn(c, "products", "size_w", "REAL NOT NULL DEFAULT 0");
+        AddColumn(c, "products", "size_h", "REAL NOT NULL DEFAULT 0");
         c.Exec("CREATE INDEX IF NOT EXISTS ix_products_library ON products(library, grp)");
         // What staff actually shipped in and paid for the label, to compare with what the customer was charged.
         AddColumn(c, "orders", "box", "TEXT NOT NULL DEFAULT ''");
@@ -144,12 +148,21 @@ public static class Db
             c.Exec("INSERT INTO settings(key,value) VALUES('nophoto_hidden','1')");
         }
         Catalog.ImportShop2026(c);
+        Catalog.RestoreWholesale2026(c);
+        Catalog.RegroupCategories2026(c);
 
         // Once: swap the old banner slides for the 2026 close-ups (soaps, shea, bitters). Edits made in Settings afterwards stick.
         if (c.Row("SELECT value FROM settings WHERE key='slides_2026'") is null)
         {
             c.Exec("UPDATE settings SET value=$v WHERE key='home_slides'", ("$v", Settings.Defaults["home_slides"]));
             c.Exec("INSERT INTO settings(key,value) VALUES('slides_2026','1')");
+        }
+
+        // Once: load the box list with sizes and checkout prices (USPS Oct 2026 flat rates, the UPS boxes on the shelf).
+        if (c.Row("SELECT value FROM settings WHERE key='ship_boxes_2026b'") is null)
+        {
+            c.Exec("UPDATE settings SET value=$v WHERE key='ship_boxes'", ("$v", Shipping.DefaultBoxes));
+            c.Exec("INSERT INTO settings(key,value) VALUES('ship_boxes_2026b','1')");
         }
     }
 
@@ -230,18 +243,11 @@ public static class Settings
         ["ship_tiers"] = "[{\"max_oz\":16,\"cents\":800},{\"max_oz\":48,\"cents\":1100},{\"max_oz\":80,\"cents\":1500},{\"max_oz\":160,\"cents\":2200}]",
         ["usps_tiers"] = "[{\"max_oz\":16,\"cents\":700},{\"max_oz\":48,\"cents\":1050},{\"max_oz\":80,\"cents\":1450},{\"max_oz\":160,\"cents\":2300}]",
         ["usps_extra_per_lb_cents"] = "200",
-        // Boxes staff can ship in (flat-rate / Simple Rate), with a typical label cost to compare against.
-        ["ship_boxes"] = """
-            [{"carrier":"USPS","name":"Priority Mail Flat Rate Envelope","max_lb":70,"cents":1100},
-             {"carrier":"USPS","name":"Small Flat Rate Box","max_lb":70,"cents":1200},
-             {"carrier":"USPS","name":"Medium Flat Rate Box","max_lb":70,"cents":2100},
-             {"carrier":"USPS","name":"Large Flat Rate Box","max_lb":70,"cents":2800},
-             {"carrier":"UPS","name":"Simple Rate XS box","max_lb":50,"cents":1100},
-             {"carrier":"UPS","name":"Simple Rate S box","max_lb":50,"cents":1300},
-             {"carrier":"UPS","name":"Simple Rate M box","max_lb":50,"cents":1800},
-             {"carrier":"UPS","name":"Simple Rate L box","max_lb":50,"cents":2500},
-             {"carrier":"UPS","name":"Simple Rate XL box","max_lb":50,"cents":3500}]
-            """,
+        // USPS Ground Advantage (priced by weight and the ZIP's zone) is offered when it beats the flat rate box. Markup is added to the label price.
+        ["usps_ground"] = "1",
+        ["usps_ground_markup_cents"] = "100",
+        // Boxes the shop ships in: inside size (inches), weight limit, what checkout charges, and the usual label cost.
+        ["ship_boxes"] = Shipping.DefaultBoxes,
         ["announcement"] = "Free pickup on Crenshaw · USPS & UPS shipping nationwide · Wholesale accounts welcome",
         ["yelp_url"] = "https://www.yelp.com/biz/dawah-bookshop-los-angeles",
         ["yelp_rating"] = "", // blank hides the overall star number (enter e.g. 4.5 in Settings to show it)
@@ -254,8 +260,8 @@ public static class Settings
         ["home_slides"] = JsonSerializer.Serialize(new[]
         {
             new { image = "/img/banners/soaps-closeup.webp", tag = "Customer favorite", title = "Herbal Soaps", text = "Camel milk, oatmeal & honey, turmeric and more. $3.50 a bar, or 2 for $6.", button = "Shop soaps", link = "/shop.html?cat=Soap" },
-            new { image = "/img/banners/shea-closeup.webp", tag = "1 lb tubs", title = "Shea Butter", text = "Black seed, lavender, lemongrass, African yellow and more. $12 a pound.", button = "Shop shea butter", link = "/shop.html?cat=Shea%20Butter" },
-            new { image = "/img/banners/bitters-closeup.webp", tag = "Straight from Crenshaw", title = "Herbal Bitters", text = "Soursop+, Attote+, ginger, sea moss and 18 more. $35 a bottle.", button = "Shop bitters", link = "/shop.html?cat=Bitters" },
+            new { image = "/img/banners/shea-closeup.webp", tag = "1 lb tubs", title = "Shea Butter", text = "Black seed, lavender, lemongrass, African yellow and more. $12 a pound.", button = "Shop shea butter", link = "/shop.html?cat=Shea%20Butter%20%26%20Body%20Care" },
+            new { image = "/img/banners/bitters-closeup.webp", tag = "Straight from Crenshaw", title = "Herbal Bitters", text = "Soursop+, Attote+, ginger, sea moss and 18 more. $35 a bottle.", button = "Shop bitters", link = "/shop.html?cat=Bitters%20%26%20Herbal%20Remedies" },
         }),
         ["instagram_url"] = "https://www.instagram.com/dawahbookshop/",
         // Instagram posts shown on the home page via Instagram's official embed: one post link per line.

@@ -26,7 +26,12 @@
   const items = groupProducts(prods);
   const cats = ['All', ...new Set(items.map(p => p.category))];
   const params = new URLSearchParams(location.search);
-  let cat = params.get('cat') || 'All'; if (!cats.includes(cat)) cat = 'All';
+  // Old section names (before the Nov 2026 regroup) still arrive from bookmarks and search results.
+  const OLD_CAT = { 'Bitters': 'Bitters & Herbal Remedies', 'Herbs & Supplements': 'Bitters & Herbal Remedies', 'Honey': 'Bitters & Herbal Remedies',
+    'Sea Moss & Herbs': 'Bitters & Herbal Remedies', 'Fresh Sea Moss & Drinks': 'Bitters & Herbal Remedies', 'Herbal Teas': 'Bitters & Herbal Remedies',
+    'Shea Butter': 'Shea Butter & Body Care', 'Body Care': 'Shea Butter & Body Care', 'Salt': 'Shea Butter & Body Care', 'Wax': 'Shea Butter & Body Care',
+    'Prayer Items & Books': 'Books & Prayer Items' };
+  let cat = params.get('cat') || 'All'; cat = OLD_CAT[cat] || cat; if (!cats.includes(cat)) cat = 'All';
   $('#q').value = params.get('q') || '';
   if (cfg?.customer) $('#wsbanner').innerHTML = `<div class="alert ok">Wholesale pricing for <strong>${esc(cfg.customer.business_name)}</strong>. Minimum order ${money(cfg.wholesale_min_cents)}.</div>`;
   function draw() {

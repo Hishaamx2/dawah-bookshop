@@ -49,7 +49,8 @@
   .sliderow .thumb { width: 110px; height: 80px; object-fit: cover; border-radius: 8px; }
   .sliderow .field { margin-bottom: 8px; } .sliderow .toolbar2 { margin: 0; }
   @media (max-width: 600px) { .sliderow { grid-template-columns: 1fr; } }
-  .boxrow label { display: flex; align-items: center; gap: 6px; font-weight: 500; margin: 0; } .boxrow .bw { width: 72px; } .boxrow .bp { width: 96px; }
+  .boxrow label { display: flex; align-items: center; gap: 6px; font-weight: 500; margin: 0; } .boxrow .bw { width: 72px; } .boxrow .bp, .boxrow .bq { width: 96px; } .boxrow .bd { width: 88px; }
+  .sizes { display: flex; align-items: center; gap: 8px; } .sizes input { width: 90px; }
 </style>
 </head>
 <body>
@@ -192,6 +193,7 @@ async function openOrder(id) {
     <h3>Pack these items</h3>
     <table class="t"><tbody>${o.items.map(i => `<tr><td style="width:36px"><input type="checkbox" class="check"></td><td><strong>${i.qty} &times;</strong> ${esc(i.name)}</td><td class="right">${money(i.line_cents)}</td></tr>`).join('')}</tbody></table>
     <div class="totals" style="margin:10px 0"><div><span>Subtotal</span><span>${money(o.subtotal_cents)}</span></div><div><span>Shipping charged</span><span>${money(o.shipping_cents)}</span></div><div><span>Tax</span><span>${money(o.tax_cents)}</span></div><div class="grand"><span>Total</span><span>${money(o.total_cents)}</span></div></div>
+    ${!pickup && o.box ? `<div class="alert info small"><strong>Pack in:</strong> ${esc(o.box)}${/by weight/.test(o.box) ? '. Nothing on the box list fit, so weigh it and pick a box below.' : /Ground Advantage/.test(o.box) ? '. Buy a USPS Ground Advantage label (not Priority), weighed with the box.' : ' (picked at checkout to fit everything)'}</div>` : ''}
     <p class="small muted">Est. package weight: ${(o.weight_oz / 16).toFixed(1)} lb (${o.weight_oz} oz)</p>
     ${o.notes ? `<div class="alert info"><strong>Customer note:</strong> ${esc(o.notes)}</div>` : ''}
     ${c ? `<dl class="kv"><dt>Business</dt><dd>${esc(c.business_name)}</dd><dt>Contact</dt><dd>${esc(c.contact_name)}</dd><dt>Resale cert</dt><dd>${esc(c.resale_cert) || '&mdash;'}</dd><dt>Terms</dt><dd>${c.tax_exempt ? 'Tax exempt. ' : ''}${c.net_terms ? 'Invoice terms.' : ''}</dd></dl>` : ''}
@@ -234,7 +236,8 @@ function shipPicker(o, boxes, rates) {
   function fill() {
     const c = car.value, own = `${c} own box (by weight)`;
     const list = boxes.filter(b => b.carrier === c);
-    const fits = list.filter(b => b.max_lb >= lb), low = fits.length ? Math.min(...fits.map(b => b.cents)) : null;
+    // "lowest" only helps when checkout didn't already pick a box that fits the order.
+    const fits = list.filter(b => b.max_lb >= lb), low = fits.length && !(o.box && list.some(b => b.name === o.box)) ? Math.min(...fits.map(b => b.cents)) : null;
     box.innerHTML = `<option value="${own}" data-c="${rates[c]}">Own box, priced by weight (~${money(rates[c])})</option>` +
       list.map(b => `<option value="${esc(b.name)}" data-c="${b.cents}" ${b.max_lb < lb ? 'disabled' : ''}>${esc(b.name)} (~${money(b.cents)})${b.cents === low ? ' lowest' : ''}${b.max_lb < lb ? ' too heavy' : ''}</option>`).join('');
     if ([...box.options].some(x => x.value === o.box)) box.value = o.box;
@@ -284,6 +287,8 @@ function editProduct(p) {
     <div class="field"><label>Name</label><input id="pn" value="${esc(p.name)}" required></div>
     <div class="row"><div class="field"><label>Category</label><input id="pcat" list="cats" value="${esc(p.category)}" required><datalist id="cats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
       <div class="field"><label>Weight (oz, for shipping)</label><input id="pw" type="number" min="1" value="${p.weight_oz}"></div></div>
+    <div class="field"><label>Packed size in inches: length &times; width &times; height</label><div class="sizes"><input id="psl" type="number" step="0.125" min="0" max="60" value="${p.size_l || ''}" placeholder="${p.est ? p.est[0] : ''}" aria-label="Length (inches)"><span>&times;</span><input id="psw" type="number" step="0.125" min="0" max="60" value="${p.size_w || ''}" placeholder="${p.est ? p.est[1] : ''}" aria-label="Width (inches)"><span>&times;</span><input id="psh" type="number" step="0.125" min="0" max="60" value="${p.size_h || ''}" placeholder="${p.est ? p.est[2] : ''}" aria-label="Height (inches)"></div>
+      <p class="small muted" style="margin:6px 0 0">Used to pick the shipping box at checkout. Leave blank to use our estimate (shown in gray). Measure one if a box ever comes out wrong.</p></div>
     <div class="field"><label>Description</label><textarea id="pd" rows="3">${esc(p.description)}</textarea></div>
     <div class="row"><div class="field"><label>Retail price ($)</label><input id="pp" type="number" step="0.01" min="0" value="${dollars(p.price_cents)}" required></div>
       <div class="field"><label>Wholesale price ($) &mdash; blank = default discount</label><input id="pwh" type="number" step="0.01" min="0" value="${p.wholesale_cents != null ? dollars(p.wholesale_cents) : ''}"></div></div>
@@ -294,7 +299,7 @@ function editProduct(p) {
     <div class="row"><div class="field"><label>Bundle deal: quantity (e.g. 2)</label><input id="pbq" type="number" min="0" value="${p.bundle_qty || ''}"></div>
       <div class="field"><label>Bundle deal: price ($)</label><input id="pbc" type="number" step="0.01" min="0" value="${p.bundle_cents ? dollars(p.bundle_cents) : ''}"></div></div>
     <div class="field"><label>Photo</label><div class="toolbar2" style="margin:0"><img id="pimg" class="thumb" src="${esc(p.image)}" alt="" style="width:64px;height:64px"><input id="pfile" type="file" accept="image/jpeg,image/png,image/webp" style="flex:1"></div></div>
-    <div class="toolbar2"><label class="tog"><input type="checkbox" id="pa" ${p.active == 1 ? 'checked' : ''}> Visible in shop</label><label class="tog"><input type="checkbox" id="ps" ${p.in_stock == 1 ? 'checked' : ''}> In stock</label><label class="tog"><input type="checkbox" id="pf2" ${p.featured == 1 ? 'checked' : ''}> Featured on home page</label><label class="tog"><input type="checkbox" id="ppu" ${p.pickup_only == 1 ? 'checked' : ''}> Pickup only (never shipped)</label></div>
+    <div class="toolbar2"><label class="tog"><input type="checkbox" id="pa" ${p.active == 1 ? 'checked' : ''}> Visible in shop</label><label class="tog"><input type="checkbox" id="ps" ${p.in_stock == 1 ? 'checked' : ''}> In stock</label><label class="tog"><input type="checkbox" id="pf2" ${p.featured == 1 ? 'checked' : ''}> Best seller (shown first in its home page row)</label><label class="tog"><input type="checkbox" id="ppu" ${p.pickup_only == 1 ? 'checked' : ''}> Pickup only (never shipped)</label></div>
     <div class="toolbar2" style="margin-bottom:0"><button class="btn">Save</button><button type="button" class="btn ghost" id="pc2">Cancel</button></div></form>`;
   m.classList.add('open');
   const close = () => m.classList.remove('open'); $('#pc').onclick = close; $('#pc2').onclick = close;
@@ -309,7 +314,7 @@ function editProduct(p) {
     const wh = $('#pwh').value;
     try {
       await api('/api/admin/products', { id: p.id || 0, name: $('#pn').value, category: $('#pcat').value, description: $('#pd').value, price_cents: cents($('#pp').value), wholesale_cents: wh === '' ? null : cents(wh),
-        opt: $('#popt').value, opt_sort: +$('#posort').value || 0, tier_qty: +$('#ptq').value || 0, tier_cents: cents($('#ptc').value), pickup_only: $('#ppu').checked ? 1 : 0, bundle_qty: +$('#pbq').value || 0, bundle_cents: cents($('#pbc').value), weight_oz: +$('#pw').value || 1, image, active: $('#pa').checked ? 1 : 0, in_stock: $('#ps').checked ? 1 : 0, featured: $('#pf2').checked ? 1 : 0 });
+        opt: $('#popt').value, opt_sort: +$('#posort').value || 0, tier_qty: +$('#ptq').value || 0, tier_cents: cents($('#ptc').value), pickup_only: $('#ppu').checked ? 1 : 0, size_l: +$('#psl').value || 0, size_w: +$('#psw').value || 0, size_h: +$('#psh').value || 0, bundle_qty: +$('#pbq').value || 0, bundle_cents: cents($('#pbc').value), weight_oz: +$('#pw').value || 1, image, active: $('#pa').checked ? 1 : 0, in_stock: $('#ps').checked ? 1 : 0, featured: $('#pf2').checked ? 1 : 0 });
       close(); loadProducts();
     } catch (er) { $('#perr').textContent = er.message; $('#perr').hidden = false; }
   };
@@ -419,9 +424,13 @@ async function loadSettings() {
     <p class="small muted">Tax is charged on California deliveries and store pickups (not on tax-exempt wholesale accounts). Confirm the rate and rules with your accountant.</p>
     <label class="tog"><input type="checkbox" id="s_pick" ${s.pickup_enabled === '1' ? 'checked' : ''}> Offer free store pickup</label></div>
   ${carrierPanel('usps', 'USPS', s.usps_extra_per_lb_cents)}
+  <div class="panel" style="margin-bottom:20px"><h3>USPS Ground Advantage</h3>
+    <label class="tog" style="margin-bottom:10px"><input type="checkbox" id="s_gnd" ${s.usps_ground === '1' ? 'checked' : ''}> Use Ground Advantage when it's cheaper than a Flat Rate box</label>
+    <p class="small muted">Once the customer enters their ZIP, checkout prices Ground Advantage by weight and distance (USPS commercial prices from Oct 4, 2026, built into the site) and uses it if it beats the Flat Rate box. Usually that's orders under a few pounds. It goes in your own box, not a Flat Rate box.</p>
+    <div class="field"><label>Add to the label price ($), then round up to the dollar</label><input id="s_gmk" type="number" step="0.01" min="0" value="${dollars(+s.usps_ground_markup_cents)}"></div></div>
   ${carrierPanel('ups', 'UPS', s.ship_extra_per_lb_cents)}
   <div class="panel"><h3>Shipping boxes</h3>
-    <p class="small muted">Flat-rate boxes (USPS) and Simple Rate boxes (UPS) cost the same to anywhere in the U.S. up to the weight limit. Staff pick one when shipping an order and see whether it beats the weight price. Update the costs from usps.com and ups.com when prices change.</p>
+    <p class="small muted">At checkout, the site fits the order into the cheapest box below that holds everything (using each product's packed size) and charges <strong>Customer pays</strong>. If nothing fits, it uses the weight rates above, and you weigh it when you pack. Leave a box's inside size blank to only pick it by hand. Update the prices from usps.com and ups.com when they change.</p>
     <div id="boxes">${boxes.map(boxRow).join('')}</div>
     <button class="btn sm ghost" id="addbox" type="button">+ Add box</button></div>
   <div class="panel" style="margin-top:20px"><h3>Home page banner</h3>
@@ -453,7 +462,7 @@ async function loadSettings() {
   <div class="panel"><h3>Staff logins</h3><p class="small">${staff.map(x => esc(x.username)).join(', ')}</p><div id="nerr" class="alert err" hidden></div>
     <div class="row"><div class="field"><label>New username</label><input id="nu" autocomplete="off"></div><div class="field"><label>Password</label><input id="np" type="password" autocomplete="new-password"></div></div><button class="btn sm" id="addstaff">Add staff login</button></div></div></div>`;
   $$('.addtier', t).forEach(b => b.onclick = () => $(`.tiers[data-k="${b.dataset.k}"]`).insertAdjacentHTML('beforeend', tierRow({ max_oz: 0, cents: 0 })));
-  $('#addbox').onclick = () => $('#boxes').insertAdjacentHTML('beforeend', boxRow({ carrier: 'USPS', name: '', max_lb: 70, cents: 0 }));
+  $('#addbox').onclick = () => $('#boxes').insertAdjacentHTML('beforeend', boxRow({ carrier: 'UPS', name: '', l: 0, w: 0, h: 0, max_lb: 50, price: 0, cents: 0 }));
   $('#addslide').onclick = () => $('#slidelist').insertAdjacentHTML('beforeend', slideRow({ image: '/img/storefront.webp', tag: '', title: '', text: '', button: 'Shop now', link: '/shop.html' }));
   $('#slidelist').onclick = e => {
     const row = e.target.closest('.sliderow'); if (!row) return;
@@ -470,11 +479,12 @@ async function loadSettings() {
   $('#saveset').onclick = async () => {
     const rows = k => JSON.stringify($$(`.tiers[data-k="${k}"] .toolbar2`).map(r => ({ max_oz: Math.round(+$('.mo', r).value * 16), cents: cents($('.tc', r).value) })).filter(x => x.max_oz > 0));
     const slides = $$('#slidelist .sliderow').map(r => ({ image: $('.sl-img', r).value, tag: $('.sl-tag', r).value, title: $('.sl-title', r).value, text: $('.sl-text', r).value, button: $('.sl-btn', r).value, link: $('.sl-link', r).value }));
-    const boxList = $$('#boxes .boxrow').map(r => ({ carrier: $('.bc', r).value, name: $('.bn', r).value.trim(), max_lb: +$('.bw', r).value, cents: cents($('.bp', r).value) })).filter(x => x.name);
+    const boxList = $$('#boxes .boxrow').map(r => ({ carrier: $('.bc', r).value, name: $('.bn', r).value.trim(), l: +$('.bl', r).value || 0, w: +$('.bwd', r).value || 0, h: +$('.bh', r).value || 0,
+      max_lb: +$('.bw', r).value, price: cents($('.bq', r).value), cents: cents($('.bp', r).value) })).filter(x => x.name);
     try {
       await api('/api/admin/settings', { tax_rate_pct: $('#s_tax').value, wholesale_default_discount_pct: $('#s_disc').value, wholesale_min_cents: cents($('#s_min').value), free_ship_over_cents: cents($('#s_free').value),
         ship_carriers: $$('.s_car', t).filter(x => x.checked).map(x => x.value).join(','), ship_boxes: JSON.stringify(boxList),
-        ship_extra_per_lb_cents: cents($('#s_extra_ups').value), usps_extra_per_lb_cents: cents($('#s_extra_usps').value), ship_tiers: rows('ups'), usps_tiers: rows('usps'),
+        ship_extra_per_lb_cents: cents($('#s_extra_ups').value), usps_extra_per_lb_cents: cents($('#s_extra_usps').value), usps_ground: $('#s_gnd').checked ? '1' : '0', usps_ground_markup_cents: cents($('#s_gmk').value), ship_tiers: rows('ups'), usps_tiers: rows('usps'),
         pickup_enabled: $('#s_pick').checked ? '1' : '0', notify_email: $('#s_notify').value,
         announcement: $('#s_ann').value, yelp_url: $('#s_yurl').value, yelp_rating: $('#s_yr').value, yelp_count: $('#s_yc').value, google_reviews_url: $('#s_gurl').value, google_rating: $('#s_gr').value, google_count: $('#s_gc').value, instagram_url: $('#s_ig').value, instagram_posts: $('#s_igp').value, tiktok_videos: $('#s_tt').value, home_slides: JSON.stringify(slides), yelp_embeds: $('#s_ye').value });
       if ($('#s_ye').value.trim() || $('#s_igp').value.trim() || $('#s_tt').value.trim()) loadSettings();
@@ -485,7 +495,8 @@ async function loadSettings() {
   $('#addstaff').onclick = async () => { try { await api('/api/admin/staff', { username: $('#nu').value, password: $('#np').value }); loadSettings(); } catch (e) { $('#nerr').textContent = e.message; $('#nerr').hidden = false; } };
 }
 function boxRow(x) { return `<div class="boxrow"><select class="bc" aria-label="Carrier">${['USPS', 'UPS'].map(k => `<option ${k === x.carrier ? 'selected' : ''}>${k}</option>`).join('')}</select><input class="bn" maxlength="80" placeholder="Box name" aria-label="Box name" value="${esc(x.name)}"><button type="button" class="iconbtn" onclick="this.closest('.boxrow').remove()" aria-label="Remove box">&times;</button>
-  <div class="bx2"><label>Max <input class="bw" type="number" step="1" min="1" value="${x.max_lb}"> lb</label><label>Usual cost $<input class="bp" type="number" step="0.01" min="0" value="${dollars(x.cents)}"></label></div></div>`; }
+  <div class="bx2"><label>Inside <input class="bd bl" type="number" step="0.125" min="0" value="${x.l || ''}" aria-label="Inside length (inches)"> &times; <input class="bd bwd" type="number" step="0.125" min="0" value="${x.w || ''}" aria-label="Inside width (inches)"> &times; <input class="bd bh" type="number" step="0.125" min="0" value="${x.h || ''}" aria-label="Inside height (inches)"> in</label></div>
+  <div class="bx2"><label>Max <input class="bw" type="number" step="1" min="1" value="${x.max_lb}"> lb</label><label>Customer pays $<input class="bq" type="number" step="0.01" min="0" value="${x.price ? dollars(x.price) : ''}"></label><label>Label costs us about $<input class="bp" type="number" step="0.01" min="0" value="${dollars(x.cents)}"></label></div></div>`; }
 function slideRow(x) { return `<div class="sliderow"><img class="thumb" src="${esc(x.image)}" alt="">
   <div><div class="row"><div class="field"><label>Small label</label><input class="sl-tag" maxlength="40" value="${esc(x.tag)}" placeholder="e.g. New arrivals"></div><div class="field"><label>Title</label><input class="sl-title" maxlength="60" value="${esc(x.title)}"></div></div>
     <div class="field"><label>Text</label><input class="sl-text" maxlength="160" value="${esc(x.text)}"></div>

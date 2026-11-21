@@ -115,14 +115,16 @@ public static class Pricing
 
     public static double Discount(Dictionary<string, string> s) => double.Parse(s["wholesale_default_discount_pct"]);
 
-    public record Quote(List<Dictionary<string, object?>> Lines, long Subtotal, int WeightOz, long Shipping, long Tax, long Total, string? Error);
+    // Options: what each offered carrier would charge and the box it picked. Box: the box for the chosen carrier.
+    public record Quote(List<Dictionary<string, object?>> Lines, long Subtotal, int WeightOz, long Shipping, long Tax, long Total, string? Error,
+        Dictionary<string, Shipping.Pick>? Options = null, string Box = "");
 
-    public static Quote Build(SqliteConnection c, IEnumerable<Line> items, bool wholesale, string shipMethod, string state, bool taxExempt)
+    public static Quote Build(SqliteConnection c, IEnumerable<Line> items, bool wholesale, string shipMethod, string state, bool taxExempt, string zip = "")
     {
         var s = Settings.All(c);
         var disc = Discount(s);
         var lines = new List<Dictionary<string, object?>>();
-        long sub = 0; var oz = 0; var pickupOnly = new List<string>();
+        long sub = 0; var oz = 0; var pickupOnly = new List<string>(); var pack = new List<Shipping.Item>();
         foreach (var grp in items.GroupBy(i => i.Id))
         {
             var qty = grp.Sum(i => i.Qty);
@@ -134,6 +136,7 @@ public static class Pricing
             sub += total; oz += qty * (int)p.Long("weight_oz");
             var label = p.Str("opt") == "" ? p.Str("name") : $"{p.Str("name")} ({p.Str("opt")})";
             if (p.Long("pickup_only") == 1) pickupOnly.Add(label);
+            var (sl, sw, sh) = Shipping.Size(p); pack.Add(new(sl, sw, sh, qty));
             lines.Add(new() { ["id"] = p["id"], ["name"] = label, ["image"] = p["image"], ["qty"] = qty, ["line_cents"] = total, ["weight_oz"] = p["weight_oz"] });
         }
         if (lines.Count == 0) return Err("Your cart is empty.");
@@ -143,13 +146,16 @@ public static class Pricing
         if (pickupOnly.Count > 0 && shipMethod != "pickup")
             return Err($"{string.Join(", ", pickupOnly)} {(pickupOnly.Count == 1 ? "is" : "are")} pickup only (fresh items we don't ship). Choose pickup at the shop, or remove {(pickupOnly.Count == 1 ? "it" : "them")} from your cart.");
 
-        long ship = 0;
-        if (Carriers(s).Contains(shipMethod)) ship = ShipCharge(s, oz, sub, shipMethod);
+        var options = Carriers(s).ToDictionary(k => k, k => ShipCharge(s, pack, oz, sub, k, zip));
+        long ship = 0; var box = "";
+        if (options.TryGetValue(shipMethod, out var pick)) (ship, box) = (pick.Cents, pick.Box);
         else if (shipMethod != "pickup" || s["pickup_enabled"] != "1") return Err("Choose a delivery method.");
 
-        var taxable = !taxExempt && (shipMethod == "pickup" || state.Equals("CA", StringComparison.OrdinalIgnoreCase));
+        // California deliveries are taxed: by the state entered, or a California ZIP (900-961) if the state is still blank.
+        var ca = state.Equals("CA", StringComparison.OrdinalIgnoreCase) || state == "" && zip.Length >= 3 && int.TryParse(zip[..3], out var zp) && zp is >= 900 and <= 961;
+        var taxable = !taxExempt && (shipMethod == "pickup" || ca);
         var tax = taxable ? (long)Math.Round(sub * double.Parse(s["tax_rate_pct"]) / 100.0) : 0;
-        return new(lines, sub, oz, ship, tax, sub + ship + tax, null);
+        return new(lines, sub, oz, ship, tax, sub + ship + tax, null, options, box);
 
         static Quote Err(string m) => new(new(), 0, 0, 0, 0, 0, m);
     }
@@ -160,10 +166,12 @@ public static class Pricing
 
     public static readonly Dictionary<string, string> CarrierNames = new() { ["usps"] = "USPS", ["ups"] = "UPS" };
 
-    public static long ShipCharge(Dictionary<string, string> s, int oz, long sub, string carrier)
+    // The box checkout picked for this carrier and its price (free over the free-shipping amount, if one is set).
+    public static Shipping.Pick ShipCharge(Dictionary<string, string> s, List<Shipping.Item> items, int oz, long sub, string carrier, string zip = "")
     {
+        var pick = Shipping.For(s, items, oz, carrier, zip);
         var free = long.Parse(s["free_ship_over_cents"]);
-        return free > 0 && sub >= free ? 0 : ShipCents(s, oz, carrier);
+        return free > 0 && sub >= free ? pick with { Cents = 0 } : pick;
     }
 
     public static long ShipCents(Dictionary<string, string> s, int oz, string carrier)

@@ -90,6 +90,9 @@ static string S(JsonElement e, string k, int max = 200)
 }
 static long N(JsonElement e, string k) =>
     e.ValueKind == JsonValueKind.Object && e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? (long)Math.Round(v.GetDouble()) : 0;
+// A product or box measurement in inches, rounded to 1/8": 0 when missing or out of range (0 = estimate it).
+static double Inches(JsonElement e, string k) =>
+    e.ValueKind == JsonValueKind.Object && e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.GetDouble() is > 0 and <= 60 ? Math.Round(v.GetDouble() * 8) / 8 : 0;
 static string Now() => DateTime.UtcNow.ToString("o");
 // "Layla Hassan" -> "Layla H." so public reviews don't expose full names.
 static string ShortName(string n)
@@ -200,7 +203,7 @@ Pricing.Quote QuoteFrom(HttpContext ctx, Microsoft.Data.Sqlite.SqliteConnection 
         foreach (var it in arr.EnumerateArray()) items.Add(new(N(it, "id"), (int)Math.Clamp(N(it, "qty"), 0, 100000)));
     var method = S(body, "ship_method", 10);
     var state = S(body, "state", 2);
-    return Pricing.Build(c, items, cust is not null, method, state, cust?.Long("tax_exempt") == 1);
+    return Pricing.Build(c, items, cust is not null, method, state, cust?.Long("tax_exempt") == 1, S(body, "zip", 10));
 }
 
 app.MapPost("/api/quote", (HttpContext ctx, JsonElement body) =>
@@ -212,7 +215,7 @@ app.MapPost("/api/quote", (HttpContext ctx, JsonElement body) =>
     return q.Error is not null ? Bad(q.Error) : Results.Json(new
     {
         lines = q.Lines, subtotal_cents = q.Subtotal, shipping_cents = q.Shipping, tax_cents = q.Tax, total_cents = q.Total, weight_oz = q.WeightOz,
-        ship_options = Pricing.Carriers(s).ToDictionary(k => k, k => Pricing.ShipCharge(s, q.WeightOz, q.Subtotal, k)),
+        ship_options = q.Options!.ToDictionary(o => o.Key, o => o.Value.Cents), ship_boxes = q.Options!.ToDictionary(o => o.Key, o => o.Value.Box),
     });
 });
 
@@ -244,8 +247,8 @@ app.MapPost("/api/orders", async (HttpContext ctx, JsonElement body) =>
     var token = Auth.NewToken();
     var id = c.Exec("""
         INSERT INTO orders(token,created_at,kind,customer_id,status,payment_method,name,email,phone,ship_method,carrier,addr1,addr2,city,state,zip,notes,
-          subtotal_cents,shipping_cents,tax_cents,total_cents,weight_oz)
-        VALUES($tk,$ca,$kind,$cid,$st,$pm,$n,$e,$ph,$sm,$car,$a1,$a2,$ci,$s,$z,$no,$sub,$sh,$tx,$tot,$w)
+          subtotal_cents,shipping_cents,tax_cents,total_cents,weight_oz,box)
+        VALUES($tk,$ca,$kind,$cid,$st,$pm,$n,$e,$ph,$sm,$car,$a1,$a2,$ci,$s,$z,$no,$sub,$sh,$tx,$tot,$w,$bx)
         """,
         ("$tk", token), ("$ca", Now()), ("$kind", cust is null ? "retail" : "wholesale"), ("$cid", cust?["id"]),
         ("$st", useCard ? "pending_payment" : "new"),
@@ -253,7 +256,7 @@ app.MapPost("/api/orders", async (HttpContext ctx, JsonElement body) =>
         ("$n", name), ("$e", email), ("$ph", phone), ("$sm", method), ("$car", Pricing.CarrierNames.GetValueOrDefault(method, "")),
         ("$a1", ships ? a1 : ""), ("$a2", ships ? a2 : ""), ("$ci", ships ? city : ""),
         ("$s", ships ? state : ""), ("$z", ships ? zip : ""), ("$no", notes),
-        ("$sub", q.Subtotal), ("$sh", q.Shipping), ("$tx", q.Tax), ("$tot", q.Total), ("$w", q.WeightOz));
+        ("$sub", q.Subtotal), ("$sh", q.Shipping), ("$tx", q.Tax), ("$tot", q.Total), ("$w", q.WeightOz), ("$bx", q.Box));
     foreach (var l in q.Lines)
         c.Exec("INSERT INTO order_items(order_id,product_id,name,qty,line_cents,weight_oz) VALUES($o,$p,$n,$q,$l,$w)",
             ("$o", id), ("$p", l["id"]), ("$n", l["name"]), ("$q", l["qty"]), ("$l", l["line_cents"]), ("$w", l["weight_oz"]));
@@ -443,6 +446,33 @@ app.MapPost("/api/wholesale/login", (HttpContext ctx, JsonElement b) =>
 });
 
 app.MapPost("/api/wholesale/logout", (HttpContext ctx) => { using var c = Db.Open(); Auth.SignOut(ctx, c, "customer"); return Results.Json(new { ok = true }); });
+
+// For the wholesale page: the default discount, and a best seller from each shop section with its retail and wholesale price.
+app.MapGet("/api/wholesale/samples", () =>
+{
+    using var c = Db.Open();
+    var s = Settings.All(c);
+    var disc = Pricing.Discount(s);
+    var rows = c.Rows("""
+        SELECT * FROM products WHERE active=1 AND library='' AND image<>'' AND price_cents>0
+        ORDER BY featured DESC, sort, opt_sort, id
+        """);
+    var picks = rows
+        .Select(p => new { p, ws = Pricing.UnitCents(p, true, disc) })
+        .Where(x => x.ws < x.p.Long("price_cents"))
+        .GroupBy(x => x.p.Str("grp") is { Length: > 0 } g ? "g:" + g : "p:" + x.p.Long("id")).Select(g => g.First())
+        // Per section: a best seller named for the section ("Bitters & ..." -> a bitters), else the first best seller.
+        .GroupBy(x => x.p.Str("category")).Select(g =>
+        {
+            var word = g.Key.Split(' ', '&')[0];
+            return g.FirstOrDefault(x => x.p.Long("featured") == 1 && x.p.Str("name").Contains(word, StringComparison.OrdinalIgnoreCase)) ?? g.First();
+        })
+        .Take(4)
+        .Select(x => new { id = x.p["id"], name = x.p["name"], opt = x.p["opt"], image = x.p["image"],
+            category = x.p["category"], retail_cents = x.p["price_cents"], wholesale_cents = x.ws })
+        .ToList();
+    return Results.Json(new { discount_pct = disc, min_cents = long.Parse(s["wholesale_min_cents"]), samples = picks });
+});
 
 app.MapGet("/api/wholesale/orders", (HttpContext ctx) =>
 {
@@ -651,7 +681,13 @@ admin.MapGet("/picklist", () =>
 admin.MapGet("/products", (string? scope, string? section, string? q) =>
 {
     using var c = Db.Open();
-    if (scope != "library") return Results.Json(c.Rows("SELECT * FROM products WHERE library='' ORDER BY active DESC, sort, opt_sort, id"));
+    if (scope != "library")
+    {
+        // est: the size the box picker assumes when staff haven't entered one.
+        var rows = c.Rows("SELECT * FROM products WHERE library='' ORDER BY active DESC, sort, opt_sort, id");
+        foreach (var r in rows) { var (l, wd, h) = Shipping.Estimate(r.Str("name"), r.Str("category"), r.Str("opt"), "", (int)r.Long("weight_oz")); r["est"] = new[] { l, wd, h }; }
+        return Results.Json(rows);
+    }
     return Results.Json(c.Rows("""
         SELECT id, grp, opt, opt_sort, note, price_cents, in_stock, active FROM products
         WHERE library=$l AND ($q='' OR grp LIKE $like) ORDER BY grp COLLATE NOCASE, opt_sort LIMIT 4000
@@ -687,15 +723,16 @@ admin.MapPost("/products", (JsonElement b) =>
         ("$a", N(b, "active") == 1 ? 1 : 0), ("$s", N(b, "in_stock") == 1 ? 1 : 0), ("$f", N(b, "featured") == 1 ? 1 : 0),
         ("$g", S(b, "opt", 60) == "" ? "" : name), ("$o", S(b, "opt", 60)), ("$os", N(b, "opt_sort")),
         ("$tq", N(b, "tier_qty")), ("$tc", N(b, "tier_cents")), ("$po", N(b, "pickup_only") == 1 ? 1 : 0),
+        ("$sl", Inches(b, "size_l")), ("$sw", Inches(b, "size_w")), ("$sh", Inches(b, "size_h")),
     };
     using var c = Db.Open();
     var id = N(b, "id");
     if (id > 0)
-        c.Exec("UPDATE products SET name=$n,category=$c,description=$d,price_cents=$p,wholesale_cents=$w,bundle_qty=$bq,bundle_cents=$bc,weight_oz=$oz,image=$i,active=$a,in_stock=$s,featured=$f,grp=$g,opt=$o,opt_sort=$os,tier_qty=$tq,tier_cents=$tc,pickup_only=$po WHERE library='' AND id=" + id, args);
+        c.Exec("UPDATE products SET name=$n,category=$c,description=$d,price_cents=$p,wholesale_cents=$w,bundle_qty=$bq,bundle_cents=$bc,weight_oz=$oz,image=$i,active=$a,in_stock=$s,featured=$f,grp=$g,opt=$o,opt_sort=$os,tier_qty=$tq,tier_cents=$tc,pickup_only=$po,size_l=$sl,size_w=$sw,size_h=$sh WHERE library='' AND id=" + id, args);
     else
         id = c.Exec("""
-            INSERT INTO products(name,category,description,price_cents,wholesale_cents,bundle_qty,bundle_cents,weight_oz,image,active,in_stock,featured,grp,opt,opt_sort,tier_qty,tier_cents,pickup_only,sort)
-            VALUES($n,$c,$d,$p,$w,$bq,$bc,$oz,$i,$a,$s,$f,$g,$o,$os,$tq,$tc,$po,COALESCE((SELECT MAX(sort) FROM products WHERE grp=$g AND $g!=''),(SELECT COALESCE(MAX(sort),0)+1 FROM products)))
+            INSERT INTO products(name,category,description,price_cents,wholesale_cents,bundle_qty,bundle_cents,weight_oz,image,active,in_stock,featured,grp,opt,opt_sort,tier_qty,tier_cents,pickup_only,size_l,size_w,size_h,sort)
+            VALUES($n,$c,$d,$p,$w,$bq,$bc,$oz,$i,$a,$s,$f,$g,$o,$os,$tq,$tc,$po,$sl,$sw,$sh,COALESCE((SELECT MAX(sort) FROM products WHERE grp=$g AND $g!=''),(SELECT COALESCE(MAX(sort),0)+1 FROM products)))
             """, args);
     return Results.Json(new { ok = true, id });
 });
@@ -750,7 +787,8 @@ admin.MapPost("/settings", (JsonElement b) =>
         if (!Settings.Defaults.ContainsKey(p.Name) || p.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Number)) continue;
         var v = p.Value.ToString().Trim();
         if (p.Name is "tax_rate_pct" or "wholesale_default_discount_pct" && !(double.TryParse(v, out var d) && d is >= 0 and <= 100)) return Bad($"{p.Name} must be 0-100.");
-        if (p.Name is "wholesale_min_cents" or "free_ship_over_cents" or "ship_extra_per_lb_cents" or "usps_extra_per_lb_cents" && !(long.TryParse(v, out var l) && l >= 0)) return Bad($"{p.Name} must be a whole number of cents.");
+        if (p.Name is "wholesale_min_cents" or "free_ship_over_cents" or "ship_extra_per_lb_cents" or "usps_extra_per_lb_cents" or "usps_ground_markup_cents" && !(long.TryParse(v, out var l) && l >= 0)) return Bad($"{p.Name} must be a whole number of cents.");
+        if (p.Name == "usps_ground") v = v == "1" ? "1" : "0";
         if (p.Name == "ship_carriers")
         {
             v = string.Join(",", v.Split(',', StringSplitOptions.TrimEntries).Where(Pricing.CarrierNames.ContainsKey).Distinct());
@@ -758,13 +796,16 @@ admin.MapPost("/settings", (JsonElement b) =>
         }
         if (p.Name == "ship_boxes")
         {
+            // Each box: carrier, name, weight limit, inside size (0 = staff pick it by hand only), checkout price and usual label cost.
             try
             {
-                var bx = JsonSerializer.Deserialize<List<JsonElement>>(v)!;
-                if (bx.Any(x => !Pricing.CarrierNames.ContainsValue(x.GetProperty("carrier").GetString() ?? "") || (x.GetProperty("name").GetString() ?? "").Trim().Length is < 2 or > 80
-                    || x.GetProperty("max_lb").GetDouble() <= 0 || x.GetProperty("cents").GetInt64() < 0)) throw new Exception();
+                var bx = JsonSerializer.Deserialize<List<Shipping.Box>>(v)!;
+                foreach (var x in bx) x.name = x.name.Trim();
+                if (bx.Count > 40 || bx.Any(x => !Pricing.CarrierNames.ContainsValue(x.carrier) || x.name.Length is < 2 or > 80 || x.max_lb is <= 0 or > 150
+                    || x.cents is < 0 or > 100000 || x.price is < 0 or > 100000 || new[] { x.l, x.w, x.h }.Any(d => d is < 0 or > 60))) throw new Exception();
+                v = JsonSerializer.Serialize(bx);
             }
-            catch { return Bad("Box list is not valid. Each box needs a carrier, a name, a max weight and a cost."); }
+            catch { return Bad("Box list is not valid. Each box needs a carrier, a name, a max weight, and sizes and prices that are 0 or more."); }
         }
         if (p.Name is "yelp_url" or "google_reviews_url" or "instagram_url" && v != "" && !v.StartsWith("https://")) return Bad("Links must start with https://");
         if (p.Name == "google_rating" && v != "" && !(double.TryParse(v, out var gr) && gr is >= 0 and <= 5)) return Bad("Google rating must be between 0 and 5 (or blank).");

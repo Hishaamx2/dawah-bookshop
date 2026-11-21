@@ -159,8 +159,47 @@ async function mountChrome(active) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
   Cart.on(() => { updateBadge(); if ($('#drawer').classList.contains('open')) renderCart(); });
   updateBadge();
+  fillHours();
   revealOnScroll();
   return cfg;
+}
+
+// ----- shop hours (the one place they're kept; also update the JSON-LD block in index.html) -----
+// Minutes after midnight, Los Angeles time. Index 0 = Sunday. Friday has a break from 1:00 to 2:15.
+const SHOP_HOURS = [[], [[600, 1080]], [[600, 1080]], [[600, 1080]], [[600, 1080]], [[600, 780], [855, 1080]], [[600, 900]]];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const clock = m => { const h = Math.floor(m / 60), mm = m % 60, h12 = h % 12 || 12; return `${h12}${mm ? ':' + String(mm).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}`; };
+const spans = d => SHOP_HOURS[d].map(([a, b]) => `${clock(a)} &ndash; ${clock(b)}`).join(', ') || 'Closed';
+// Table rows, Monday first, with days that share hours grouped ("Monday – Thursday").
+function hoursRows() {
+  const order = [1, 2, 3, 4, 5, 6, 0], rows = [];
+  for (const d of order) {
+    const last = rows[rows.length - 1];
+    if (last && spans(last.to) === spans(d) && d !== 0) last.to = d; else rows.push({ from: d, to: d });
+  }
+  return rows.map(r => `<tr><td>${DAYS[r.from]}${r.to !== r.from ? ' &ndash; ' + DAYS[r.to] : ''}</td><td>${spans(r.from)}</td></tr>`).join('');
+}
+// "Open now · closes 6 pm", "Closed · opens Monday 10 am", ... from the current time in Los Angeles.
+function openStatus(now = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+    .formatToParts(now).map(p => [p.type, p.value]));
+  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday), min = +parts.hour * 60 + +parts.minute;
+  const today = SHOP_HOURS[day];
+  const cur = today.find(([a, b]) => min >= a && min < b);
+  if (cur) return { open: true, text: `Open now &middot; closes ${clock(cur[1])}` };
+  const later = today.find(([a]) => a > min);
+  if (later) return { open: false, text: today.some(([, b]) => b <= min) ? `On a break &middot; back at ${clock(later[0])}` : `Closed &middot; opens ${clock(later[0])} today` };
+  for (let i = 1; i <= 7; i++) {
+    const d = (day + i) % 7;
+    if (SHOP_HOURS[d].length) return { open: false, text: `Closed &middot; opens ${i === 1 ? 'tomorrow' : DAYS[d]} ${clock(SHOP_HOURS[d][0][0])}` };
+  }
+  return { open: false, text: 'Closed' };
+}
+// Fills every <table class="hours" data-hours> and [data-open] on the page.
+function fillHours() {
+  $$('[data-hours]').forEach(t => t.innerHTML = hoursRows());
+  const s = openStatus();
+  $$('[data-open]').forEach(e => { e.innerHTML = s.text; e.classList.toggle('isopen', s.open); e.hidden = false; });
 }
 function updateBadge() {
   const n = $('#cartn'); if (!n) return;
@@ -216,9 +255,20 @@ function toast(msg) {
   t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
+// Photo tiles for the Oil Library and each shop section (home, wholesale and Our Story pages). Each tile prefers a photo of
+// what the section is named for (a bitters bottle for "Bitters & Herbal Remedies"); sections with no photo are left out.
+function sectionTiles(items) {
+  const cats = [...new Set(items.map(p => p.category))];
+  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-tile.webp" alt=""><span class="tbadge">1,600+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
+    const word = c.split(/[\s&]+/)[0].toLowerCase(), all = items.filter(p => p.category === c && p.image);
+    const first = all.find(p => p.name.toLowerCase().includes(word)) || all[0];
+    return first ? `<a class="tile" href="/shop.html?cat=${encodeURIComponent(c)}"><img loading="lazy" src="${esc(first.image)}" alt=""><div><span>${esc(c)}</span><span aria-hidden="true">&rarr;</span></div></a>` : '';
+  }).join('');
+}
+
 // ----- products -----
 // Photo, or a neutral placeholder for items we don't have a picture of yet.
-const CAT_ICON = { 'Bath & Body Bases': 'drop', 'Carrier Oils': 'drop', 'Bitters': 'drop', 'Shea Butter': 'drop', 'Prayer Items & Books': 'book' };
+const CAT_ICON = { 'Bath & Body Bases': 'drop', 'Bitters & Herbal Remedies': 'drop', 'Shea Butter & Body Care': 'drop', 'Books & Prayer Items': 'book' };
 function photo(p, cls = '') {
   return p.image ? `<img loading="lazy" src="${esc(p.image)}" alt="">`
     : `<div class="ph ${cls}">${icon(CAT_ICON[p.category] || 'box')}<span>${esc(p.category)}</span></div>`;

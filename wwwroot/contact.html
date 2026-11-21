@@ -23,15 +23,12 @@
       <h2>Dawah Bookshop</h2>
       <p>4801 Crenshaw Blvd<br>Los Angeles, CA 90043</p>
       <p><a href="tel:3232990335">(323) 299-0335</a><br><a href="mailto:dawahbooks@sbcglobal.net">dawahbooks@sbcglobal.net</a></p>
-      <table class="hours">
-        <tr><td>Monday &ndash; Thursday</td><td>10:00 am &ndash; 6:00 pm</td></tr>
-        <tr><td>Friday</td><td>10:00 am &ndash; 1:00 pm, 2:15 &ndash; 6:00 pm</td></tr>
-        <tr><td>Saturday</td><td>10:00 am &ndash; 3:00 pm</td></tr>
-        <tr><td>Sunday</td><td>Closed</td></tr>
-      </table>
+      <p class="openline" data-open hidden></p>
+      <table class="hours" data-hours></table>
       <div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a><a class="btn ghost" href="tel:3232990335">Call the shop</a></div>
     </div>
   </div>
+  <div>
   <div class="panel" id="cbox">
     <h2>Send us a message</h2>
     <form id="cf" novalidate>
@@ -39,18 +36,45 @@
       <div class="row"><div class="field"><label for="cn">Name</label><input id="cn" autocomplete="name" required></div>
         <div class="field"><label for="cp">Phone (optional)</label><input id="cp" type="tel" autocomplete="tel"></div></div>
       <div class="field"><label for="ce">Email</label><input id="ce" type="email" autocomplete="email" required></div>
-      <div class="field"><label for="ct">Topic</label><select id="ct"><option value="general">General question</option><option value="order">An order I placed</option><option value="product">A product / do you carry&hellip;</option><option value="wholesale">Wholesale</option></select></div>
+      <div class="field"><label for="ct">Topic</label><select id="ct"><option value="general">General question</option><option value="order">An order I placed</option><option value="product">A product / do you carry&hellip;</option><option value="wholesale">Wholesale</option></select>
+        <p class="tophint small" id="tophint" hidden></p></div>
       <div class="field"><label for="cb">Message</label><textarea id="cb" rows="5" required></textarea></div>
       <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
       <button class="btn">Send message</button>
       <p class="small muted" style="margin:10px 0 0">For something urgent, calling the shop is fastest.</p>
     </form>
   </div>
+  <div class="panel followbox" id="follow" hidden>
+    <div><h3>Follow us</h3><p class="small muted">New arrivals and what's on the shelves this week.</p></div>
+    <div class="actions" id="followlinks"></div>
+  </div>
+  </div>
+</div></section>
+
+<section class="block alt"><div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">Find us</div><h2 style="margin:0">4801 Crenshaw Blvd, Los Angeles</h2></div>
+    <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Open in Google Maps &rarr;</a></div>
+  <div class="mapbox"><iframe title="Map showing Dawah Bookshop at 4801 Crenshaw Blvd, Los Angeles" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+    src="https://www.google.com/maps?q=Dawah+Book+Shop,+4801+Crenshaw+Blvd,+Los+Angeles,+CA+90043&z=15&output=embed"></iframe></div>
 </div></section>
 </main>
 <script src="/app.js"></script>
 <script>
-mountChrome('contact');
+mountChrome('contact').then(cfg => {
+  if (cfg?.instagram_url) {
+    $('#followlinks').innerHTML = `<a class="btn ghost" href="${esc(cfg.instagram_url)}" target="_blank" rel="noopener">${icon('camera')} ${esc(igHandle(cfg.instagram_url))} on Instagram</a>`;
+    $('#follow').hidden = false;
+  }
+});
+// A short tip under the topic, so messages arrive with what we need to answer them.
+const TIPS = {
+  order: 'Include your order number. It\'s in your confirmation email and looks like DB-1234.',
+  product: 'Try the search bar or the <a href="/oils.html">Oil Library</a> first. If it\'s not online, ask anyway: a lot of what we carry is only in the shop.',
+  wholesale: 'Want a wholesale account? <a href="/wholesale.html#applysec">Apply here</a> and you\'ll see wholesale prices once approved.',
+};
+$('#ct').onchange = () => { const t = TIPS[$('#ct').value]; $('#tophint').innerHTML = t || ''; $('#tophint').hidden = !t; };
+const qt = new URLSearchParams(location.search).get('topic');
+if (qt && $('#ct').querySelector(`option[value="${CSS.escape(qt)}"]`)) { $('#ct').value = qt; $('#ct').onchange(); }
 $('#cf').onsubmit = async e => {
   e.preventDefault(); $('#cerr').hidden = true;
   try {

@@ -15,7 +15,7 @@ To set or reset the admin password: `dotnet run -- reset-admin NewPassword123`.
 
 ## How an order flows
 
-1. Customer shops, checks out (USPS or UPS shipping, priced by weight, or free pickup at 4801 Crenshaw).
+1. Customer shops, checks out (USPS or UPS shipping, priced by the box the order fits in, or free pickup at 4801 Crenshaw).
 2. The order lands in **/admin/** under *To pack* with a red marker, a badge on the tab, and
    (if you click "Sound off") a beep. If email is configured, the shop inbox gets an email too.
 3. Staff open the order: ship-to address (Copy button), items to tick off, customer note, phone/email.
@@ -31,6 +31,8 @@ To set or reset the admin password: `dotnet run -- reset-admin NewPassword123`.
 Buyers apply at `/wholesale.html`, staff approve under **Wholesale** (and can mark an account
 tax-exempt and/or on invoice terms). Approved buyers sign in to see wholesale prices
 (per-product price, or the default % discount from Settings), with a minimum order.
+The page shows the discount and minimum from Settings, a "See what you'd pay" row (a best seller from each section with its
+retail and wholesale price, `/api/wholesale/samples`), the sections, three steps, the apply form, sign-in and a short FAQ.
 
 ## Price list & Oil Library
 
@@ -65,6 +67,13 @@ no price** (`Seed/photo_products.tsv`). In the dashboard: Products > **Show draf
 photographed ones are shown again (existing products updated in place) or added. Items with no readable price come in
 hidden; price them under Products. It also sets the 4 oz prices in the Oil Library from the same notes.
 
+**Shop sections:** in Nov 2026 the small sections were folded into broad ones (once, on startup, `Catalog.RegroupCategories2026`):
+Bitters & Herbal Remedies (bitters, teas, tonics, supplements, honey, sea moss), Shea Butter & Body Care, Soap, Hair Care and
+Books & Prayer Items, plus the Oil Library. The Shop menu and home-page tiles are built from product categories, so typing a new
+category on a product adds a section. Old `?cat=` links redirect to the new section.
+The home page shows a row per section (3+ items): title, a one-line blurb (`BLURB` in `index.html`), "Shop all", and 4 products,
+led by ones ticked **Best seller** in the product form. On phones each row swipes sideways.
+
 **Pickup only:** fresh items (sea moss gel, lemonades, soursop tea) have *Pickup only* ticked in the product form.
 They show a "Pickup only" badge, and an order containing one can only be placed for pickup.
 
@@ -91,7 +100,9 @@ form. Results are cached for 6 hours, so it makes only a few calls a day.
 
 ## Reviews
 
-- Customers can review the shop (home page) or any product (product page). Every review waits under
+- The home page puts reviews first: right under the banner and trust strip, the reviews section (Google rating,
+  "Write a review on Google", scrolling review cards) comes before the shop sections.
+- Customers can review any product (product page). Every review waits under
   **Reviews** in the dashboard until staff approve it; staff can also post a public reply or hide it.
 - After an order ships or is picked up, the customer's order page lets them review each item. Those
   reviews show a **Verified purchase** badge.
@@ -114,6 +125,11 @@ form. Results are cached for 6 hours, so it makes only a few calls a day.
 `about.html` (our story), `faq.html`, `policies.html` (shipping, returns, privacy, terms),
 `contact.html` (form messages land in the dashboard **Inbox**), `product.html?id=N` (one page per
 product), and `price-sheet.html` (printable wholesale price list for signed-in wholesale buyers).
+
+**Shop hours** live in one place: `SHOP_HOURS` in `wwwroot/app.js`. They fill the hours tables on the home page, Our Story
+and Visit & Contact, plus an "Open now / Closed · opens ..." line worked out from Los Angeles time. If the hours change,
+also update the `openingHoursSpecification` block at the top of `index.html` (that's what Google reads). Visit & Contact
+also has a Google map, an Instagram follow box, and a short tip under the message topic (`?topic=wholesale` preselects one).
 
 **Before launch, read `policies.html` and `faq.html` and adjust them.** The return window, damage
 reporting window and shipping times are sensible drafts, not your confirmed policy.
@@ -138,13 +154,38 @@ Set `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Staff
 
 ## Shipping (USPS and UPS)
 
-Settings has a rate table per carrier: what the customer pays for a package up to a given weight, plus
-an amount per extra pound. Each carrier can be switched off. The **Shipping boxes** list holds the
-flat-rate boxes (USPS Flat Rate, UPS Simple Rate) with a typical label cost. When packing, staff choose
-"own box, priced by weight" or one of those boxes; boxes over their weight limit are greyed out and the
-cheapest one that fits is marked. The box costs and rate tables shipped with the site are placeholders:
-copy current prices from usps.com / ups.com, and adjust the rate tables once the 30-day total shows
-whether shipping is covering label costs.
+Checkout prices shipping **by box** (`Shipping.cs`). Settings > **Shipping boxes** lists the boxes the shop
+uses, each with its inside size, weight limit, what the customer pays and what the label usually costs:
+
+| Box | Customer pays |
+|---|---|
+| USPS Small Flat Rate (8⅝ × 5⅜ × 1⅝) | $14 |
+| USPS Medium Flat Rate (11 × 8½ × 5½ or 13⅝ × 11⅞ × 3⅜) | $24 |
+| USPS Large Flat Rate (12 × 11¾ × 5½) | $34 |
+| UPS 4×4×12, 5×5×12, 7×7×10, 7×7×12, 10×8×8 | $24 |
+| UPS 9×9×9, 10×10×10 | $30 |
+| UPS 11×11×11, 12×12×12 | $36 |
+
+USPS label costs are the Oct 4, 2026 commercial flat rates ($12.95 / $22.02 / $32.75). The UPS boxes are
+Simple Rate sizes; their "usual cost" numbers are UPS's lowest-zone starting prices, so check a few real labels.
+
+Every product has a **packed size** (L × W × H inches). Staff can enter it in the product form; blank uses an
+estimate from what the product is (soap bar, 1 lb tub, 16 oz bottle...), shown in gray. For each carrier,
+checkout tries the boxes from cheapest up and uses the first one everything fits in (it places the items like a
+packer would, bottles may lie down) under the weight limit. If nothing fits, the order is priced by the weight
+table, but never less than that carrier's biggest box, and the order says to weigh it. The order panel shows
+**Pack in: ...** with the box checkout picked, already selected for the label. A box with no inside size is
+only picked by hand.
+
+**USPS Ground Advantage:** once the customer types their ZIP, checkout also prices Ground Advantage: the order's
+weight plus 4 oz of packing, the USPS zone from Crenshaw (USPS zone chart for ZIPs starting 900, Nov 1, 2026) and the
+commercial price table (Notice 123, Oct 4, 2026), plus a markup (Settings, default $1) rounded up to the dollar. If
+that beats the Flat Rate box, the USPS option uses it, packed in the smallest of the shop's own boxes that fits (Flat
+Rate boxes are Priority only). For example, one soap or a 6 oz oil is $9 to LA and $10 to New York instead of $14 or $24.
+Both tables live in `Shipping.cs`; update them when USPS changes prices (usually January and July).
+
+The weight tables are still used for orders too big for any box. The panel shows whether each label cost more
+or less than the customer paid, and the Orders tab totals that for the last 30 days.
 
 ## Settings you should review
 

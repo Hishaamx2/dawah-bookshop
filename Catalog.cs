@@ -307,7 +307,7 @@ public static class Catalog
         // Oil Library, essential & carrier oils: 4 oz prices from the shop's notes, and the scents photographed that weren't listed.
         var ess = Sections.First(s => s.Key == "essential");
         foreach (var scent in new[] { "Aloe Vera", "Camphor", "Emu", "CBD", "Avocado", "Oregano", "Myrrh" })
-            c.Exec("UPDATE products SET price_cents=2000, wholesale_cents=2000 WHERE library='essential' AND grp=$g AND opt='4 oz'", ("$g", scent));
+            c.Exec("UPDATE products SET price_cents=2000 WHERE library='essential' AND grp=$g AND opt='4 oz'", ("$g", scent)); // wholesale stays the price-list price
         var libSort = (long)c.Row("SELECT COALESCE(MAX(sort),0) m FROM products")!["m"]!;
         foreach (var (scent, cents) in new[] { ("Arnica", 2000L), ("Calendula", 2000L), ("Abyssinian", 1500L), ("Cassia", 1500L), ("Carrot", 1500L) })
         {
@@ -322,5 +322,49 @@ public static class Catalog
         c.Exec("INSERT INTO settings(key,value) VALUES('shop_2026_imported','1')");
         c.Exec("COMMIT");
         Console.WriteLine($"[catalog] Nov 2026 photo shoot: updated {updated} products, added {added}; other shop items hidden.");
+    }
+
+    // Once: put back wholesale prices from the Nov 2020 price list (which is wholesale) that later imports dropped.
+    // Retail prices are not touched.
+    public static void RestoreWholesale2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='wholesale_2026_restored_b'") is not null) return;
+        // Items whose 2026 retail price equals their 2020 wholesale price: wholesale buyers get the default discount instead.
+        foreach (var (name, opt) in new[] { ("Coconut Oil Shea Butter", ""), ("Cocoa Butter", ""), ("Irish Sea Moss", ""), ("Moringa Seeds", ""),
+                     ("African Black Soap", "Small"), ("African Black Soap", "Large"), ("Dudu-Osun Black Soap", "6-pack") })
+            c.Exec("UPDATE products SET wholesale_cents=NULL WHERE library='' AND name=$n AND opt=$o AND wholesale_cents>=price_cents", ("$n", name), ("$o", opt));
+        // "Moringa Bitters" on the price list ($25), photographed as Moringa Bitters (Extra Strong).
+        c.Exec("UPDATE products SET wholesale_cents=2500 WHERE library='' AND name='Moringa Bitters (Extra Strong)' AND price_cents>=2500");
+        // Essential oils whose 4 oz retail went to $20: their price-list (wholesale) 4 oz price.
+        foreach (var (scent, cents) in new[] { ("Aloe Vera", 1500L), ("Camphor", 1500L), ("Emu", 1500L), ("Avocado", 1500L), ("Oregano", 1500L), ("Myrrh", 1500L), ("CBD", 2000L) })
+            c.Exec("UPDATE products SET wholesale_cents=$w WHERE library='essential' AND grp=$g AND opt='4 oz'", ("$w", cents), ("$g", scent));
+        c.Exec("INSERT INTO settings(key,value) VALUES('wholesale_2026_restored_b','1')");
+    }
+
+    // Nov 2026: fold the many small shop sections into a few broad ones. Oil Library rows (library<>'') are untouched;
+    // hidden supply categories (incense sticks, charcoal, bottles...) keep their names until they're stocked.
+    public static readonly (string From, string To)[] Regroup2026 =
+    [
+        ("Bitters", "Bitters & Herbal Remedies"), ("Herbal Teas", "Bitters & Herbal Remedies"), ("Herbal Tonics", "Bitters & Herbal Remedies"),
+        ("Herbs & Supplements", "Bitters & Herbal Remedies"), ("Honey", "Bitters & Herbal Remedies"),
+        ("Sea Moss & Herbs", "Bitters & Herbal Remedies"), ("Fresh Sea Moss & Drinks", "Bitters & Herbal Remedies"),
+        ("Shea Butter", "Shea Butter & Body Care"), ("Body Care", "Shea Butter & Body Care"), ("Wax", "Shea Butter & Body Care"),
+        ("Salt", "Shea Butter & Body Care"), ("Carrier Oils", "Shea Butter & Body Care"), ("Herbal Oils", "Shea Butter & Body Care"),
+        ("Prayer Items & Books", "Books & Prayer Items"),
+    ];
+
+    public static void RegroupCategories2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='categories_2026'") is not null) return;
+        foreach (var (from, to) in Regroup2026)
+        {
+            c.Exec("UPDATE products SET category=$t WHERE library='' AND category=$f", ("$t", to), ("$f", from));
+            // Banner slide links that pointed at an old section.
+            c.Exec("UPDATE settings SET value=replace(value, $o, $n) WHERE key='home_slides'",
+                ("$o", "cat=" + Uri.EscapeDataString(from) + "\""), ("$n", "cat=" + Uri.EscapeDataString(to) + "\""));
+        }
+        // Palm oil sat with sea moss; it's a skin/body oil here.
+        c.Exec("UPDATE products SET category='Shea Butter & Body Care' WHERE library='' AND name='Palm Oil'");
+        c.Exec("INSERT INTO settings(key,value) VALUES('categories_2026','1')");
     }
 }
