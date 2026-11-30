@@ -6,7 +6,7 @@
 <meta name="description" content="Wholesale accounts for shops and vendors. Sage, palo santo, shea butter, oils, incense and more from Dawah Bookshop in Los Angeles.">
 <link rel="icon" href="/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
@@ -22,7 +22,7 @@
   const ic = d => `<span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></span>`;
   const tiles = sectionTiles(groupProducts(prods));
   main.innerHTML = `
-  <section class="hero wshero"><div class="wrap"><div class="eyebrow">Wholesale</div><h1>Stock your shelves with us.</h1>
+  <section class="hero wshero"><div class="wrap"><h1>Stock your shelves with us.</h1>
     <p>Over 1,600 oils we make ourselves, plus bitters, shea butter, black soap and hair care, at wholesale prices from a Crenshaw supplier shops have trusted for 50+ years.</p>
     <div class="actions"><a class="btn gold" href="#applysec">Apply for an account</a><a class="btn ghost" href="#signin">Already approved? Sign in</a></div></div></section>
 
@@ -34,36 +34,36 @@
   </div></div>
 
   ${ws?.samples?.length ? `<section class="block"><div class="wrap">
-    <div class="center"><div class="eyebrow">Wholesale prices</div><h2 style="margin:0 0 6px">See what you'd pay</h2>
-      <p class="muted" style="margin:0 auto 24px;max-width:52ch">A few of our best sellers. Approved accounts see wholesale prices on everything in the shop and the Oil Library.</p></div>
+    <div class="section-head"><div><h2>See what you'd pay</h2>
+      <p class="muted" style="margin:8px 0 0;max-width:60ch">A few of our best sellers. Approved accounts see wholesale prices on everything in the shop and the Oil Library.</p></div></div>
     <div class="wsamples">${ws.samples.map(x => `<div class="wsample"><img loading="lazy" src="${esc(x.image)}" alt=""><div class="body">
       <h3>${esc(x.name)}${x.opt ? ` <span class="muted small">${esc(x.opt)}</span>` : ''}</h3>
       <div class="wsp"><span>Wholesale</span> <b>${money(x.wholesale_cents)}</b></div><div class="small muted">Retail <s>${money(x.retail_cents)}</s></div></div></div>`).join('')}</div>
   </div></section>` : ''}
 
   <section class="block"><div class="wrap">
-    <div class="center"><div class="eyebrow">Why shops choose us</div><h2 style="margin:0 0 24px">A supplier you can count on</h2></div>
+    <div class="section-head"><h2>Why shops buy from us</h2></div>
     <div class="whycards">
       <div class="whycard">${ic('<path d="M9 3h6"/><path d="M10 3v5L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3L14 8V3"/><path d="M7.5 14h9"/>')}<h3>Oils made in our shop</h3><p>We make our oils ourselves, right here on Crenshaw. Over 1,600 scents, in sizes from a few ounces up to 5 lb.</p></div>
       <div class="whycard">${ic('<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 21l5-3 5 3-1.5-7"/>')}<h3>50+ years in business</h3><p>Zaid Abdul Muhaimin started making incense in 1975 and opened our first shop in 1978. We've supplied shops ever since.</p></div>
-      <div class="whycard">${ic('<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-6h4v6"/>')}<h3>A Black family business</h3><p>Still run by the family that started it, with the same care for every product on the shelf. <a href="/about.html">Our story</a></p></div>
+      <div class="whycard">${ic('<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-6h4v6"/>')}<h3>A Black family business</h3><p>Still run by the family that started it. <a href="/about.html">Our story</a></p></div>
       ${cfg.google?.rating ? `<div class="whycard">${ic('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>')}<h3>${esc((+cfg.google.rating).toFixed(1))} stars on Google</h3><p>${cfg.google.count ? `From ${esc(cfg.google.count)} reviews` : 'From our customers'}. ${cfg.google.url ? `<a href="${esc(cfg.google.url)}" target="_blank" rel="noopener">Read them</a>` : ''}</p></div>` : ''}
-      <div class="whycard">${ic('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>')}<h3>Real people</h3><p>Call <a href="tel:${esc(cfg.shop.phone.replace(/\D/g, ''))}">${esc(cfg.shop.phone)}</a> and you talk to the family that runs the shop, not a call center.</p></div>
+      <div class="whycard">${ic('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>')}<h3>Real people</h3><p>Call <a href="tel:${esc(cfg.shop.phone.replace(/\D/g, ''))}">${esc(cfg.shop.phone)}</a> and someone from the family picks up.</p></div>
       <div class="whycard">${ic('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>')}<h3>Packed by us</h3><p>We pack every order ourselves and ship USPS or UPS, or have it ready for pickup at 4801 Crenshaw.</p></div>
     </div>
   </div></section>
 
   <section class="block alt"><div class="wrap">
-    <div class="section-head"><div><div class="eyebrow">What you can stock</div><h2>Every section, at wholesale</h2></div><a href="/shop.html">Browse the shop &rarr;</a></div>
+    <div class="section-head"><h2>What you can stock</h2><a href="/shop.html">Browse the shop &rarr;</a></div>
     <div class="tiles">${tiles}</div>
   </div></section>
 
   <section class="block"><div class="wrap">
-    <div class="center"><div class="eyebrow">How it works</div><h2 style="margin:0 0 24px">Three steps</h2></div>
+    <div class="section-head"><h2>How it works</h2></div>
     <div class="wsteps">
-      <div class="panel"><b class="num">1</b><h3>Apply</h3><p class="muted">Fill out the short form below. Add your seller's permit to buy tax exempt.</p></div>
-      <div class="panel"><b class="num">2</b><h3>Get approved</h3><p class="muted">We review every application and email you once your account is ready.</p></div>
-      <div class="panel"><b class="num">3</b><h3>Order online</h3><p class="muted">Sign in and the whole shop shows wholesale prices. ${min} minimum per order.</p></div>
+      <div><b class="num">1</b><h3>Apply</h3><p class="muted">Fill out the short form below. Add your seller's permit to buy tax exempt.</p></div>
+      <div><b class="num">2</b><h3>Get approved</h3><p class="muted">We review every application and email you once your account is ready.</p></div>
+      <div><b class="num">3</b><h3>Order online</h3><p class="muted">Sign in and the whole shop shows wholesale prices. ${min} minimum per order.</p></div>
     </div>
   </div></section>
 

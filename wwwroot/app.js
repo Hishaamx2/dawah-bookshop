@@ -164,6 +164,7 @@ async function mountChrome(active) {
   return cfg;
 }
 
+
 // ----- shop hours (the one place they're kept; also update the JSON-LD block in index.html) -----
 // Minutes after midnight, Los Angeles time. Index 0 = Sunday. Friday has a break from 1:00 to 2:15.
 const SHOP_HOURS = [[], [[600, 1080]], [[600, 1080]], [[600, 1080]], [[600, 1080]], [[600, 780], [855, 1080]], [[600, 900]]];

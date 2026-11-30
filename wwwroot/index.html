@@ -10,7 +10,7 @@
 <meta property="og:image" content="/img/storefront.webp">
 <link rel="icon" href="/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=Caveat:wght@600&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&family=Oswald:wght@600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script type="application/ld+json">
 {
@@ -51,7 +51,7 @@
 </div></div>
 
 <section class="block" id="reviews"><div class="wrap">
-  <div class="center"><div class="eyebrow">Reviews</div><h2 style="margin:0 0 6px">What customers say</h2></div>
+  <div class="center"><h2 style="margin:0 0 6px">What customers say</h2></div>
   <div class="revsum" id="revsum"></div>
 </div>
 <div class="marquee" id="marquee" role="region" aria-label="Customer reviews" hidden></div>
@@ -86,14 +86,13 @@
 </div></section>
 
 <section class="block" id="insta" hidden><div class="wrap">
-  <div class="section-head"><div><div class="eyebrow">On Instagram</div><h2 style="margin:0">Fresh from the shop</h2></div>
+  <div class="section-head"><h2>Fresh from the shop</h2>
     <a class="btn ghost" id="igfollow" target="_blank" rel="noopener"></a></div>
   <div class="igstrip" id="igposts"></div>
 </div></section>
 
 <section class="block alt" id="visit"><div class="wrap two visit">
   <div>
-    <div class="eyebrow">Visit us</div>
     <h2>4801 Crenshaw Blvd</h2>
     <p>Los Angeles, CA 90043<br><a href="tel:3232990335">(323) 299-0335</a> &middot; <a href="mailto:dawahbooks@sbcglobal.net">dawahbooks@sbcglobal.net</a></p>
     <div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a><a class="btn ghost" href="/contact.html">Send us a message</a></div>
@@ -119,7 +118,6 @@
 (async () => {
   const cfg = await mountChrome();
   banner(cfg?.home_slides || []);
-  stripe();
   const prods = await Store.products();
   const items = groupProducts(prods);
   const cats = [...new Set(items.map(p => p.category))];
@@ -148,7 +146,6 @@
     return s;
   }).filter(Boolean);
   $('#catrows').replaceWith(...rows);
-  stripe();
   revealOnScroll();
 
   // Review band: Google rating summary + a scrolling strip of Google reviews (when the API key is set),
@@ -186,15 +183,9 @@
       const s = document.createElement('script'); s.src = 'https://www.instagram.com/embed.js'; s.async = true; document.body.append(s);
     }, { rootMargin: '600px' }).observe($('#insta'));
   }
-  stripe();
   revealOnScroll();
 })();
 
-// Alternate white and sand backgrounds by the order sections actually appear in (hidden ones skipped).
-function stripe() {
-  let i = 0;
-  $$('main > section.block').forEach(s => { if (!s.hidden) s.classList.toggle('alt', i++ % 2 === 1); });
-}
 
 // Banner slides from Settings: swipe or use the arrows/dots; advances every 7s until someone touches it
 // (never when reduced motion is on or the pointer is over it).
