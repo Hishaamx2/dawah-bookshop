@@ -14,9 +14,20 @@
   <div class="section-head"><h1 style="font-size:2.2rem;margin:0">Shop</h1>
     <div style="width:min(320px,100%)"><label for="q" class="sr">Search products</label><input id="q" type="search" placeholder="Search products&hellip;"></div></div>
   <a class="libpromo" href="/oils.html"><span><strong>Looking for oils?</strong> Browse 1,600+ incense, body, designer-inspired, essential and Arabian oils by scent in our Oil Library.</span><span class="btn sm">Open the Oil Library &rarr;</span></a>
-  <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
-  <div class="grid" id="grid"></div>
-  <p class="empty" id="none" hidden>No products match your search.</p>
+  <div class="shoplayout">
+    <aside class="shopside" id="side" aria-label="Shop sections"></aside>
+    <div class="shopmain">
+      <div class="shopbar">
+        <button class="btn ghost sm filterbtn" id="filterbtn" aria-expanded="false" aria-controls="side">All products</button>
+        <span id="count" class="muted small"></span>
+        <label class="sortby">Sort by <select id="sort">
+          <option value="">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option><option value="az">Name, A to Z</option>
+        </select></label>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="empty" id="none" hidden>No products match your search.</p>
+    </div>
+  </div>
 </div></section>
 <script src="/app.js"></script>
 <script>
@@ -24,27 +35,73 @@
   const cfg = await mountChrome('shop');
   const prods = await Store.products();
   const items = groupProducts(prods);
-  const cats = ['All', ...new Set(items.map(p => p.category))];
+  const cats = [...new Set(items.map(p => p.category))];
+  // Smaller groups inside the bigger sections, matched by product name in order (the last one catches the rest).
+  // Sections not listed here, or with a single group, show without groups.
+  const SUBS = {
+    'Bitters & Herbal Remedies': [['Bitters & Tonics', /bitters|tonic|detox|formula/i], ['Sea Moss', /sea moss/i], ['Honey', /honey/i], ['Teas', /\btea\b/i], ['Herbs & Seeds', /./]],
+    'Shea Butter & Body Care': [['Shea Butter', /shea butter/i], ['Other Butters', /butter/i], ['Body Care', /./]],
+    'Soap': [['Black Soap', /black soap/i], ['Herbal Soap', /./]],
+  };
+  const subOf = it => (SUBS[it.category] || []).find(([, re]) => re.test(it.name))?.[0] || '';
+  items.forEach(it => it.sub = subOf(it));
+  const hasDeal = it => it.options.some(o => o.tier_qty > 1 && o.tier_cents > 0 || o.bundle_qty > 1 && o.bundle_cents > 0);
+  const lowPrice = it => Math.min(...it.options.map(o => o.price_cents));
+
   const params = new URLSearchParams(location.search);
   // Old section names (before the Nov 2026 regroup) still arrive from bookmarks and search results.
   const OLD_CAT = { 'Bitters': 'Bitters & Herbal Remedies', 'Herbs & Supplements': 'Bitters & Herbal Remedies', 'Honey': 'Bitters & Herbal Remedies',
     'Sea Moss & Herbs': 'Bitters & Herbal Remedies', 'Fresh Sea Moss & Drinks': 'Bitters & Herbal Remedies', 'Herbal Teas': 'Bitters & Herbal Remedies',
     'Shea Butter': 'Shea Butter & Body Care', 'Body Care': 'Shea Butter & Body Care', 'Salt': 'Shea Butter & Body Care', 'Wax': 'Shea Butter & Body Care',
     'Prayer Items & Books': 'Books & Prayer Items' };
-  let cat = params.get('cat') || 'All'; cat = OLD_CAT[cat] || cat; if (!cats.includes(cat)) cat = 'All';
+  const OLD_SUB = { 'Bitters': 'Bitters & Tonics', 'Honey': 'Honey', 'Herbal Teas': 'Teas', 'Sea Moss & Herbs': 'Sea Moss', 'Fresh Sea Moss & Drinks': 'Sea Moss', 'Shea Butter': 'Shea Butter', 'Body Care': 'Body Care' };
+  const raw = params.get('cat') || '';
+  let cat = OLD_CAT[raw] || raw, sub = params.get('sub') || OLD_SUB[raw] || '', deals = params.get('deals') === '1';
+  if (!cats.includes(cat)) cat = '';
+  if (!items.some(i => i.category === cat && i.sub === sub)) sub = '';
   $('#q').value = params.get('q') || '';
   if (cfg?.customer) $('#wsbanner').innerHTML = `<div class="alert ok">Wholesale pricing for <strong>${esc(cfg.customer.business_name)}</strong>. Minimum order ${money(cfg.wholesale_min_cents)}.</div>`;
+
+  const href = (c, s, d) => { const u = new URLSearchParams(); if (c) u.set('cat', c); if (s) u.set('sub', s); if (d) u.set('deals', '1'); const qs = u.toString(); return '/shop.html' + (qs ? '?' + qs : ''); };
+  const link = (label, n, c, s, d, on) => `<a href="${href(c, s, d)}" data-c="${esc(c)}" data-s="${esc(s)}" data-d="${d ? 1 : ''}"${on ? ' aria-current="true"' : ''}>${esc(label)} <span>${n}</span></a>`;
+  function side() {
+    const count = f => items.filter(f).length;
+    const secs = cats.map(c => {
+      const subs = (SUBS[c] || []).map(([s]) => s).filter(s => items.some(i => i.category === c && i.sub === s));
+      const inner = subs.length > 1 ? `<ul>${subs.map(s => `<li>${link(s, count(i => i.category === c && i.sub === s), c, s, false, !deals && cat === c && sub === s)}</li>`).join('')}</ul>` : '';
+      return `<li>${link(c, count(i => i.category === c), c, '', false, !deals && cat === c && !sub)}${inner}</li>`;
+    }).join('');
+    const nDeals = count(hasDeal);
+    $('#side').innerHTML = `<h2>Sections</h2><ul class="side-list"><li>${link('All products', items.length, '', '', false, !deals && !cat)}</li>${secs}</ul>`
+      + (nDeals ? `<h2>Deals</h2><ul class="side-list"><li>${link('Mix & match deals', nDeals, '', '', true, deals)}</li></ul>` : '');
+    $$('#side a').forEach(a => a.onclick = e => {
+      e.preventDefault();
+      cat = a.dataset.c; sub = a.dataset.s; deals = !!a.dataset.d;
+      history.replaceState(null, '', href(cat, sub, deals));
+      toggleSide(false); draw();
+      if ($('#main').getBoundingClientRect().top < 0) $('#main').scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+  function toggleSide(open) { $('#side').classList.toggle('open', open); $('#filterbtn').setAttribute('aria-expanded', open); }
+  $('#filterbtn').onclick = () => toggleSide(!$('#side').classList.contains('open'));
+
   function draw() {
+    side();
     const q = $('#q').value.trim().toLowerCase();
-    $('#chips').innerHTML = cats.map(c => `<button class="chip" aria-pressed="${c === cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
-    $$('.chip').forEach(b => b.onclick = () => { cat = b.dataset.c; draw(); });
-    const list = items.filter(p => (cat === 'All' || p.category === cat) && (!q || (p.name + ' ' + p.description + ' ' + p.category).toLowerCase().includes(q)));
+    const list = items.filter(p => (deals ? hasDeal(p) : (!cat || p.category === cat) && (!sub || p.sub === sub))
+      && (!q || (p.name + ' ' + p.description + ' ' + p.category).toLowerCase().includes(q)));
+    const by = $('#sort').value;
+    if (by === 'low') list.sort((a, b) => lowPrice(a) - lowPrice(b));
+    else if (by === 'high') list.sort((a, b) => lowPrice(b) - lowPrice(a));
+    else if (by === 'az') list.sort((a, b) => a.name.localeCompare(b.name));
+    $('#count').textContent = `${list.length} product${list.length === 1 ? '' : 's'}`;
+    $('#filterbtn').textContent = (deals ? 'Mix & match deals' : sub || cat || 'All products') + ' ▾';
     $('#grid').innerHTML = list.map(productCard).join('');
     $('#none').hidden = list.length > 0;
-    if (!list.length) $('#none').innerHTML = q ? `No products match &ldquo;${esc(q)}&rdquo;. Looking for a scent? <a href="/oils.html?q=${encodeURIComponent(q)}">Search the Oil Library</a>, or call us. We may have it in the shop.` : 'No products in this category yet.';
+    if (!list.length) $('#none').innerHTML = q ? `No products match &ldquo;${esc(q)}&rdquo;. Looking for a scent? <a href="/oils.html?q=${encodeURIComponent(q)}">Search the Oil Library</a>, or call us. We may have it in the shop.` : 'No products in this section yet.';
     wireProducts($('#grid'), prods);
   }
-  $('#q').oninput = draw; draw();
+  $('#q').oninput = draw; $('#sort').onchange = draw; draw();
 })();
 </script>
 </body>

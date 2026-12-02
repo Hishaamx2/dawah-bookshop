@@ -102,8 +102,11 @@ function groupProducts(prods) {
 }
 const fullName = p => p.opt ? `${p.name} (${p.opt})` : p.name;
 
-function lineTotal(p, qty) {
-  if (p.tier_qty > 1 && p.tier_cents > 0 && qty >= p.tier_qty) return qty * p.tier_cents;
+// Items in the same section with the same price and deal count together toward the deal (mix and match),
+// matching Pricing.DealKey on the server.
+const dealKey = p => p.tier_qty > 1 && p.tier_cents > 0 ? `${p.category}|${p.price_cents}|${p.tier_qty}|${p.tier_cents}` : null;
+function lineTotal(p, qty, dealQty = qty) {
+  if (p.tier_qty > 1 && p.tier_cents > 0 && dealQty >= p.tier_qty) return qty * p.tier_cents;
   if (p.bundle_qty > 1 && p.bundle_cents > 0) return Math.floor(qty / p.bundle_qty) * p.bundle_cents + (qty % p.bundle_qty) * p.price_cents;
   return qty * p.price_cents;
 }
@@ -234,8 +237,10 @@ async function renderCart() {
   }
   foot.style.display = '';
   let sub = 0;
+  const deals = {};
+  items.forEach(i => { const k = dealKey(map[i.id]); if (k) deals[k] = (deals[k] || 0) + i.qty; });
   box.innerHTML = items.map(i => {
-    const p = map[i.id], t = lineTotal(p, i.qty); sub += t;
+    const p = map[i.id], k = dealKey(p), t = lineTotal(p, i.qty, k ? deals[k] : i.qty); sub += t;
     const link = p.library ? `/oils.html?section=${p.library}&q=${encodeURIComponent(p.grp)}` : `/product.html?id=${p.id}`;
     return `<div class="line">${thumb(p)}<div><a class="nm" href="${link}">${esc(fullName(p))}</a>
       <div class="stepper"><button data-d="-1" data-id="${p.id}" aria-label="Fewer">&minus;</button><span>${i.qty}</span><button data-d="1" data-id="${p.id}" aria-label="More">+</button></div></div>

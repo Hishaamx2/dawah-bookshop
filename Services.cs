@@ -95,12 +95,21 @@ public static class Pricing
 {
     public record Line(long Id, int Qty);
 
-    public static long LineTotal(Dictionary<string, object?> p, int qty, bool wholesale, double discountPct)
+    // Items in the same section with the same price and the same quantity deal count together toward that deal,
+    // so one Camel Milk soap and one Turmeric soap get the "2 or more" price, like at the counter.
+    public static string? DealKey(Dictionary<string, object?> p)
+    {
+        var tq = p.TryGetValue("tier_qty", out var tqv) && tqv is not null ? Convert.ToInt64(tqv) : 0;
+        return tq > 1 && p.Long("tier_cents") > 0 ? $"{p.Str("category")}|{p.Long("price_cents")}|{tq}|{p.Long("tier_cents")}" : null;
+    }
+
+    // dealQty: how many items share this item's deal in the cart (defaults to this line's own quantity).
+    public static long LineTotal(Dictionary<string, object?> p, int qty, bool wholesale, double discountPct, int? dealQty = null)
     {
         if (wholesale) return qty * UnitCents(p, true, discountPct);
         var unit = p.Long("price_cents");
         var tq = p.TryGetValue("tier_qty", out var tqv) && tqv is not null ? Convert.ToInt32(tqv) : 0;
-        if (tq > 1 && qty >= tq && p.Long("tier_cents") > 0) return qty * p.Long("tier_cents");
+        if (tq > 1 && (dealQty ?? qty) >= tq && p.Long("tier_cents") > 0) return qty * p.Long("tier_cents");
         var bq = (int)p.Long("bundle_qty"); var bc = p.Long("bundle_cents");
         if (bq > 1 && bc > 0) return qty / bq * bc + qty % bq * unit;
         return qty * unit;
@@ -125,6 +134,7 @@ public static class Pricing
         var disc = Discount(s);
         var lines = new List<Dictionary<string, object?>>();
         long sub = 0; var oz = 0; var pickupOnly = new List<string>(); var pack = new List<Shipping.Item>();
+        var rows = new List<(Dictionary<string, object?> P, int Qty)>();
         foreach (var grp in items.GroupBy(i => i.Id))
         {
             var qty = grp.Sum(i => i.Qty);
@@ -132,7 +142,13 @@ public static class Pricing
             if (p is null) return Err("An item in your cart is no longer available.");
             if (p.Long("in_stock") == 0) return Err($"{p.Str("name")} is currently out of stock.");
             if (qty < 1 || qty > (wholesale ? 5000 : 99)) return Err($"Invalid quantity for {p.Str("name")}.");
-            var total = LineTotal(p, qty, wholesale, disc);
+            rows.Add((p, qty));
+        }
+        var dealQty = rows.Where(r => DealKey(r.P) is not null).GroupBy(r => DealKey(r.P)!).ToDictionary(g => g.Key, g => g.Sum(r => r.Qty));
+        foreach (var (p, qty) in rows)
+        {
+            var key = DealKey(p);
+            var total = LineTotal(p, qty, wholesale, disc, key is null ? null : dealQty[key]);
             sub += total; oz += qty * (int)p.Long("weight_oz");
             var label = p.Str("opt") == "" ? p.Str("name") : $"{p.Str("name")} ({p.Str("opt")})";
             if (p.Long("pickup_only") == 1) pickupOnly.Add(label);

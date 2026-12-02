@@ -150,6 +150,7 @@ public static class Db
         Catalog.ImportShop2026(c);
         Catalog.RestoreWholesale2026(c);
         Catalog.RegroupCategories2026(c);
+        Catalog.SplitSoaps2026(c);
 
         // Once: swap the old banner slides for the 2026 close-ups (soaps, shea, bitters). Edits made in Settings afterwards stick.
         if (c.Row("SELECT value FROM settings WHERE key='slides_2026'") is null)

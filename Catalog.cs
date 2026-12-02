@@ -367,4 +367,28 @@ public static class Catalog
         c.Exec("UPDATE products SET category='Shea Butter & Body Care' WHERE library='' AND name='Palm Oil'");
         c.Exec("INSERT INTO settings(key,value) VALUES('categories_2026','1')");
     }
+
+    // Once: soaps sold in several kinds (Herboganic, Harlem, Bajen body bars) were one product with a choice of kind,
+    // so shoppers only saw the first kind. Each kind becomes its own product with its own photo in the shop.
+    public static void SplitSoaps2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='soaps_split_2026'") is not null) return;
+        c.Exec("BEGIN");
+        foreach (var (grp, opt, name) in new[]
+        {
+            ("Herboganic Herbal Soap", "Camel Milk", "Herboganic Camel Milk Soap"),
+            ("Herboganic Herbal Soap", "Oatmeal, Honey & Vitamin E", "Herboganic Oatmeal, Honey & Vitamin E Soap"),
+            ("Herboganic Herbal Soap", "Turmeric", "Herboganic Turmeric Soap"),
+            ("Herboganic Herbal Soap", "Neem, Rosemary & Turmeric", "Herboganic Neem, Rosemary & Turmeric Soap"),
+            ("Herboganic Herbal Soap", "Olive Oil", "Herboganic Olive Oil Soap"),
+            ("Harlem Handmade Soap", "Black Seed", "Harlem Black Seed Soap"),
+            ("Harlem Handmade Soap", "Bamboo Charcoal", "Harlem Bamboo Charcoal Soap"),
+            ("Bajen Body Bar", "Turmeric", "Bajen Turmeric Body Bar"),
+            ("Bajen Body Bar", "Eucalyptus", "Bajen Eucalyptus Body Bar"),
+            ("Bajen Body Bar", "Patchouli", "Bajen Patchouli Body Bar"),
+        })
+            c.Exec("UPDATE products SET name=$n, grp='', opt='' WHERE library='' AND grp=$g AND opt=$o", ("$n", name), ("$g", grp), ("$o", opt));
+        c.Exec("INSERT INTO settings(key,value) VALUES('soaps_split_2026','1')");
+        c.Exec("COMMIT");
+    }
 }
