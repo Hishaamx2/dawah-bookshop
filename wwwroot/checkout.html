@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Checkout | Dawah Bookshop</title>
-<link rel="icon" href="/img/logo.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
@@ -55,7 +55,7 @@
     <aside class="panel"><h2>Order summary</h2><div id="sum"></div>
       <div id="err" class="alert err" role="alert" hidden></div>
       <button class="btn" id="go" style="width:100%;margin-top:14px" type="submit">Place order</button>
-      <p class="small muted center" style="margin:10px 0 0" id="fine"></p></aside>
+      <p class="small muted center" style="margin:10px 0 0" id="fine"></p><div id="paymarks"></div></aside>
   </form>
 </div></section>
 <script src="/app.js"></script>
@@ -92,6 +92,7 @@
   if (c?.net_terms) pays.push(['invoice', 'Invoice (net terms)', 'Billed on your approved wholesale terms.']);
   $('#paychoices').innerHTML = pays.map(([v, t, d], i) => `<label class="choice"><input type="radio" name="pay" value="${v}" ${i === 0 ? 'checked' : ''}><span><strong>${t}</strong><span class="small muted">${d}</span></span></label>`).join('');
   $('#fine').textContent = cfg.card_payments ? 'Card details are handled by Stripe and never touch our server.' : '';
+  $('#paymarks').innerHTML = payMarks(cfg);
 
   const body = () => ({
     items: Cart.items(), ship_method: mode() === 'pickup' ? 'pickup' : document.querySelector('[name=ship]:checked')?.value || '',

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shop | Dawah Bookshop</title>
-<link rel="icon" href="/img/logo.png">
+<meta name="description" content="Shop shea butter, black soap, bitters, sea moss, honey, body care, incense and more from Dawah Bookshop on Crenshaw Blvd in Los Angeles. Ships nationwide, with free store pickup.">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
@@ -21,7 +22,7 @@
         <button class="btn ghost sm filterbtn" id="filterbtn" aria-expanded="false" aria-controls="side">All products</button>
         <span id="count" class="muted small"></span>
         <label class="sortby">Sort by <select id="sort">
-          <option value="">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option><option value="az">Name, A to Z</option>
+          <option value="">Featured</option><option value="best">Best sellers</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option><option value="az">Name, A to Z</option>
         </select></label>
       </div>
       <div class="grid" id="grid"></div>
@@ -91,7 +92,8 @@
     const list = items.filter(p => (deals ? hasDeal(p) : (!cat || p.category === cat) && (!sub || p.sub === sub))
       && (!q || (p.name + ' ' + p.description + ' ' + p.category).toLowerCase().includes(q)));
     const by = $('#sort').value;
-    if (by === 'low') list.sort((a, b) => lowPrice(a) - lowPrice(b));
+    if (by === 'best') list.sort((a, b) => (b.best_seller - a.best_seller) || (b.sold - a.sold));
+    else if (by === 'low') list.sort((a, b) => lowPrice(a) - lowPrice(b));
     else if (by === 'high') list.sort((a, b) => lowPrice(b) - lowPrice(a));
     else if (by === 'az') list.sort((a, b) => a.name.localeCompare(b.name));
     $('#count').textContent = `${list.length} product${list.length === 1 ? '' : 's'}`;

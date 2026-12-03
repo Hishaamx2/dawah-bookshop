@@ -91,6 +91,94 @@ public static class Auth
     }
 }
 
+// The site's public address, for links in emails: PUBLIC_URL if set, otherwise the address the site was last visited at
+// (so it follows the Railway link now and the dawahbookshop domain once that points here).
+public static class Site
+{
+    static string? seen;
+    public static string Url => Environment.GetEnvironmentVariable("PUBLIC_URL")?.TrimEnd('/') ?? seen ?? "";
+    public static void Saw(HttpContext ctx)
+    {
+        if (ctx.Request.Host.Host is "localhost" or "127.0.0.1" && seen is not null) return;
+        seen = $"{ctx.Request.Scheme}://{ctx.Request.Host}";
+    }
+}
+
+// Customer emails laid out like the website: logo bar, content, then the shop's address, phone and hours.
+// Inline styles and tables only, since that's what email apps support.
+public static class EmailHtml
+{
+    static string E(string s) => System.Net.WebUtility.HtmlEncode(s);
+    public const string Hours = "Mon–Thu 10–6 · Fri 10–1, 2:15–6 · Sat 10–3";
+
+    public static string Button(string text, string url) =>
+        $"""<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:#156b35;border-radius:4px"><a href="{E(url)}" style="display:inline-block;padding:12px 22px;color:#ffffff;font-weight:700;text-decoration:none;font-family:Arial,sans-serif;font-size:15px">{E(text)}</a></td></tr></table>""";
+
+    // rows: (left, right, bold)
+    public static string Table(IEnumerable<(string Left, string Right, bool Bold)> rows) =>
+        "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;color:#1c1a15\">"
+        + string.Concat(rows.Select(r => $"<tr><td style=\"padding:8px 0;border-bottom:1px solid #e2d8c2;{(r.Bold ? "font-weight:700" : "")}\">{E(r.Left)}</td><td align=\"right\" style=\"padding:8px 0;border-bottom:1px solid #e2d8c2;white-space:nowrap;{(r.Bold ? "font-weight:700" : "")}\">{E(r.Right)}</td></tr>"))
+        + "</table>";
+
+    // bodyHtml is already-built HTML; everything passed as plain text gets escaped.
+    public static string Page(Dictionary<string, string> s, string heading, string bodyHtml)
+    {
+        var url = Site.Url;
+        var logo = url == "" ? "" : $"<img src=\"{E(url)}/img/logo.png\" alt=\"\" height=\"34\" style=\"vertical-align:middle;margin-right:10px;border:0\">";
+        return $"""
+            <!doctype html><html><body style="margin:0;padding:0;background:#faf7f0">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf7f0"><tr><td align="center" style="padding:24px 12px">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #e2d8c2;border-radius:4px">
+              <tr><td style="padding:18px 24px;border-bottom:3px solid #f2bd1d">{logo}<span style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:#0d4022;vertical-align:middle">{E(s["shop_name"])}</span></td></tr>
+              <tr><td style="padding:26px 24px 8px;font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#1c1a15">
+                <h1 style="font-family:Georgia,serif;font-size:24px;font-weight:600;margin:0 0 12px;color:#1c1a15">{E(heading)}</h1>
+                {bodyHtml}
+              </td></tr>
+              <tr><td style="padding:18px 24px 22px;border-top:1px solid #e2d8c2;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a6555">
+                <strong style="color:#1c1a15">{E(s["shop_name"])}</strong><br>{E(s["shop_address"])}<br>{E(s["shop_phone"])}{(url == "" ? "" : $" · <a href=\"{E(url)}\" style=\"color:#156b35\">{E(url.Replace("https://", "").Replace("http://", ""))}</a>")}<br>{Hours}
+              </td></tr>
+            </table></td></tr></table></body></html>
+            """;
+    }
+
+    public static string P(string text) => $"<p style=\"margin:0 0 12px\">{E(text)}</p>";
+}
+
+// Matching for the site-wide search: lowercase, accents and punctuation dropped ("Beyoncé" finds "beyonce").
+public static class Search
+{
+    public static string Norm(string s)
+    {
+        var d = s.Normalize(System.Text.NormalizationForm.FormD).ToLowerInvariant();
+        var b = new System.Text.StringBuilder(d.Length);
+        foreach (var ch in d)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) == System.Globalization.UnicodeCategory.NonSpacingMark || ch == '\'' || ch == '’') continue;
+            b.Append(char.IsLetterOrDigit(ch) ? ch : ' ');
+        }
+        return string.Join(' ', b.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    public static string[] Words(string q) => Norm(q).Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(8).ToArray();
+
+    // 0 = no match. Every word must appear (a plural like "soaps" also finds "soap"). Higher for matches in the name.
+    public static int Score(string name, string text, string[] words, string phrase)
+    {
+        var n = " " + Norm(name) + " "; var t = " " + Norm(text) + " ";
+        var score = 1;
+        foreach (var w in words)
+        {
+            var alt = w.Length > 3 && w.EndsWith('s') ? w[..^1] : w;
+            if (n.Contains(" " + w) || n.Contains(" " + alt)) score += 4;
+            else if (n.Contains(w) || n.Contains(alt)) score += 2;
+            else if (!t.Contains(" " + w) && !t.Contains(" " + alt)) return 0; // other text: words that start with it
+        }
+        if (n.TrimStart().StartsWith(phrase)) score += 10;
+        else if (n.Contains(" " + phrase)) score += 5;
+        return score;
+    }
+}
+
 public static class Pricing
 {
     public record Line(long Id, int Qty);
@@ -210,7 +298,8 @@ public static class Mail
     static readonly string? Host = Environment.GetEnvironmentVariable("SMTP_HOST");
     public static bool Enabled => !string.IsNullOrEmpty(Host);
 
-    public static void Send(string to, string subject, string body)
+    // html: an optional formatted version; email apps that can't show it fall back to the plain text body.
+    public static void Send(string to, string subject, string body, string? html = null)
     {
         if (!Enabled || string.IsNullOrWhiteSpace(to)) return;
         _ = Task.Run(() =>
@@ -224,7 +313,9 @@ public static class Mail
                     EnableSsl = true,
                     Credentials = new NetworkCredential(user, Environment.GetEnvironmentVariable("SMTP_PASS") ?? ""),
                 };
-                client.Send(new MailMessage(from, to, subject, body));
+                using var msg = new MailMessage(from, to, subject, body);
+                if (html is not null) msg.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(html, System.Text.Encoding.UTF8, "text/html"));
+                client.Send(msg);
             }
             catch (Exception e) { Console.WriteLine($"[mail] failed to send to {to}: {e.Message}"); }
         });
@@ -347,5 +438,65 @@ public static class GoogleReviews
             return data;
         }
         catch (Exception e) { Console.WriteLine($"[google] {e.Message}"); return null; }
+    }
+}
+
+// Link previews. Texts, social apps and search engines read a page's tags without running its scripts, so the
+// preview tags (title, description, photo) and the page's canonical address are written into the page as it's sent.
+// Product pages get the product's own photo, name and price; Oil Library sections get the section's name.
+public static class Preview
+{
+    static string A(string s) => WebUtility.HtmlEncode(s);
+    static readonly System.Text.RegularExpressions.Regex TitleRe = new("<title>(.*?)</title>", System.Text.RegularExpressions.RegexOptions.Singleline);
+    static readonly System.Text.RegularExpressions.Regex DescRe = new("<meta name=\"description\" content=\"([^\"]*)\">");
+
+    public static string Inject(string html, HttpContext ctx, SqliteConnection c)
+    {
+        var req = ctx.Request;
+        var b = Environment.GetEnvironmentVariable("PUBLIC_URL")?.TrimEnd('/') ?? $"{req.Scheme}://{req.Host}";
+        var path = req.Path.Value is null or "/" or "/index.html" ? "/" : req.Path.Value;
+        var tm = TitleRe.Match(html); var dm = DescRe.Match(html);
+        string title = WebUtility.HtmlDecode(tm.Groups[1].Value), desc = WebUtility.HtmlDecode(dm.Groups[1].Value);
+        string image = "/img/share.jpg", type = "website", url = path, extra = "";
+
+        if (path == "/product.html" && long.TryParse(req.Query["id"], out var id)
+            && c.Rows("SELECT * FROM products WHERE id=@id AND active=1 AND library=''", ("@id", id)).FirstOrDefault() is { } p)
+        {
+            var grp = p.Str("grp");
+            var from = grp == "" ? p.Long("price_cents")
+                : c.Rows("SELECT MIN(price_cents) m FROM products WHERE grp=@g AND active=1 AND library=''", ("@g", grp))[0].Long("m");
+            var name = p.Str("name");
+            title = $"{name} | Dawah Bookshop";
+            // The description's first line (staff may write more lines below it for the product page).
+            var first = p.Str("description").Split('\n').Select(s => s.Trim()).FirstOrDefault(s => s != "") ?? "";
+            desc = $"{(first != "" ? first + " " : "")}{(grp == "" ? "" : "From ")}${from / 100.0:0.00} at Dawah Bookshop, 4801 Crenshaw Blvd, Los Angeles. Ships nationwide.";
+            if (desc.Length > 300) desc = desc[..297] + "...";
+            if (p.Str("image") != "") image = p.Str("image");
+            type = "product"; url = $"/product.html?id={id}";
+            extra = $"<meta property=\"product:price:amount\" content=\"{from / 100.0:0.00}\"><meta property=\"product:price:currency\" content=\"USD\">";
+        }
+        else if (path == "/oils.html" && Catalog.Sections.FirstOrDefault(s => s.Key == req.Query["section"]) is { } sec)
+        {
+            title = $"{sec.Label} | Oil Library | Dawah Bookshop";
+            desc = $"{sec.Description} Sizes from {sec.Sizes[0]} to {sec.Sizes[^1]}, from Dawah Bookshop on Crenshaw Blvd, Los Angeles.";
+            url = $"/oils.html?section={sec.Key}";
+        }
+
+        if (tm.Success) html = html[..tm.Index] + $"<title>{A(title)}</title>" + html[(tm.Index + tm.Length)..];
+        var descTag = $"<meta name=\"description\" content=\"{A(desc)}\">";
+        dm = DescRe.Match(html);
+        html = dm.Success ? html[..dm.Index] + descTag + html[(dm.Index + dm.Length)..] : html.Replace("</title>", "</title>\n" + descTag);
+
+        var img = image.StartsWith("http") ? image : b + image;
+        var tags = $"""
+            <link rel="canonical" href="{A(b + url)}">
+            <meta property="og:site_name" content="Dawah Bookshop"><meta property="og:type" content="{type}"><meta property="og:url" content="{A(b + url)}">
+            <meta property="og:title" content="{A(title)}"><meta property="og:description" content="{A(desc)}">
+            <meta property="og:image" content="{A(img)}"><meta property="og:image:alt" content="{A(title)}">{(image == "/img/share.jpg" ? "<meta property=\"og:image:width\" content=\"1200\"><meta property=\"og:image:height\" content=\"630\">" : "")}{extra}
+            <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{A(title)}"><meta name="twitter:description" content="{A(desc)}"><meta name="twitter:image" content="{A(img)}">
+
+            """;
+        var at = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+        return at < 0 ? html : html[..at] + tags + html[at..];
     }
 }

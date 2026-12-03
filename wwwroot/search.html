@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search | Dawah Bookshop</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+  .sform { display: flex; gap: 10px; max-width: 560px; margin-top: 14px; }
+  .sform .btn { flex: none; }
+  .rs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+  .rs-head h2 { margin: 0; }
+  .scents { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+  .scent { display: grid; grid-template-columns: 1fr 190px auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .scent:last-child { border-bottom: 0; }
+  .scent .nm { font-weight: 600; line-height: 1.3; } .scent .nt { font-size: .8rem; color: var(--muted); }
+  .scent .nt a { color: var(--muted); }
+  .scent select { padding: .45em .6em; font-size: .9rem; }
+  .scent .btn { padding: .5em .8em; min-width: 76px; }
+  .scent .btn.added { background: var(--green-d); border-color: var(--green-d); }
+  @media (max-width: 600px) { .scent { grid-template-columns: 1fr auto; } .scent > div:first-child { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+  <h1 id="title">Search</h1>
+  <form class="sform" action="/search.html" role="search"><label for="sq" class="sr">Search the shop and Oil Library</label>
+    <input id="sq" name="q" type="search" placeholder="Search oils, shea, soap&hellip;"><button class="btn">Search</button></form>
+</div></section>
+<section class="block" style="padding-top:32px"><div class="wrap" id="results"></div></section>
+</main>
+<script src="/app.js"></script>
+<script>
+(async () => {
+  await mountChrome('search');
+  const q = (new URLSearchParams(location.search).get('q') || '').trim();
+  $('#sq').value = q;
+  if (!q) { $('#results').innerHTML = '<p class="empty">Type what you are looking for: a scent like <a href="/search.html?q=musk">musk</a>, or <a href="/search.html?q=shea%20butter">shea butter</a>, <a href="/search.html?q=black%20soap">black soap</a>, <a href="/search.html?q=sea%20moss">sea moss</a>.</p>'; return; }
+  document.title = `${q} | Search | Dawah Bookshop`;
+  const [r, prods] = await Promise.all([api('/api/search?limit=300&q=' + encodeURIComponent(q)), Store.products()]);
+  const total = r.total_products + r.total_scents;
+  $('#title').textContent = total ? `${total} result${total === 1 ? '' : 's'} for “${q}”` : `No results for “${q}”`;
+
+  // Shop results as normal product cards, in the order the search ranked them.
+  const items = groupProducts(prods), byId = {};
+  items.forEach(it => it.options.forEach(o => byId[o.id] = it));
+  const shop = r.products.map(p => byId[p.id]).filter(Boolean);
+  let html = '';
+  if (shop.length) html += `<div class="rs-head"><h2>In the shop</h2><span class="muted small">${shop.length} product${shop.length === 1 ? '' : 's'}</span></div><div class="grid" id="grid">${shop.map(productCard).join('')}</div>`;
+  if (r.scents.length) html += `<div class="rs-head" style="margin-top:${shop.length ? '44px' : '0'}"><h2>In the Oil Library</h2><span class="muted small">${r.total_scents} scent${r.total_scents === 1 ? '' : 's'}${r.total_scents > r.scents.length ? `, showing the first ${r.scents.length}` : ''}</span></div>
+    <div class="scents" id="list">${r.scents.map(s => {
+      const id = 'sz' + s.options[0].id, first = s.options.find(o => o.in_stock);
+      return `<div class="scent"><div><div class="nm">${esc(s.name)}</div><div class="nt"><a href="/oils.html?section=${esc(s.section)}">${esc(s.label)}</a>${s.note ? ' &middot; ' + esc(s.note) : ''}</div></div>
+        <div><label class="sr" for="${id}">Size for ${esc(s.name)}</label><select id="${id}">${s.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'} ${o === first ? 'selected' : ''}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : ' (out)'}</option>`).join('')}</select></div>
+        <button class="btn sm add" data-for="${id}" ${first ? '' : 'disabled'}>${first ? 'Add' : 'Out'}</button></div>`;
+    }).join('')}</div>`;
+  if (!total) html = `<div class="empty"><p>We couldn't find anything for “${esc(q)}” online. Try a shorter word, like one part of a scent name, or call the shop. We carry more in the store than we list here.</p>
+    <p><a class="btn" href="/shop.html">Browse the shop</a> <a class="btn ghost" href="/oils.html">Browse the Oil Library</a></p></div>`;
+  $('#results').innerHTML = html;
+  if (shop.length) wireProducts($('#grid'), prods);
+  $$('#list .add').forEach(b => b.onclick = () => {
+    const id = +$('#' + b.dataset.for).value, s = r.scents.find(x => x.options.some(o => o.id === id)), o = s.options.find(o => o.id === id);
+    Cart.add(o.id); b.classList.add('added'); b.textContent = 'Added'; toast(`Added ${s.name} (${o.opt})`);
+  });
+})();
+</script>
+</body>
+</html>

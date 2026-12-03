@@ -50,6 +50,7 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
     ctx.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
     ctx.Response.Headers["Referrer-Policy"] = "same-origin";
+    Site.Saw(ctx);
     var m = ctx.Request.Method;
     var path = ctx.Request.Path.Value ?? "";
     if ((m is "POST" or "PUT" or "DELETE") && path.StartsWith("/api/") && path != "/api/admin/upload"
@@ -64,6 +65,52 @@ app.Use(async (ctx, next) =>
         ctx.Response.StatusCode = 400;
         await ctx.Response.WriteAsJsonAsync(new { error = "The request contained invalid characters." });
     }
+});
+
+// Page addresses that don't exist get the friendly "page not found" page (with a 404 status) instead of a blank one.
+// API calls, images and other files keep their plain 404.
+app.UseStatusCodePages(async sc =>
+{
+    var ctx = sc.HttpContext;
+    var path = ctx.Request.Path.Value ?? "";
+    if (ctx.Response.StatusCode != 404 || !HttpMethods.IsGet(ctx.Request.Method) || path.StartsWith("/api/")
+        || Path.GetExtension(path) is not ("" or ".html")) return;
+    ctx.Response.ContentType = "text/html; charset=utf-8";
+    ctx.Response.Headers.CacheControl = "no-cache";
+    await ctx.Response.SendFileAsync(Path.Combine(app.Environment.WebRootPath, "404.html"));
+});
+
+// For search engines: which pages exist (every shop product and Oil Library section included).
+app.MapGet("/robots.txt", (HttpContext ctx) =>
+    Results.Text($"User-agent: *\nDisallow: /admin/\nDisallow: /checkout.html\nDisallow: /order.html\nSitemap: {ctx.Request.Scheme}://{ctx.Request.Host}/sitemap.xml\n", "text/plain"));
+app.MapGet("/sitemap.xml", (HttpContext ctx) =>
+{
+    using var c = Db.Open();
+    var b = $"{ctx.Request.Scheme}://{ctx.Request.Host}";
+    var urls = new List<string> { "/", "/shop.html", "/oils.html", "/wholesale.html", "/about.html", "/contact.html", "/faq.html", "/policies.html" };
+    urls.AddRange(Catalog.Sections.Select(s => $"/oils.html?section={s.Key}"));
+    // One page per product (the first size of products sold in several sizes).
+    urls.AddRange(c.Rows("SELECT MIN(id) id FROM products WHERE active=1 AND library='' GROUP BY CASE WHEN grp='' THEN 'p' || id ELSE 'g' || grp END ORDER BY MIN(sort)")
+        .Select(r => $"/product.html?id={r.Long("id")}"));
+    var xml = new System.Text.StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+    foreach (var u in urls) xml.Append("  <url><loc>").Append(System.Security.SecurityElement.Escape(b + u)).Append("</loc></url>\n");
+    return Results.Text(xml.Append("</urlset>\n").ToString(), "application/xml");
+});
+
+// Store pages go out with their link preview tags filled in (see Preview). Staff pages are sent as they are.
+var webRoot = Path.GetFullPath(app.Environment.WebRootPath) + Path.DirectorySeparatorChar;
+app.Use(async (ctx, next) =>
+{
+    var path = ctx.Request.Path.Value ?? "";
+    if (path == "/") path = "/index.html";
+    var file = Path.GetFullPath(Path.Combine(webRoot, path.TrimStart('/')));
+    if (!HttpMethods.IsGet(ctx.Request.Method) || !path.EndsWith(".html") || path.StartsWith("/admin/")
+        || !file.StartsWith(webRoot) || !File.Exists(file)) { await next(); return; }
+    var html = await File.ReadAllTextAsync(file);
+    using (var c = Db.Open()) html = Preview.Inject(html, ctx, c);
+    ctx.Response.ContentType = "text/html; charset=utf-8";
+    ctx.Response.Headers.CacheControl = "no-cache";
+    await ctx.Response.WriteAsync(html);
 });
 
 app.UseDefaultFiles();
@@ -157,11 +204,22 @@ app.MapGet("/api/products", (HttpContext ctx, string? ids) =>
     else rows = c.Rows("SELECT * FROM products WHERE active=1 AND library='' ORDER BY sort, opt_sort, id");
     var ratings = c.Rows("SELECT product_id, COUNT(*) n, ROUND(AVG(rating),1) avg FROM reviews WHERE status='approved' AND product_id IS NOT NULL GROUP BY product_id")
         .ToDictionary(r => r.Long("product_id"), r => r);
+    // Best sellers: units sold over the last year, counted per product (all sizes together). The top 8 with at least
+    // 3 sold get the badge, along with anything staff tick as "Best seller".
+    static string Key(Dictionary<string, object?> p) => p.Str("grp") == "" ? "p" + p.Long("id") : "g" + p.Str("grp");
+    var sold = c.Rows("""
+        SELECT p.id, p.grp, SUM(i.qty) n FROM order_items i JOIN orders o ON o.id=i.order_id JOIN products p ON p.id=i.product_id
+        WHERE o.status NOT IN ('pending_payment','cancelled') AND p.library='' AND o.created_at >= date('now','-365 days')
+        GROUP BY p.id
+        """).GroupBy(Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Long("n")));
+    var top = sold.Where(kv => kv.Value >= 3).OrderByDescending(kv => kv.Value).Take(8).Select(kv => kv.Key).ToHashSet();
     return Results.Json(rows.Select(p =>
     {
         var rt = ratings.GetValueOrDefault(p.Long("id"));
+        var key = Key(p);
         return new
         {
+        sold = sold.GetValueOrDefault(key), best_seller = p.Long("featured") == 1 || top.Contains(key),
         rating_count = rt is null ? 0 : rt.Long("n"),
         rating_avg = rt is null ? 0.0 : Convert.ToDouble(rt["avg"]),
         id = p["id"], name = p["name"], category = p["category"], description = p["description"], image = p["image"],
@@ -194,6 +252,45 @@ app.MapGet("/api/library", (HttpContext ctx, string? section) =>
         options = g.Select(p => new { id = p["id"], opt = p["opt"], price_cents = Pricing.UnitCents(p, cust is not null, disc), in_stock = p.Long("in_stock") == 1 }).ToList(),
     }).ToList();
     return Results.Json(new { sections, section = sec.Key, scents });
+});
+
+// One search for the shop and the Oil Library (the search box at the top of every page).
+// Every word typed must appear in the item; names that start with the search come first. ?q=musk&limit=6
+app.MapGet("/api/search", (HttpContext ctx, string? q, int? limit) =>
+{
+    var words = Search.Words(q ?? "");
+    if (words.Length == 0) return Results.Json(new { products = Array.Empty<object>(), scents = Array.Empty<object>(), total_products = 0, total_scents = 0 });
+    var max = Math.Clamp(limit ?? 6, 1, 400);
+    var phrase = Search.Norm(q!);
+    using var c = Db.Open();
+    var cust = Auth.Customer(ctx, c);
+    var disc = Pricing.Discount(Settings.All(c));
+    var labels = Catalog.Sections.ToDictionary(s => s.Key, s => s.Label);
+
+    var products = c.Rows("SELECT * FROM products WHERE active=1 AND library='' ORDER BY sort, opt_sort, id")
+        .GroupBy(p => p.Str("grp") == "" ? "p" + p.Long("id") : "g" + p.Str("grp"))
+        .Select(g => (Rows: g.ToList(), Name: g.Key[0] == 'g' ? g.First().Str("grp") : g.First().Str("name")))
+        .Select(x => (x.Rows, x.Name, Score: Search.Score(x.Name, $"{x.Name} {x.Rows[0].Str("category")} {x.Rows[0].Str("description")}", words, phrase)))
+        .Where(x => x.Score > 0).OrderByDescending(x => x.Score).ToList();
+    var scents = c.Rows("SELECT * FROM products WHERE active=1 AND library!='' ORDER BY grp COLLATE NOCASE, opt_sort")
+        .GroupBy(p => (p.Str("library"), p.Str("grp")))
+        .Select(g => (Rows: g.ToList(), Score: Search.Score(g.Key.Item2, $"{g.Key.Item2} {g.First().Str("note")} {labels.GetValueOrDefault(g.Key.Item1)}", words, phrase)))
+        .Where(x => x.Score > 0).OrderByDescending(x => x.Score).ToList();
+
+    return Results.Json(new
+    {
+        total_products = products.Count, total_scents = scents.Count,
+        products = products.Take(max).Select(x => new
+        {
+            id = x.Rows[0]["id"], name = x.Name, category = x.Rows[0]["category"], image = x.Rows.Select(r => r.Str("image")).FirstOrDefault(i => i != "") ?? "",
+            price_cents = x.Rows.Min(r => Pricing.UnitCents(r, cust is not null, disc)), sizes = x.Rows.Count,
+        }),
+        scents = scents.Take(max).Select(x => new
+        {
+            name = x.Rows[0]["grp"], note = x.Rows[0]["note"], section = x.Rows[0]["library"], label = labels.GetValueOrDefault(x.Rows[0].Str("library")),
+            options = x.Rows.Select(p => new { id = p["id"], opt = p["opt"], price_cents = Pricing.UnitCents(p, cust is not null, disc), in_stock = p.Long("in_stock") == 1 }),
+        }),
+    });
 });
 
 Pricing.Quote QuoteFrom(HttpContext ctx, Microsoft.Data.Sqlite.SqliteConnection c, JsonElement body, Dictionary<string, object?>? cust)
@@ -779,6 +876,13 @@ admin.MapPost("/customers/{id:long}", (long id, JsonElement b) =>
 });
 
 admin.MapGet("/settings", () => { using var c = Db.Open(); return Results.Json(Settings.All(c)); });
+// What customers' order emails look like, built from the latest order: /api/admin/email-preview?which=order|shipped
+admin.MapGet("/email-preview", (string? which) =>
+{
+    using var c = Db.Open();
+    var h = Orders.PreviewHtml(c, which ?? "order");
+    return h is null ? Results.Text("No orders yet, so there is nothing to preview.") : Results.Content(h, "text/html");
+});
 admin.MapPost("/settings", (JsonElement b) =>
 {
     using var c = Db.Open();
@@ -908,16 +1012,66 @@ static class Orders
         var pay = o.Str("payment_status") == "paid" ? "PAID" : o.Str("payment_method") == "invoice" ? "INVOICE (net terms)" : "NOT YET PAID";
         Mail.Send(s["notify_email"], $"New {o.Str("kind")} order {num} - {Pricing.Money(o.Long("total_cents"))}",
             $"{num} ({o.Str("kind")})\n{o.Str("name")} | {o.Str("phone")} | {o.Str("email")}\nShip to: {dest}\nPayment: {pay}\n\n{list}\n\nNotes: {o.Str("notes")}\n\nOpen the staff dashboard to pack and ship.");
+        var link = Site.Url == "" ? "" : $"{Site.Url}/order.html?t={Uri.EscapeDataString(o.Str("token"))}";
+        var pickup = o.Str("ship_method") == "pickup";
         Mail.Send(o.Str("email"), $"We got your order {num}",
-            $"Thanks for your order, {o.Str("name")}!\n\nOrder {num}\n{list}\n\nTotal: {Pricing.Money(o.Long("total_cents"))}\n{(o.Str("ship_method") == "pickup" ? "Pickup at " + s["shop_address"] : "Shipping to " + dest)}\n\nWe'll email you when it ships.\n\n{s["shop_name"]}  {s["shop_phone"]}");
+            $"Thanks for your order, {o.Str("name")}!\n\nOrder {num}\n{list}\n\nTotal: {Pricing.Money(o.Long("total_cents"))}\n{(pickup ? "Pickup at " + s["shop_address"] : "Shipping to " + dest)}\n\n"
+            + (link == "" ? "" : $"See your order any time: {link}\n\n")
+            + (pickup ? "We'll let you know when it's ready." : "We'll email you when it ships.") + $"\n\n{s["shop_name"]}  {s["shop_phone"]}",
+            CustomerOrderHtml(c, o, s, num, link));
+    }
+
+    // The customer's order confirmation: items with prices, totals, where it's going, and a button to the order page.
+    static string CustomerOrderHtml(Microsoft.Data.Sqlite.SqliteConnection c, Dictionary<string, object?> o, Dictionary<string, string> s, string num, string link)
+    {
+        static string E(string x) => System.Net.WebUtility.HtmlEncode(x);
+        var lines = c.Rows("SELECT name, qty, line_cents FROM order_items WHERE order_id=$i", ("$i", o["id"]))
+            .Select(i => ($"{i.Long("qty")} × {i.Str("name")}", Pricing.Money(i.Long("line_cents")), false)).ToList();
+        lines.Add(("Subtotal", Pricing.Money(o.Long("subtotal_cents")), false));
+        if (o.Str("ship_method") != "pickup") lines.Add(("Shipping", Pricing.Money(o.Long("shipping_cents")), false));
+        if (o.Long("tax_cents") > 0) lines.Add(("Sales tax", Pricing.Money(o.Long("tax_cents")), false));
+        lines.Add(("Total", Pricing.Money(o.Long("total_cents")), true));
+        var pickup = o.Str("ship_method") == "pickup";
+        var where = pickup
+            ? $"<strong>Pickup at the shop</strong><br>{E(s["shop_address"])}<br>{EmailHtml.Hours}<br>We'll let you know when it's ready."
+            : $"<strong>Shipping to</strong><br>{E(o.Str("name"))}<br>{E(o.Str("addr1"))}{(o.Str("addr2") == "" ? "" : "<br>" + E(o.Str("addr2")))}<br>{E($"{o.Str("city")}, {o.Str("state")} {o.Str("zip")}")}<br>We'll email you a tracking number when it ships.";
+        var paid = o.Str("payment_status") == "paid" ? "Paid by card." : o.Str("payment_method") == "invoice" ? "Billed to your wholesale account." : "Not paid yet. We'll contact you to take payment, or pay when you pick up.";
+        var body = EmailHtml.P($"Thanks, {o.Str("name").Split(' ')[0]}. We have your order and our team is getting it ready.")
+            + (link == "" ? "" : EmailHtml.Button("View your order", link))
+            + $"<p style=\"margin:0 0 6px;font-weight:700\">Order {E(num)}</p>" + EmailHtml.Table(lines)
+            + $"<p style=\"margin:16px 0 4px;color:#6a6555;font-size:14px\">{E(paid)}</p>"
+            + $"<p style=\"margin:16px 0 12px\">{where}</p>"
+            + EmailHtml.P($"Questions? Call us at {s["shop_phone"]} or reply to this email.");
+        return EmailHtml.Page(s, "We got your order", body);
     }
 
     public static void NotifyShipped(Microsoft.Data.Sqlite.SqliteConnection c, long id)
     {
         var o = c.Row("SELECT * FROM orders WHERE id=$i", ("$i", id))!;
         if (o.Str("tracking") == "") return;
+        var s = Settings.All(c);
+        var link = Site.Url == "" ? "" : $"{Site.Url}/order.html?t={Uri.EscapeDataString(o.Str("token"))}";
+        var html = EmailHtml.Page(s, "Your order is on its way",
+            EmailHtml.P($"Good news, {o.Str("name").Split(' ')[0]}. Order DB-{1000 + id} shipped with {o.Str("carrier")}.")
+            + EmailHtml.Table(new[] { ("Carrier", o.Str("carrier"), false), ("Tracking number", o.Str("tracking"), true) })
+            + EmailHtml.Button("Track your package", TrackUrl(o))
+            + (link == "" ? "" : $"<p style=\"margin:0 0 12px\"><a href=\"{System.Net.WebUtility.HtmlEncode(link)}\" style=\"color:#156b35\">View your order</a></p>")
+            + EmailHtml.P($"Thank you for shopping with us. Questions? Call {s["shop_phone"]}."));
         Mail.Send(o.Str("email"), $"Your order DB-{1000 + id} has shipped",
-            $"Good news, {o.Str("name")} - your order shipped with {o.Str("carrier")}.\n\nTracking number: {o.Str("tracking")}\nTrack it: {TrackUrl(o)}\n\nDawah Bookshop");
+            $"Good news, {o.Str("name")}. Your order shipped with {o.Str("carrier")}.\n\nTracking number: {o.Str("tracking")}\nTrack it: {TrackUrl(o)}\n" + (link == "" ? "" : $"Your order: {link}\n") + "\nDawah Bookshop", html);
+    }
+
+    // Preview of the customer emails for staff (Settings > email preview), built from the latest real order.
+    public static string? PreviewHtml(Microsoft.Data.Sqlite.SqliteConnection c, string which)
+    {
+        var o = c.Row("SELECT * FROM orders WHERE status!='pending_payment' ORDER BY id DESC LIMIT 1");
+        if (o is null) return null;
+        var s = Settings.All(c);
+        var link = $"{Site.Url}/order.html?t={Uri.EscapeDataString(o.Str("token"))}";
+        if (which != "shipped") return CustomerOrderHtml(c, o, s, $"DB-{1000 + o.Long("id")}", link);
+        return EmailHtml.Page(s, "Your order is on its way", EmailHtml.P($"Good news, {o.Str("name").Split(' ')[0]}. Order DB-{1000 + o.Long("id")} shipped with UPS.")
+            + EmailHtml.Table(new[] { ("Carrier", "UPS", false), ("Tracking number", "1Z999AA10123456784", true) }) + EmailHtml.Button("Track your package", "https://www.ups.com/track?tracknum=1Z999AA10123456784")
+            + $"<p style=\"margin:0 0 12px\"><a href=\"{System.Net.WebUtility.HtmlEncode(link)}\" style=\"color:#156b35\">View your order</a></p>");
     }
 
     public static string TrackUrl(Dictionary<string, object?> o)

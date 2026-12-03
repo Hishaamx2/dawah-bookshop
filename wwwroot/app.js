@@ -16,6 +16,7 @@ const ICONS = {
   drop: '<path d="M12 3s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   camera: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5" fill="currentColor"/>',
 };
 // "@name" from an Instagram profile link.
@@ -86,15 +87,63 @@ function navMenus() {
   document.addEventListener('click', e => $$('.dd.open').forEach(dd => { if (!dd.contains(e.target)) { dd.classList.remove('open'); dd.querySelector('.ddbtn').setAttribute('aria-expanded', false); } }));
 }
 
+// "Secure checkout" line with the cards we take (cart, checkout and footer). Card marks only show when card
+// payments are on (Stripe); otherwise it says how paying works instead.
+function payMarks(cfg) {
+  if (!cfg?.card_payments) return `<div class="paymarks">${icon('lock')}<span>Secure ordering. We confirm by phone, or you pay at pickup.</span></div>`;
+  const marks = `<span class="pm visa">VISA</span><span class="pm mc" aria-label="Mastercard"><i></i><i></i></span><span class="pm amex">AMEX</span><span class="pm disc">DISC<b></b>VER</span>`;
+  return `<div class="paymarks">${icon('lock')}<span>Secure checkout by Stripe</span><span class="pms" aria-label="We accept Visa, Mastercard, American Express and Discover">${marks}</span></div>`;
+}
+
+// Suggestions under the header search box as you type: shop products and Oil Library scents (from /api/search).
+// Arrow keys move through them, Enter opens one, Escape closes. Pressing Enter in the box opens the full results page.
+function searchSuggest() {
+  const input = $('#hq'), box = $('#suggest');
+  let timer, seq = 0;
+  const close = () => { box.hidden = true; input.setAttribute('aria-expanded', 'false'); };
+  const links = () => $$('a', box);
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) { close(); return; }
+    timer = setTimeout(async () => {
+      const mine = ++seq;
+      const r = await api('/api/search?limit=5&q=' + encodeURIComponent(q)).catch(() => null);
+      if (!r || mine !== seq || input.value.trim() !== q) return;
+      const prod = r.products.map(p => `<a role="option" href="/product.html?id=${p.id}">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<span class="ph"></span>'}<span><b>${esc(p.name)}</b><small>${esc(p.category)}</small></span><em>${p.sizes > 1 ? 'from ' : ''}${money(p.price_cents)}</em></a>`).join('');
+      const oils = r.scents.map(s => `<a role="option" href="/oils.html?section=${esc(s.section)}&q=${encodeURIComponent(s.name)}"><span class="ph oil"></span><span><b>${esc(s.name)}</b><small>${esc(s.label)}</small></span><em>from ${money(Math.min(...s.options.map(o => o.price_cents)))}</em></a>`).join('');
+      const total = r.total_products + r.total_scents;
+      box.innerHTML = total ? (prod ? `<div class="sg-h">Shop</div>${prod}` : '') + (oils ? `<div class="sg-h">Oil Library</div>${oils}` : '')
+          + `<a class="sg-all" role="option" href="/search.html?q=${encodeURIComponent(q)}">See all ${total} result${total === 1 ? '' : 's'} for &ldquo;${esc(q)}&rdquo; &rarr;</a>`
+        : `<p class="sg-none">Nothing found for &ldquo;${esc(q)}&rdquo;. Call us, we may still have it.</p>`;
+      box.hidden = false; input.setAttribute('aria-expanded', 'true');
+    }, 160);
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key === 'ArrowDown' && !box.hidden && links().length) { e.preventDefault(); links()[0].focus(); }
+  });
+  box.addEventListener('keydown', e => {
+    const l = links(), i = l.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); l[Math.min(i + 1, l.length - 1)]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); i <= 0 ? input.focus() : l[i - 1].focus(); }
+    else if (e.key === 'Escape') { close(); input.focus(); }
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.hsearch')) close(); });
+  input.form.addEventListener('submit', e => { if (!input.value.trim()) e.preventDefault(); });
+}
+
 // Collapse size options (rows sharing `grp`) into one shop item: { key, name, category, image, description, options[] }.
 function groupProducts(prods) {
   const items = [], byKey = {};
   for (const p of prods) {
     const key = p.grp ? 'g:' + p.grp : 'p:' + p.id;
     let it = byKey[key];
-    if (!it) { it = byKey[key] = { key, name: p.name, category: p.category, image: p.image, description: p.description, featured: false, options: [] }; items.push(it); }
+    if (!it) { it = byKey[key] = { key, name: p.name, category: p.category, image: p.image, description: p.description, featured: false, best_seller: false, sold: 0, options: [] }; items.push(it); }
     it.options.push(p);
     it.featured ||= p.featured;
+    it.best_seller ||= !!p.best_seller;
+    it.sold = Math.max(it.sold, p.sold || 0);
     if (!it.image && p.image) it.image = p.image;
   }
   items.forEach(it => it.options.sort((a, b) => a.opt_sort - b.opt_sort));
@@ -124,9 +173,10 @@ async function mountChrome(active) {
       <span><span class="hide-sm">${esc(shop.address)} &middot; </span><a href="tel:${esc(tel(shop.phone))}">${esc(shop.phone)}</a></span></div></div>
     <header class="site"><div class="wrap">
       <a class="brand" href="/"><img src="/img/logo.png" alt="">Dawah Bookshop</a>
-      <form class="hsearch" action="/shop.html" role="search"><label for="hq" class="sr">Search the shop</label>
-        <input id="hq" name="q" type="search" placeholder="Search sage, shea, oils&hellip;" value="${esc(new URLSearchParams(location.search).get('q') || '')}">
-        <button aria-label="Search">${icon('search')}</button></form>
+      <form class="hsearch" action="/search.html" role="search"><label for="hq" class="sr">Search the shop and Oil Library</label>
+        <input id="hq" name="q" type="search" autocomplete="off" placeholder="Search oils, shea, soap&hellip;" value="${esc(active === 'search' ? new URLSearchParams(location.search).get('q') || '' : '')}"
+          role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
+        <button aria-label="Search">${icon('search')}</button><div class="suggest" id="suggest" role="listbox" hidden></div></form>
       <button class="menu" aria-label="Menu" aria-expanded="false">${icon('menu')}</button>
       <nav class="main" id="nav">
         <div class="dd" data-dd="shop"><a href="/shop.html" ${cur('shop')}>Shop</a><button class="ddbtn" aria-expanded="false" aria-label="Shop categories"></button><div class="ddpanel"></div></div>
@@ -145,19 +195,20 @@ async function mountChrome(active) {
   if (goog?.url) window.GOOGLE_URL = goog.url;
   document.body.insertAdjacentHTML('beforeend', `
     <footer class="site"><div class="wrap"><div class="cols">
-      <div><h3>Dawah Bookshop</h3><p>Wholesale &amp; retail books, oils, incense, sage, shea butter and more. Family-run on Crenshaw for over 50 years.</p>
+      <div><h3>Dawah Bookshop</h3><p>Wholesale &amp; retail books, oils, incense, shea butter, soaps and more. Family-run on Crenshaw for over 50 years.</p>
         <div class="chiprow">${goog?.url && goog.rating ? `<a class="yelpchip" href="${esc(goog.url)}" target="_blank" rel="noopener">${stars(+goog.rating)} <strong>${esc(goog.rating)}</strong> ${goog.count ? esc(goog.count) + ' reviews ' : ''}on Google</a>` : ''}
         ${cfg?.instagram_url ? `<a class="yelpchip" href="${esc(cfg.instagram_url)}" target="_blank" rel="noopener">${icon('camera')} ${esc(igHandle(cfg.instagram_url))} on Instagram</a>` : ''}</div></div>
       <div><h3>Visit</h3><p>${esc(shop.address)}<br><a href="tel:${esc(tel(shop.phone))}">${esc(shop.phone)}</a><br><a href="mailto:${esc(shop.email)}">${esc(shop.email)}</a></p>
         <p class="small">Mon&ndash;Thu 10&ndash;6 &middot; Fri 10&ndash;1, 2:15&ndash;6 &middot; Sat 10&ndash;3</p></div>
-      <div><h3>Shop</h3><p><a href="/shop.html">All products</a><br><a href="/wholesale.html">Wholesale</a><br><a href="/faq.html">FAQ</a><br><a href="/contact.html">Contact us</a></p></div>
+      <div><h3>Shop</h3><p><a href="/shop.html">All products</a><br><a href="/oils.html">Oil Library</a><br><a href="/wholesale.html">Wholesale</a><br><a href="/about.html">Our Story</a><br><a href="/faq.html">FAQ</a><br><a href="/contact.html">Contact us</a></p></div>
       <div><h3>Policies</h3><p><a href="/policies.html#shipping">Shipping</a><br><a href="/policies.html#returns">Returns &amp; exchanges</a><br><a href="/policies.html#privacy">Privacy</a><br><a href="/policies.html#terms">Terms</a></p>
         <p>${[cfg?.instagram_url && `<a href="${esc(cfg.instagram_url)}" target="_blank" rel="noopener">Instagram</a>`, cfg?.google_reviews_url && `<a href="${esc(cfg.google_reviews_url)}" target="_blank" rel="noopener">Google</a>`].filter(Boolean).join(' &middot; ')}</p></div>
     </div><div class="legal"><span>Essential oils and body oils are not sold to diagnose, prescribe, or treat any disease or injury. If you have a health concern, consult a physician. &copy; ${new Date().getFullYear()} Dawah Bookshop. <a href="/admin/">Staff</a></span>
-      <span class="credit">Website by <a href="https://hishaamabdul.dev/" target="_blank" rel="noopener">Hishaam Abdul Muhaimin</a></span></div></div></footer>`);
+      ${payMarks(cfg)}<span class="credit">Website by <a href="https://hishaamabdul.dev/" target="_blank" rel="noopener">Hishaam Abdul Muhaimin</a></span></div></div></footer>`);
 
   $('.menu').onclick = e => { const o = $('#nav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); };
   navMenus();
+  searchSuggest();
   $('#cartbtn').onclick = openCart; $('#closecart').onclick = closeCart; $('#scrim').onclick = closeCart;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
   Cart.on(() => { updateBadge(); if ($('#drawer').classList.contains('open')) renderCart(); });
@@ -250,7 +301,7 @@ async function renderCart() {
   foot.innerHTML = `<div class="totals"><div class="grand"><span>Subtotal</span><span>${money(sub)}</span></div></div>
     <p class="small muted" style="margin:6px 0 12px">Shipping and tax are calculated at checkout.</p>
     ${short ? `<div class="alert info small">Wholesale orders have a ${money(cfg.wholesale_min_cents)} minimum. Add ${money(cfg.wholesale_min_cents - sub)} more.</div>` : ''}
-    <a class="btn" style="width:100%" href="/checkout.html" ${short ? 'aria-disabled="true" onclick="return false"' : ''}>Checkout</a>`;
+    <a class="btn" style="width:100%" href="/checkout.html" ${short ? 'aria-disabled="true" onclick="return false"' : ''}>Checkout</a>${payMarks(cfg)}`;
   $$('[data-d]', box).forEach(b => b.onclick = () => Cart.setQty(+b.dataset.id, (Cart.get()[b.dataset.id] || 0) + +b.dataset.d));
   $$('[data-rm]', box).forEach(b => b.onclick = () => Cart.setQty(+b.dataset.rm, 0));
 }
@@ -295,7 +346,7 @@ function productCard(it) {
   const price = multi ? `${same ? '' : '<span class="from">from</span> '}${money(Math.min(...prices))}` : money(p.price_cents) + (wholesale ? `<s>${money(p.retail_cents)}</s>` : '');
   const inStock = it.options.some(o => o.in_stock);
   const pick = multi ? `<label class="sr" for="opt${p.id}">Size</label><select class="optsel" id="opt${p.id}">${it.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : ' (out)'}</option>`).join('')}</select>` : '';
-  return `<article class="card${it.image ? '' : ' nophoto'}"><a class="img" href="/product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${photo(it)}</a>
+  return `<article class="card${it.image ? '' : ' nophoto'}">${it.best_seller ? '<span class="bsbadge">Best seller</span>' : ''}<a class="img" href="/product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${photo(it)}</a>
     <div class="body"><div class="cat">${esc(it.category)}</div><h3><a href="/product.html?id=${p.id}">${esc(it.name)}</a></h3>${rating}
     <div class="price">${price}</div>${deal}${pick}
     <div class="buy">${inStock ? `<button class="btn sm" data-add="${p.id}" data-multi="${multi ? 1 : ''}">Add to cart</button>` : '<span class="badge grey">Out of stock</span>'}</div></div></article>`;

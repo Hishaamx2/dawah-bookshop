@@ -4,11 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dawah Bookshop | Crenshaw, Los Angeles</title>
 <meta name="description" content="Books, incense and body oils, sage, palo santo, shea butter, bitters and more. Wholesale and retail on Crenshaw Blvd for over 50 years. Ships nationwide.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Dawah Bookshop | Crenshaw, Los Angeles">
-<meta property="og:description" content="Sage, shea butter, oils, incense, bitters and more. Family-run on Crenshaw for over 50 years. Ships nationwide, wholesale welcome.">
-<meta property="og:image" content="/img/storefront.webp">
-<link rel="icon" href="/img/logo.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&family=Oswald:wght@600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
@@ -130,6 +126,9 @@
     'Soap': 'African black soap, Dudu-Osun and herbal bars for face and body.',
     'Hair Care': 'Chebe, batana and castor oil care for natural hair.',
   };
+  const PICKS = {
+    'Bitters & Herbal Remedies': ['Sea Moss Gel', 'Herboganic Sea Moss Gummies (60 ct)', 'Moringa Bitters (Extra Strong)', 'Black Seed Bitters'],
+  };
   const order = [...Object.keys(BLURB), ...cats.filter(c => !(c in BLURB))];
   const rows = order.map(c => {
     const all = items.filter(p => p.category === c);
@@ -137,7 +136,16 @@
     // Rank: best sellers, then ones named for the section ("Bitters..." leads with a bitters), then anything with a photo.
     const word = c.split(/[\s&]+/)[0].toLowerCase();
     const score = p => (p.featured ? 4 : 0) + (p.name.toLowerCase().includes(word) ? 2 : 0) + (p.image ? 1 : 0);
-    const pick = all.map((p, i) => [p, score(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).slice(0, 4).map(x => x[0]);
+    // Hand-picked products lead a row (by name; any that are renamed or removed are skipped). At most 2 best sellers per
+    // row, so the badge still stands out; the rest of the row is filled with other products.
+    const ranked = [...(PICKS[c] || []).map(n => all.find(p => p.name === n)).filter(Boolean),
+      ...all.map((p, i) => [p, score(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0])];
+    const pick = [];
+    for (const p of ranked) {
+      if (pick.length === 4) break;
+      if (pick.includes(p) || p.best_seller && pick.filter(x => x.best_seller).length >= 2) continue;
+      pick.push(p);
+    }
     const s = document.createElement('section');
     s.className = 'block catrow';
     s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>${esc(c)}</h2>${BLURB[c] ? `<p class="muted">${esc(BLURB[c])}</p>` : ''}</div>
@@ -212,10 +220,14 @@ function banner(slides) {
   if (!slides.length) return;
   $('#banner').hidden = false;
   const tr = $('#slides'), n = slides.length;
-  tr.innerHTML = slides.map((s, i) => `<article class="slide" aria-roledescription="slide" aria-label="${i + 1} of ${n}" style="--bg:url('${esc(s.image)}')">
+  // Only the first slide's photo loads right away; the others wait until the page has finished loading (faster on phones).
+  tr.innerHTML = slides.map((s, i) => `<article class="slide" aria-roledescription="slide" aria-label="${i + 1} of ${n}" data-bg="${esc(s.image)}"${i ? '' : ` style="--bg:url('${esc(s.image)}')"`}>
     <div class="stext">${s.tag ? `<div class="eyebrow">${esc(s.tag)}</div>` : ''}<h2>${esc(s.title)}</h2>${s.text ? `<p>${esc(s.text)}</p>` : ''}
       ${s.button ? `<a class="btn gold" href="${esc(s.link)}">${esc(s.button)} &rarr;</a>` : ''}</div>
     <a class="simg" href="${esc(s.link)}" tabindex="-1" aria-hidden="true"><img src="${esc(s.image)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a></article>`).join('');
+  const later = () => setTimeout(() => $$('#slides .slide[data-bg]').forEach(el => el.style.setProperty('--bg', `url("${el.dataset.bg.replace(/["\\]/g, '\\$&')}")`)), 300);
+  const firstImg = tr.querySelector('img');
+  firstImg.complete ? later() : (firstImg.addEventListener('load', later, { once: true }), firstImg.addEventListener('error', later, { once: true }));
   const multi = n > 1;
   $('#sprev').hidden = $('#snext').hidden = !multi;
   $('#sdots').innerHTML = multi ? slides.map((s, i) => `<button aria-label="Show slide ${i + 1}: ${esc(s.title)}"></button>`).join('') : '';
