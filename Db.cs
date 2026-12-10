@@ -151,6 +151,34 @@ public static class Db
         Catalog.RestoreWholesale2026(c);
         Catalog.RegroupCategories2026(c);
         Catalog.SplitSoaps2026(c);
+        Catalog.AddRollOns2026(c);
+        Catalog.AddSizes2026(c);
+        Catalog.ImportShopDec2026(c);
+
+        // Once: Incense Sticks & Cones and Burners & Diffusers had one product each; they share one section now.
+        if (c.Row("SELECT value FROM settings WHERE key='incense_diffusers_2026'") is null)
+        {
+            c.Exec("UPDATE products SET category='Incense & Diffusers' WHERE category IN ('Incense Sticks & Cones','Burners & Diffusers')");
+            c.Exec("INSERT INTO settings(key,value) VALUES('incense_diffusers_2026','1')");
+        }
+
+        // Once: the Satya incense scents become their own products (each its own card and photo) instead of one card with a
+        // scent picker. (African Black Soap keeps its size picker.)
+        if (c.Row("SELECT value FROM settings WHERE key='split_groups_2026'") is null)
+        {
+            c.Exec("UPDATE products SET name = 'Satya ' || opt || ' Incense (15 g)', grp='', opt='' WHERE grp='Satya Incense (15 g)'");
+            c.Exec("INSERT INTO settings(key,value) VALUES('split_groups_2026','1')");
+        }
+
+        // Once: each aroma diffuser becomes its own product (own card and photo) instead of one card with a style picker,
+        // and the two Satya boxes photographed lying flat get upright photos like the other three.
+        if (c.Row("SELECT value FROM settings WHERE key='split_diffusers_2026'") is null)
+        {
+            c.Exec("UPDATE products SET name = 'Aroma Diffuser (' || opt || ')', grp='', opt='' WHERE grp='Aroma Diffuser' AND library=''");
+            c.Exec("UPDATE products SET image='/img/shop/satya-lavender-upright.jpg' WHERE image='/img/shop/satya-lavender.jpg'");
+            c.Exec("UPDATE products SET image='/img/shop/satya-dragons-blood-upright.jpg' WHERE image='/img/shop/satya-dragons-blood.jpg'");
+            c.Exec("INSERT INTO settings(key,value) VALUES('split_diffusers_2026','1')");
+        }
 
         // Once: swap the old banner slides for the 2026 close-ups (soaps, shea, bitters). Edits made in Settings afterwards stick.
         if (c.Row("SELECT value FROM settings WHERE key='slides_2026'") is null)

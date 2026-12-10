@@ -54,6 +54,9 @@ nav.main a:hover { color: var(--green-d); text-decoration: underline; text-decor
 nav.main a[aria-current] { color: var(--green-d); font-weight: 700; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .cartbtn { position: relative; background: var(--green); color: #fff; border: 0; border-radius: 4px; padding: .55em 1.1em; font: 600 .95rem var(--sans); cursor: pointer; display: inline-flex; gap: .5em; align-items: center; }
 .cartbtn .n { background: var(--gold); color: #1b1303; border-radius: 4px; min-width: 1.5em; padding: 0 .4em; font-size: .8rem; line-height: 1.5em; text-align: center; }
+/* Phone cart button: in the header bar beside the menu button; the nav's own cart button is hidden inside the menu there. */
+.cartbtn-m { display: none; padding: .45em .7em; gap: .4em; }
+.cartbtn-m .icon { width: 21px; height: 21px; stroke-width: 2; }
 .menu { display: none; background: none; color: var(--red); border: 1px solid var(--line); border-radius: 4px; padding: .5em .7em; font-size: 1.1rem; cursor: pointer; }
 .brand, nav.main a { white-space: nowrap; }
 /* Dropdowns under Shop and Oil Library. */
@@ -76,11 +79,20 @@ nav.main .ddpanel a { display: flex; justify-content: space-between; gap: 16px; 
   .ddpanel { position: static; flex-basis: 100%; min-width: 0; margin: 0 0 6px 14px; padding: 4px 0 4px 8px; border: 0; border-left: 2px solid var(--line); border-radius: 0; box-shadow: none; background: none; }
 }
 @media (max-width: 960px) {
-  .menu { display: block; margin-left: auto; }
+  .menu { display: block; }
+  .cartbtn-m { display: inline-flex; margin-left: auto; }
+  nav.main .cartbtn { display: none; }
   nav.main { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--cream); flex-direction: column; align-items: stretch; padding: 10px 16px 16px; border-bottom: 1px solid var(--line); margin: 0; }
   nav.main.open { display: flex; }
   header.site .wrap { position: relative; }
   .brand { font-size: 1.1rem; } .topbar .hide-sm { display: none; }
+  header.site .wrap { column-gap: 10px; }
+}
+/* Narrow phones: a smaller logo so the brand, cart and menu buttons share one row. */
+@media (max-width: 420px) {
+  .brand { gap: 8px; font-size: 1rem; }
+  .brand img { height: 34px; }
+  .cartbtn-m { padding: .4em .6em; }
 }
 
 /* hero */
@@ -212,6 +224,8 @@ section.block.catrow + section.block.catrow > .wrap { border-top: 1px solid var(
 .card .img { aspect-ratio: 1; background: #fff; overflow: hidden; cursor: pointer; border: 1px solid var(--line); border-radius: var(--radius); padding: 0; width: 100%; }
 .card .img img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
 .card:hover .img img { transform: scale(1.04); }
+/* Oil Library cards on the home page: the oil-type photos are 4:3, so show them whole on the cream they were shot on. */
+.oilcard .img { background: #fef8ea; } .oilcard .img img { object-fit: contain; }
 .card .body { padding: 12px 2px 4px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .card .cat { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .card h3 { margin: 0; font-size: 1.05rem; }

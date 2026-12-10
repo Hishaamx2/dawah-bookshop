@@ -1,0 +1,131 @@
+# Second in-store photo shoot, Dec 2026 (photos edited in Photoroom, prices from the shop's "Dawah part 2" notes).
+# Imported once (Catalog.ImportShopDec2026). Unlike the Nov import, nothing else is hidden.
+# Columns: photo | match | category | name | option | price | tier qty | tier price | weight oz | active | pickup only | featured | image | description
+#   match: blank = new product; "name" or "name~option" = update that product; "img:/img/shop/x.jpg" = every product using that photo.
+#   category "=": only swap the photo (price and everything else stay as they are).
+#   category "oil:<section>": Oil Library scent named in `name`: give every size this photo; price (if any) is the first size's price;
+#     a scent that isn't in the library yet is added with that first size.
+#   Price 0 means the shop hasn't priced it yet: it shows at $0.00 marked "Call for price" and can't be added to the cart.
+
+# Bitters: same products, cleaner photos (no price stickers).
+IMG_0550|img:/img/shop/dandelion-detox.jpg|=||||||||||dandelion-detox-2|
+IMG_0552|img:/img/shop/sea-moss-bitters.jpg|=||||||||||sea-moss-bitters-2|
+IMG_0553|img:/img/shop/bullamatardi-bitters.jpg|=||||||||||bullamatardi-bitters-2|
+IMG_0555|img:/img/shop/attote-plus.jpg|=||||||||||attote-plus-2|
+IMG_0556|img:/img/shop/flat-belly-bitters.jpg|=||||||||||flat-belly-bitters-2|
+IMG_0557|img:/img/shop/moringa-living-bitters.jpg|=||||||||||moringa-living-bitters-2|
+IMG_0558|img:/img/shop/ginger-living-bitters.jpg|=||||||||||ginger-living-bitters-2|
+IMG_0559|img:/img/shop/power-bitters.jpg|=||||||||||power-bitters-2|
+IMG_0560|img:/img/shop/slim-fit-tea.jpg|=||||||||||slim-fit-tea-2|
+IMG_0561|img:/img/shop/moringa-bitters.jpg|=||||||||||moringa-bitters-2|
+IMG_0562|img:/img/shop/herbal-tonic.jpg|=||||||||||herbal-tonic-2|
+IMG_0564|img:/img/shop/men-stamina-bitters.jpg|=||||||||||men-stamina-bitters-2|
+IMG_0565|img:/img/shop/soursop-plus-bitters.jpg|=||||||||||soursop-plus-bitters-2|
+
+# Soap
+IMG_0518|African Black Soap~Large|=||||||||||african-black-soap-large|
+IMG_0520|African Black Soap~10 lb|Soap|African Black Soap|10 lb|40|||165|1|||african-black-soap-10lb|Raw African black soap. The 10 lb option is one big block.
+IMG_0522|Ninon African Black Soap|Soap|Ninon African Black Soap||3.50|2|3|6|1|||ninon-african-black-soap-2|Ninon African black soap with shea butter, aloe vera and vitamin E, 5 oz bar. 2 or more for $3 each.
+IMG_0521||Soap|Ninon Multi Butter Soap||3.50|2|3|6|1|||ninon-multi-butter-soap|Ninon soap with shea butter, cocoa butter, mango butter and vitamin E, 5 oz bar. 2 or more for $3 each.
+IMG_0523||Soap|Ninon Shea Butter Soap||3.50|2|3|6|1|||ninon-shea-butter-soap|Ninon shea butter soap with black seed oil and colloidal oatmeal, 5 oz bar. 2 or more for $3 each.
+IMG_0524||Soap|Ninon Eucalyptus Peppermint Soap||3.50|2|3|6|1|||ninon-eucalyptus-peppermint-soap|Ninon eucalyptus and peppermint soap, 5 oz bar. 2 or more for $3 each.
+IMG_0526||Soap|Ninon Lemongrass & Tea Tree Soap||3.50|2|3|6|1|||ninon-lemongrass-tea-tree-soap|Ninon lemongrass and tea tree soap, 5 oz bar. 2 or more for $3 each.
+IMG_0527||Soap|Ninon Coconut & Papaya Soap||3.50|2|3|6|1|||ninon-coconut-papaya-soap|Ninon coconut and papaya soap, 5 oz bar. 2 or more for $3 each.
+IMG_0528||Soap|Fleur's Eucalyptus & Tea Tree Glycerin Soap||3.50|2|3|4|1|||fleurs-eucalyptus-tea-tree-soap|Fleur's eucalyptus and tea tree glycerin soap, 75 g. 2 or more for $3 each.
+
+# Body care
+IMG_0419||Shea Butter & Body Care|Herboganic Herbal Rub|Black Seed|5|||3|1|||herboganic-rub-black-seed|Herboganic herbal rub in a small jar.
+IMG_0420||Shea Butter & Body Care|Herboganic Herbal Rub|Turmeric|5|||3|1|||herboganic-rub-turmeric|Herboganic herbal rub in a small jar.
+IMG_0445|Essential Palace Organic Deodorant~Jamaican Black Castor Oil|Shea Butter & Body Care|Essential Palace Organic Deodorant|Jamaican Black Castor Oil|10|||4|1|||deodorant-jamaican-black-castor|Essential Palace organic deodorant, 2.65 oz. 24-hour odor protection; free from alcohol, parabens and aluminum.
+IMG_0446|Essential Palace Organic Deodorant~African Chamomile|Shea Butter & Body Care|Essential Palace Organic Deodorant|African Chamomile|10|||4|1|||deodorant-african-chamomile|Essential Palace organic deodorant, 2.65 oz. 24-hour odor protection; free from alcohol, parabens and aluminum.
+IMG_0447|Essential Palace Organic Deodorant~Coconut & Papaya|Shea Butter & Body Care|Essential Palace Organic Deodorant|Coconut & Papaya|10|||4|1|||deodorant-coconut-papaya|Essential Palace organic deodorant, 2.65 oz. 24-hour odor protection; free from alcohol, parabens and aluminum.
+IMG_0448|Essential Palace Organic Deodorant~Pomegranate with Fig|Shea Butter & Body Care|Essential Palace Organic Deodorant|Pomegranate with Fig|10|||4|1|||deodorant-pomegranate-fig|Essential Palace organic deodorant, 2.65 oz. 24-hour odor protection; free from alcohol, parabens and aluminum.
+IMG_0449|Essential Palace Organic Deodorant~Black Elderberry with Ginger|Shea Butter & Body Care|Essential Palace Organic Deodorant|Black Elderberry with Ginger|10|||4|1|||deodorant-elderberry-ginger|Essential Palace organic deodorant, 2.65 oz. 24-hour odor protection; free from alcohol, parabens and aluminum.
+IMG_0450|Essential Palace Organic Deodorant~Oat Meal with Ylang Ylang|Shea Butter & Body Care|Essential Palace Organic Deodorant|Oat Meal with Ylang Ylang|10|||4|1|||deodorant-oatmeal-ylang-ylang|Essential Palace organic deodorant, 2.65 oz. 24-hour odor protection; free from alcohol, parabens and aluminum.
+IMG_0451|Essential Palace Organic Deodorant~Sea Moss with Raspberry|Shea Butter & Body Care|Essential Palace Organic Deodorant|Sea Moss with Raspberry|10|||4|1|||deodorant-sea-moss-raspberry|Natural sea moss and raspberry deodorant, 2.65 oz. Free from alcohol, parabens and aluminum.
+IMG_0466|Harlem Shea Butter Body Lotion|Shea Butter & Body Care|Harlem Body Lotion (16 oz)|Shea Butter|0|||18|1|||harlem-lotion-shea|Harlem Fragrance body lotion, 16.23 oz (480 ml).
+IMG_0460||Shea Butter & Body Care|Harlem Body Lotion (16 oz)|Mango Butter|0|||18|1|||harlem-lotion-mango|Harlem Fragrance body lotion, 16.23 oz (480 ml).
+IMG_0461||Shea Butter & Body Care|Harlem Body Lotion (16 oz)|Lavender|0|||18|1|||harlem-lotion-lavender|Harlem Fragrance body lotion, 16.23 oz (480 ml).
+IMG_0462||Shea Butter & Body Care|Harlem Body Lotion (16 oz)|Coconut|0|||18|1|||harlem-lotion-coconut|Harlem Fragrance body lotion, 16.23 oz (480 ml).
+IMG_0463||Shea Butter & Body Care|Harlem Body Lotion (16 oz)|Turmeric|0|||18|1|||harlem-lotion-turmeric|Harlem Fragrance body lotion, 16.23 oz (480 ml).
+IMG_0464||Shea Butter & Body Care|Harlem Body Lotion (16 oz)|Honey & Black Seed|0|||18|1|||harlem-lotion-honey-black-seed|Harlem Fragrance body lotion, 16.23 oz (480 ml).
+IMG_0572||Shea Butter & Body Care|Pure & Tone Retinol + Rose Facial Cream||10|||4|1|||pure-tone-retinol-rose-cream|Pure & Tone retinol and rose facial cream.
+IMG_0573||Shea Butter & Body Care|Herbist CBD + Manuka Honey Face Cream||10|||4|1|||herbist-cbd-manuka-cream|All Natural Herbist Apothecary face cream with CBD and manuka honey, made with shea butter and argan oil, 2 oz.
+IMG_0574||Shea Butter & Body Care|Herbist Hyaluronic + Collagen Face Cream||10|||4|1|||herbist-hyaluronic-collagen-cream|All Natural Herbist Apothecary face cream with hyaluronic acid and collagen, made with shea butter and argan oil, 2 oz.
+IMG_0589||Shea Butter & Body Care|Dabur Babool Toothpaste (2-pack)||7|||14|1|||babool-toothpaste-2pack|Dabur Babool toothpaste, value pack of two 6.35 oz tubes.
+IMG_0591||Shea Butter & Body Care|Natural Toothpaste|Herbal Plus|5|||7|1|||toothpaste-herbal-plus|Natural toothpaste, 6.5 oz.
+
+# Hair care
+IMG_0452||Hair Care|Harlem Shampoo (16 oz)|Mango Butter|8|||18|1|||harlem-shampoo-mango|Harlem Fragrance shampoo, 16.23 oz (480 ml).
+IMG_0453||Hair Care|Harlem Shampoo (16 oz)|Shea Butter|8|||18|1|||harlem-shampoo-shea|Harlem Fragrance shampoo, 16.23 oz (480 ml).
+IMG_0454||Hair Care|Harlem Shampoo (16 oz)|Bamboo Charcoal|8|||18|1|||harlem-shampoo-charcoal|Harlem Fragrance shampoo, 16.23 oz (480 ml).
+IMG_0455||Hair Care|Harlem Shampoo (16 oz)|Coconut|8|||18|1|||harlem-shampoo-coconut|Harlem Fragrance shampoo, 16.23 oz (480 ml).
+IMG_0456||Hair Care|Harlem Shampoo (16 oz)|Turmeric|8|||18|1|||harlem-shampoo-turmeric|Harlem Fragrance shampoo, 16.23 oz (480 ml).
+IMG_0459||Hair Care|Harlem Shampoo (16 oz)|Honey & Black Seed|8|||18|1|||harlem-shampoo-honey-black-seed|Harlem Fragrance shampoo, 16.23 oz (480 ml).
+IMG_0515||Hair Care|Black Seed Hair Pomade||10|||5|1|||black-seed-hair-pomade|Herboganic black seed hair pomade. Softens and nourishes.
+IMG_0516||Hair Care|Black Seed Herbal Shampoo||10|||6|1|||black-seed-herbal-shampoo|Herboganic black seed herbal shampoo.
+IMG_0517|Moringa Herbal Shampoo|Hair Care|Moringa Herbal Shampoo||10|||6|1|||moringa-herbal-shampoo-2|Herboganic moringa herbal shampoo, 120 ml.
+
+# Herbal teas
+IMG_0587||Bitters & Herbal Remedies|Herboganic Black Seed Herbal Tea||0|||4|1|||black-seed-herbal-tea|Herboganic black seed herbal tea.
+IMG_0588||Bitters & Herbal Remedies|Herboganic Tea of Life Herbal Tea||0|||4|1|||tea-of-life|Herboganic Tea of Life herbal tea, 20 tea bags.
+
+# Prayer items and clothing
+IMG_0509||Books & Prayer Items|Skmei Smart Tasbih Ring||20|||8|1|||skmei-tasbih-ring|Skmei smart tasbih ring with a tasbih counter and reminders for the 5 daily prayer times.
+IMG_0510||Books & Prayer Items|Digital Tasbih Counter||0|||6|1|||digital-tasbih|Handheld digital tasbih counter.
+IMG_0512||Books & Prayer Items|Al-Daffah Thobe (Blue)||50|||24|1|||daffah-thobe-blue|Al-Daffah thobe in blue. Ask us which sizes are in stock.
+IMG_0513||Books & Prayer Items|Al-Qimma Thobe|Light Blue Stripe|0|||24|1|||qimma-thobe-light-blue|Al-Qimma thobe. Ask us which sizes are in stock.
+IMG_0514||Books & Prayer Items|Al-Qimma Thobe|Gray|0|||24|1|||qimma-thobe-gray|Al-Qimma thobe. Ask us which sizes are in stock.
+
+# Diffusers and incense
+IMG_0576|Aroma Diffuser|Incense & Diffusers|Aroma Diffuser|Wood Grain|20|||24|1|||aroma-diffuser-wood|Electric aroma diffuser for essential oils.
+IMG_0577||Incense & Diffusers|Aroma Diffuser|White, Flame Effect|20|||24|1|||aroma-diffuser-flame|Electric aroma diffuser for essential oils.
+IMG_0541||Incense & Diffusers|Satya Incense (15 g)|Lavender|0|||2|1|||satya-lavender|Satya incense sticks, 15 g box.
+IMG_0542||Incense & Diffusers|Satya Incense (15 g)|Dragon's Blood|0|||2|1|||satya-dragons-blood|Satya incense sticks, 15 g box.
+IMG_0543||Incense & Diffusers|Satya Incense (15 g)|Lemon Grass|0|||2|1|||satya-lemon-grass|Satya incense sticks, 15 g box.
+IMG_0544||Incense & Diffusers|Satya Incense (15 g)|Sandalwood|0|||2|1|||satya-sandalwood|Satya incense sticks, 15 g box.
+IMG_0545||Incense & Diffusers|Satya Incense (15 g)|Patchouli|0|||2|1|||satya-patchouli|Satya incense sticks, 15 g box.
+
+# Oil Library, essential & carrier oils: photos of the 4 oz bottles. $20: aloe vera, camphor, arnica, emu, CBD, avocado,
+# oregano, calendula, myrrh. Every other oil in the same bottle is $15.
+IMG_0467||oil:essential|Tea Tree|||||||||oil-tea-tree|
+IMG_0468||oil:essential|Sweet Almond|||||||||oil-sweet-almond|
+IMG_0469||oil:essential|Coconut|||||||||oil-coconut|
+IMG_0470||oil:essential|Olive Oil|||||||||oil-olive|
+IMG_0471||oil:essential|Amla Fruit (Gooseberry)|||||||||oil-amla|
+IMG_0472||oil:essential|Jojoba|||||||||oil-jojoba|
+IMG_0473||oil:essential|Emu|||||||||oil-emu|
+IMG_0474||oil:essential|Aloe Vera|||||||||oil-aloe-vera|
+IMG_0475||oil:essential|Abyssinian|||||||||oil-abyssinian|
+IMG_0476||oil:essential|Sesame Seed|||||||||oil-sesame-seed|
+IMG_0477||oil:essential|Camphor|||||||||oil-camphor|
+IMG_0478||oil:essential|Cassia|||||||||oil-cassia|
+IMG_0480||oil:essential|Carrot|||||||||oil-carrot|
+IMG_0481||oil:essential|Oregano|||||||||oil-oregano|
+IMG_0482||oil:essential|Turmeric|||||||||oil-turmeric|
+IMG_0483||oil:essential|Frankincense|||||||||oil-frankincense|
+IMG_0484||oil:essential|Calendula|||||||||oil-calendula|
+IMG_0485||oil:essential|Sage|||||||||oil-sage|
+IMG_0486||oil:essential|Rosemary|||||||||oil-rosemary|
+IMG_0487||oil:essential|Arnica|||||||||oil-arnica|
+IMG_0488||oil:essential|Apricot|||||||||oil-apricot|
+IMG_0489||oil:essential|Castor|||||||||oil-castor|
+IMG_0490||oil:essential|Peppermint|||||||||oil-peppermint|
+IMG_0491||oil:essential|Jamaican Black Castor|||||||||oil-jamaican-black-castor|
+IMG_0492||oil:essential|Hemp Seed|||||||||oil-hemp-seed|
+IMG_0494||oil:essential|Citronella|||||||||oil-citronella|
+IMG_0495||oil:essential|Myrrh|||||||||oil-myrrh|
+IMG_0496||oil:essential|Neem|||||||||oil-neem|
+IMG_0497||oil:essential|Red Raspberry Seed||15|||||||oil-red-raspberry-seed|
+IMG_0498||oil:essential|Grape Seed||15|||||||oil-grape-seed|
+IMG_0499||oil:essential|Black Seed|||||||||oil-black-seed|
+IMG_0500||oil:essential|Clove|||||||||oil-clove|
+IMG_0501||oil:essential|Vitamin E|||||||||oil-vitamin-e|
+IMG_0502||oil:essential|Moroccan Argan|||||||||oil-argan|
+IMG_0503||oil:essential|Lavender|||||||||oil-lavender|
+IMG_0504||oil:essential|Lemongrass|||||||||oil-lemongrass|
+IMG_0505||oil:essential|CBD|||||||||oil-cbd|
+IMG_0507||oil:essential|Eucalyptus|||||||||oil-eucalyptus|
+IMG_0508||oil:essential|Avocado|||||||||oil-avocado|
+||oil:essential|Helichrysum||15||||||||
+||oil:essential|Vetiver||15||||||||

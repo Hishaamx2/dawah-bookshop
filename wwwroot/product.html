@@ -54,9 +54,9 @@
       <p class="price" style="font-size:1.7rem;margin:14px 0 4px">${money(p.price_cents)}${wholesale ? `<s>${money(p.retail_cents)}</s> <span class="badge gold">Wholesale price</span>` : ''}</p>
       ${p.bundle_qty > 1 ? `<p class="deal" style="font-size:.95rem">Deal: ${p.bundle_qty} for ${money(p.bundle_cents)}, applied automatically in your cart</p>` : ''}
       ${p.tier_qty > 1 && p.tier_cents ? `<p class="deal" style="font-size:.95rem">Buy ${p.tier_qty} or more, mix and match: ${money(p.tier_cents)} each, applied automatically in your cart</p>` : ''}
-      ${opts.length > 1 ? `<div class="sizes" role="group" aria-label="Size">${opts.map(o => `<button class="chip" data-opt="${o.id}" aria-pressed="${o.id === p.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}<small>${money(o.price_cents)}</small></button>`).join('')}</div>` : ''}
+      ${opts.length > 1 ? `<div class="sizes" role="group" aria-label="Size">${opts.map(o => `<button class="chip" data-opt="${o.id}" aria-pressed="${o.id === p.id}" ${o.in_stock || o.no_price ? '' : 'disabled'}>${esc(o.opt)}<small>${money(o.price_cents)}</small></button>`).join('')}</div>` : ''}
       ${p.in_stock ? `<div class="qtyrow"><div class="stepper" aria-label="Quantity"><button id="qm" aria-label="Fewer">&minus;</button><span id="qv">${qty}</span><button id="qp" aria-label="More">+</button></div>
-        <button class="btn" id="add">Add to cart</button><button class="btn ghost" id="buy">Buy now</button></div>` : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>'}
+        <button class="btn" id="add">Add to cart</button><button class="btn ghost" id="buy">Buy now</button></div>` : p.no_price ? '<p><span class="badge grey">Call for price</span> <a href="tel:3232990335">(323) 299-0335</a></p>' : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>'}
       ${paras(p.description)}
       <ul class="perks">
         ${p.pickup_only ? `<li>${icon('store')}<span><strong>Pickup only.</strong> This is a fresh item, so we don't ship it. Choose pickup at checkout.</span></li>`

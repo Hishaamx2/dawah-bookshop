@@ -88,7 +88,7 @@ app.MapGet("/sitemap.xml", (HttpContext ctx) =>
     using var c = Db.Open();
     var b = $"{ctx.Request.Scheme}://{ctx.Request.Host}";
     var urls = new List<string> { "/", "/shop.html", "/oils.html", "/wholesale.html", "/about.html", "/contact.html", "/faq.html", "/policies.html" };
-    urls.AddRange(Catalog.Sections.Select(s => $"/oils.html?section={s.Key}"));
+    urls.AddRange(Catalog.Shelves.Select(s => $"/oils.html?section={s.Key}"));
     // One page per product (the first size of products sold in several sizes).
     urls.AddRange(c.Rows("SELECT MIN(id) id FROM products WHERE active=1 AND library='' GROUP BY CASE WHEN grp='' THEN 'p' || id ELSE 'g' || grp END ORDER BY MIN(sort)")
         .Select(r => $"/product.html?id={r.Long("id")}"));
@@ -228,30 +228,46 @@ app.MapGet("/api/products", (HttpContext ctx, string? ids) =>
         retail_cents = p["price_cents"],
         bundle_qty = cust is null ? p["bundle_qty"] : 0L, bundle_cents = cust is null ? p["bundle_cents"] : 0L,
         tier_qty = cust is null ? p["tier_qty"] : 0L, tier_cents = cust is null ? p["tier_cents"] : 0L,
-        in_stock = p.Long("in_stock") == 1, featured = p.Long("featured") == 1, pickup_only = p.Long("pickup_only") == 1,
+        // A $0 product is shown (the shop hasn't priced it yet) but can't be bought: it reads as "call for price".
+        in_stock = p.Long("in_stock") == 1 && p.Long("price_cents") > 0, no_price = p.Long("price_cents") <= 0,
+        featured = p.Long("featured") == 1, pickup_only = p.Long("pickup_only") == 1,
         };
     }).ToList());
 });
 
-// Oil Library: one entry per scent with its sizes. ?section=incense|sale|body|designer|essential|arabian
+// Oil Library: one entry per scent with its sizes. ?section=incense|body|essential (old keys sale/designer map to their shelf)
 app.MapGet("/api/library", (HttpContext ctx, string? section) =>
 {
     using var c = Db.Open();
-    var counts = c.Rows("SELECT library, COUNT(DISTINCT grp) n FROM products WHERE active=1 AND library!='' GROUP BY library")
-        .ToDictionary(r => r.Str("library"), r => r.Long("n"));
-    var sections = Catalog.Sections.Where(s => counts.ContainsKey(s.Key))
-        .Select(s => new { key = s.Key, label = s.Label, sizes = s.Sizes, count = counts[s.Key], description = s.Description }).ToList();
-    var sec = Catalog.Sections.FirstOrDefault(s => s.Key == section);
-    if (sec is null) return Results.Json(new { sections, scents = Array.Empty<object>() });
+    var stats = c.Rows("SELECT library, COUNT(DISTINCT grp) n, COALESCE(MIN(CASE WHEN price_cents>0 THEN price_cents END), 0) lo FROM products WHERE active=1 AND library!='' AND " + Catalog.OilShown + " GROUP BY library")
+        .ToDictionary(r => r.Str("library"));
+    // One entry per shelf (see Catalog.Shelves). from_cents: the cheapest size, for the "from $X" on the landing cards.
+    var sections = Catalog.Shelves.Where(s => s.Parts.Any(stats.ContainsKey)).Select(s =>
+    {
+        var parts = s.Parts.Where(stats.ContainsKey).Select(p => stats[p]).ToList();
+        var prices = parts.Select(p => p.Long("lo")).Where(v => v > 0).ToList();
+        return new
+        {
+            key = s.Key, label = s.Label, sizes = Catalog.Sections.First(x => x.Key == s.Parts[0]).Sizes,
+            count = parts.Sum(p => p.Long("n")), from_cents = prices.Count > 0 ? prices.Min() : 0, description = s.Description,
+            // How many scents come from each part, e.g. { incense: 329, sale: 106 }, for filters like "On sale".
+            parts = s.Parts.Where(stats.ContainsKey).ToDictionary(p => p, p => stats[p].Long("n")),
+        };
+    }).ToList();
+    var shelf = Catalog.ShelfOf(section);
+    if (shelf is null) return Results.Json(new { sections, scents = Array.Empty<object>() });
     var cust = Auth.Customer(ctx, c);
     var disc = Pricing.Discount(Settings.All(c));
-    var rows = c.Rows("SELECT * FROM products WHERE active=1 AND library=$l ORDER BY grp COLLATE NOCASE, opt_sort", ("$l", sec.Key));
-    var scents = rows.GroupBy(r => r.Str("grp")).Select(g => new
+    var rows = c.Rows($"SELECT * FROM products WHERE active=1 AND {Catalog.OilShown} AND library IN ({string.Join(",", shelf.Parts.Select((_, i) => "$l" + i))}) ORDER BY grp COLLATE NOCASE, library, opt_sort",
+        shelf.Parts.Select((p, i) => ("$l" + i, (object)p)).ToArray());
+    // Grouped by section too, so a scent sold both at full price and on sale shows as two rows.
+    var scents = rows.GroupBy(r => (r.Str("library"), r.Str("grp"))).Select(g => new
     {
-        name = g.Key, note = g.First().Str("note"),
+        name = g.Key.Item2, part = g.Key.Item1, note = g.First().Str("note"),
+        image = g.Select(p => p.Str("image")).FirstOrDefault(i => i != "") ?? Catalog.OilColorImage(g.Key.Item1, g.Key.Item2),
         options = g.Select(p => new { id = p["id"], opt = p["opt"], price_cents = Pricing.UnitCents(p, cust is not null, disc), in_stock = p.Long("in_stock") == 1 }).ToList(),
     }).ToList();
-    return Results.Json(new { sections, section = sec.Key, scents });
+    return Results.Json(new { sections, section = shelf.Key, scents });
 });
 
 // One search for the shop and the Oil Library (the search box at the top of every page).
@@ -272,7 +288,8 @@ app.MapGet("/api/search", (HttpContext ctx, string? q, int? limit) =>
         .Select(g => (Rows: g.ToList(), Name: g.Key[0] == 'g' ? g.First().Str("grp") : g.First().Str("name")))
         .Select(x => (x.Rows, x.Name, Score: Search.Score(x.Name, $"{x.Name} {x.Rows[0].Str("category")} {x.Rows[0].Str("description")}", words, phrase)))
         .Where(x => x.Score > 0).OrderByDescending(x => x.Score).ToList();
-    var scents = c.Rows("SELECT * FROM products WHERE active=1 AND library!='' ORDER BY grp COLLATE NOCASE, opt_sort")
+    var scents = c.Rows("SELECT * FROM products WHERE active=1 AND library!='' AND " + Catalog.OilShown + " ORDER BY grp COLLATE NOCASE, opt_sort")
+        .Where(p => Catalog.ShownSections.Contains(p.Str("library")))
         .GroupBy(p => (p.Str("library"), p.Str("grp")))
         .Select(g => (Rows: g.ToList(), Score: Search.Score(g.Key.Item2, $"{g.Key.Item2} {g.First().Str("note")} {labels.GetValueOrDefault(g.Key.Item1)}", words, phrase)))
         .Where(x => x.Score > 0).OrderByDescending(x => x.Score).ToList();

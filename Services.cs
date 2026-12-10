@@ -228,6 +228,7 @@ public static class Pricing
             var qty = grp.Sum(i => i.Qty);
             var p = c.Row("SELECT * FROM products WHERE id=$i AND active=1", ("$i", grp.Key));
             if (p is null) return Err("An item in your cart is no longer available.");
+            if (p.Long("price_cents") <= 0) return Err($"{p.Str("name")} doesn't have a price yet. Please call us to order it.");
             if (p.Long("in_stock") == 0) return Err($"{p.Str("name")} is currently out of stock.");
             if (qty < 1 || qty > (wholesale ? 5000 : 99)) return Err($"Invalid quantity for {p.Str("name")}.");
             rows.Add((p, qty));
@@ -475,11 +476,13 @@ public static class Preview
             type = "product"; url = $"/product.html?id={id}";
             extra = $"<meta property=\"product:price:amount\" content=\"{from / 100.0:0.00}\"><meta property=\"product:price:currency\" content=\"USD\">";
         }
-        else if (path == "/oils.html" && Catalog.Sections.FirstOrDefault(s => s.Key == req.Query["section"]) is { } sec)
+        else if (path == "/oils.html" && Catalog.ShelfOf(req.Query["section"]) is { } shelf)
         {
-            title = $"{sec.Label} | Oil Library | Dawah Bookshop";
-            desc = $"{sec.Description} Sizes from {sec.Sizes[0]} to {sec.Sizes[^1]}, from Dawah Bookshop on Crenshaw Blvd, Los Angeles.";
-            url = $"/oils.html?section={sec.Key}";
+            // Old links (?section=designer, ?section=sale) get the shelf they now sit on, and point search engines there.
+            var sec = Catalog.Sections.First(s => s.Key == shelf.Parts[0]);
+            title = $"{shelf.Label} | Oil Library | Dawah Bookshop";
+            desc = $"{shelf.Description} Sizes from {(Catalog.RollOnSections.Contains(sec.Key) ? Catalog.RollOn : sec.Sizes[0])} to {(Catalog.RollOnSections.Contains(sec.Key) ? "32 oz" : sec.Sizes[^1])}, from Dawah Bookshop on Crenshaw Blvd, Los Angeles.";
+            url = $"/oils.html?section={shelf.Key}";
         }
 
         if (tm.Success) html = html[..tm.Index] + $"<title>{A(title)}</title>" + html[(tm.Index + tm.Length)..];

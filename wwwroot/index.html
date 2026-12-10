@@ -120,26 +120,30 @@
   $('#tiles').innerHTML = sectionTiles(items);
   // Section rows: best sellers (featured) first, then items with photos. Sections with fewer than 3 items are left to the
   // tiles above. New sections show up on their own, after these.
+  // Row order on the home page (after the Oil Library row): soap, bitters, then the rest.
   const BLURB = {
+    'Soap': 'African black soap, Dudu-Osun and herbal bars for face and body.',
     'Bitters & Herbal Remedies': 'Bitters, herbal teas, sea moss, honey and more. The remedies our customers come back for.',
     'Shea Butter & Body Care': 'Raw and whipped shea, cocoa and mango butters by the pound, plus everyday body care.',
-    'Soap': 'African black soap, Dudu-Osun and herbal bars for face and body.',
     'Hair Care': 'Chebe, batana and castor oil care for natural hair.',
   };
   const PICKS = {
-    'Bitters & Herbal Remedies': ['Sea Moss Gel', 'Herboganic Sea Moss Gummies (60 ct)', 'Moringa Bitters (Extra Strong)', 'Black Seed Bitters'],
+    'Soap': ['Herboganic Camel Milk Soap', 'African Black Soap', 'Bajen Turmeric Herbal Soap', 'Dudu-Osun Black Soap'],
+    'Bitters & Herbal Remedies': ['Sea Moss Gel', 'Herboganic Sea Moss Gummies (60 ct)', 'Moringa Bitters (Extra Strong)', 'Ginger Living Bitters'],
   };
   const order = [...Object.keys(BLURB), ...cats.filter(c => !(c in BLURB))];
   const rows = order.map(c => {
     const all = items.filter(p => p.category === c);
-    if (all.length < 3) return null;
+    // Only items with a price fill a row ("Call for price" items stay in the shop), so a section mostly at $0 gets no row yet.
+    const priced = all.filter(p => p.options.some(o => !o.no_price));
+    if (priced.length < 3) return null;
     // Rank: best sellers, then ones named for the section ("Bitters..." leads with a bitters), then anything with a photo.
     const word = c.split(/[\s&]+/)[0].toLowerCase();
     const score = p => (p.featured ? 4 : 0) + (p.name.toLowerCase().includes(word) ? 2 : 0) + (p.image ? 1 : 0);
     // Hand-picked products lead a row (by name; any that are renamed or removed are skipped). At most 2 best sellers per
     // row, so the badge still stands out; the rest of the row is filled with other products.
-    const ranked = [...(PICKS[c] || []).map(n => all.find(p => p.name === n)).filter(Boolean),
-      ...all.map((p, i) => [p, score(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0])];
+    const ranked = [...(PICKS[c] || []).map(n => priced.find(p => p.name === n)).filter(Boolean),
+      ...priced.map((p, i) => [p, score(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0])];
     const pick = [];
     for (const p of ranked) {
       if (pick.length === 4) break;
@@ -153,6 +157,21 @@
     wireProducts(s, prods);
     return s;
   }).filter(Boolean);
+  // Oil Library row, first: the whole collection, then one card per oil type. Built from /api/library so counts stay current.
+  const lib = await api('/api/library').catch(() => null);
+  if (lib?.sections?.length) {
+    const ORDER = ['essential', 'body', 'incense'];
+    const shelves = lib.sections.slice().sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
+    const total = shelves.reduce((a, s) => a + s.count, 0), from = Math.min(...shelves.map(s => s.from_cents).filter(Boolean));
+    const card = (href, img, title, meta, btn) => `<article class="card oilcard"><a class="img" href="${href}" tabindex="-1" aria-hidden="true"><img loading="lazy" src="${img}" alt=""></a>
+      <div class="body"><div class="cat">Oil Library</div><h3><a href="${href}">${esc(title)}</a></h3><div class="price">${meta}</div>
+      <div class="buy"><a class="btn sm" href="${href}">${btn}</a></div></div></article>`;
+    const s = document.createElement('section');
+    s.className = 'block catrow';
+    s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>Oil Library</h2><p class="muted">${total.toLocaleString()} alcohol-free oils by the scent: essential and carrier oils, body oils, and incense and burning oils.</p></div>
+      <a href="/oils.html">See all oils &rarr;</a></div><div class="grid">${card('/oils.html', '/img/oil-sections/all.jpg', 'All Oils', `${total.toLocaleString()} scents <span class="from">from</span> ${money(from)}`, 'Browse all')}${shelves.map(x => card(`/oils.html?section=${encodeURIComponent(x.key)}`, `/img/oil-sections/${encodeURIComponent(x.key)}.jpg`, x.label, `${x.count.toLocaleString()} scents <span class="from">from</span> ${money(x.from_cents)}`, 'See all')).join('')}</div></div>`;
+    rows.unshift(s);
+  }
   $('#catrows').replaceWith(...rows);
   revealOnScroll();
 

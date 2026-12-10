@@ -1,0 +1,462 @@
+# Burning oil colors: which bottle picture each Incense & Burning Oil shows (img/oil-colors/<color>.jpg).
+# First pass, guessed from each oil's name (Dec 2026); check against the real bottles and fix any line.
+# Format: Oil name|color. The name must match the oil's name in the Oil Library exactly.
+# Colors (how the oil looks at average depth in our bottles; a new color needs its picture made):
+=clear #efe4b8  nearly clear
+=straw #e8d48a  pale straw yellow
+=pale-gold #e3c878  pale gold
+=gold #d8ac48  gold
+=yellow #e6c43c  bright yellow
+=honey #c8902e  honey
+=amber #b06a22  amber
+=amber-brown #8e4a1e  amber brown
+=brown #6a3418  brown
+=dark-brown #4e2614  dark brown
+=near-black #2a1810  near black
+=red #b02a2e  red
+=deep-red #74181c  deep red
+=pink #d98a9c  pink
+=peach #e8a466  peach
+=orange #e07a26  orange
+=green #74a03c  green
+=pale-green #c4d48c  pale green
+=blue #3f66ad  blue
+=light-blue #8fb2d6  light blue
+=lavender #a68cc6  lavender
+=purple #6a3a8a  purple
+=dark-purple #43204e  dark purple
+
+007 Type|straw
+1000 Flowers|straw
+50 Cent Type|gold
+Abyssinia|gold
+African Dreams|straw
+African Jasmine|pale-gold
+African King|gold
+African Mango|orange
+African Musk|pale-gold
+African Plum|purple
+African Queen|gold
+African Roots|clear
+African Sunrise|orange
+African Violet|lavender
+Almond|honey
+Amber|amber
+Angel|clear
+Apple|green
+Apple Cinnamon|amber-brown
+Apple Pie|brown
+Apricot|orange
+Aqua Gio Type|blue
+Arabian Night|gold
+Arabian Sandalwood|gold
+Aromatherapy|pale-green
+Azure Lime|light-blue
+Baby Daddy|pale-gold
+Baby Mama|clear
+Baby Powder|clear
+Banana|yellow
+Banana Coconut|yellow
+Band of Gypsy's|pale-gold
+Bay Berry|pale-green
+Belizean Breeze|light-blue
+Belizean Mango|orange
+Bergamot|pale-green
+Berry Bliss|purple
+Better Days|straw
+Beyoncé Type|pale-gold
+Bijan Type|straw
+Bills Musk|pale-gold
+Black Amber|dark-brown
+Black Berry|dark-purple
+Black Butter|near-black
+Black Cherry|deep-red
+Black Coconut|dark-brown
+Black Diamond|near-black
+Black Grape|dark-purple
+Black Henry|near-black
+Black Ice|near-black
+Black Love|near-black
+Black Magic|near-black
+Black Man|near-black
+Black Pearl|near-black
+Black Sandalwood|dark-brown
+Black Thighs|near-black
+Blessings Now|pale-gold
+Bling Bling|yellow
+Blossom|pale-gold
+Blue Berry|purple
+Blue Nile|blue
+Blue Sonata|blue
+Blue Sugar|blue
+Body & Soul|clear
+Bomb Booty|pale-gold
+Bombay|straw
+Booty Call|pale-gold
+Boss Player|pale-gold
+Brazilian Breeze|light-blue
+Brazilian Queen|straw
+Brown Sugar|brown
+Bubble Gum|pink
+Bubblicious Type|pink
+Bulletproof|clear
+Bump N' Grind|straw
+Burberry Type|gold
+Butt Naked|pale-gold
+Cali Girl|clear
+Candies Type|gold
+Cantaloupe Coconut|orange
+Caramel|brown
+Carnation|pale-gold
+Cash Money|green
+Cashmere|straw
+Cedar|gold
+Cedarwood|gold
+Chamomile|straw
+Champagne|yellow
+Chanel Blue Type|blue
+Cherries in the Air|red
+Cherry|red
+Cherry Mango|red
+Cherry Opium|deep-red
+Cherry Spice|amber-brown
+China Musk|pale-gold
+China Rain|light-blue
+Chocolate|dark-brown
+Choctaws Mound|brown
+Chrome|blue
+Chronic|green
+Cinnamon|amber-brown
+Cinnamon Apple|amber-brown
+Citronella|pale-green
+CK-1 Type|gold
+CKBE Type|straw
+Clove|amber-brown
+Coco Mango|orange
+Coconut|clear
+Coconut Lime|pale-green
+Come to Me|gold
+Cool Water Type|blue
+Cotton Candy|pink
+Cranberry|red
+Crazy Love|straw
+Creed Type|pale-gold
+Cucumber|green
+Cucumber Melon|pale-green
+Dancing Wolf|straw
+Dark Baby Powder|honey
+Dawah Blend|honey
+Delicious|straw
+Destiny|pale-gold
+Dolce & Gabbana Type|gold
+Dove Type|light-blue
+Downy Type|light-blue
+Dragon Bloods|deep-red
+Drakkar Type|straw
+Ecstasy|pale-gold
+Egypt. Sandalwood|gold
+Egyptian Cotton|clear
+Egyptian Musk|honey
+Embrace|honey
+Escape Type|light-blue
+Eternity Type|pale-gold
+Eucalyptus|pale-green
+Evergreen|green
+Fabuloso Type|purple
+Fast Cash|green
+Fig|pale-green
+Final Fantasy|pale-gold
+Firdaus|honey
+First Lady|gold
+Floor|honey
+Floral|clear
+Flower Bomb Type|straw
+Frangipani|pale-gold
+Frank & Myrrh|amber
+Frankincense|amber
+Freesia|clear
+French Lavender|lavender
+French Vanilla|honey
+Fresh & Clean|light-blue
+Fruit|straw
+Fruit & Berries|purple
+Fruit Punch|red
+Fruity Vanilla|honey
+FUBU Type|straw
+Gain Type|blue
+Gardenia|straw
+Gas|straw
+Geranium|pale-gold
+Get Your Freak On|pale-gold
+Ghana|pale-gold
+Ghetto Fabulous|pale-gold
+Ginger|pale-gold
+Ginger Bread|brown
+Ginger Lime|pale-green
+Ginger Pear|pale-green
+Giorgio Type|pale-gold
+Golden Sand|yellow
+Good Life|pale-gold
+Grape|purple
+Grape Street|purple
+Grapefruit|peach
+Green Apple|green
+Green Tea|pale-green
+Gucci Guilty Type|gold
+Gummy Bear|pink
+Happy|pale-gold
+Harlem Musk|pale-gold
+Hate Me Now|straw
+Hawaiian Breeze|light-blue
+Hawaiian Pineapple|yellow
+Hawaiian Punch Type|red
+Hazelnut|brown
+Heaven|clear
+Hemp|green
+Herbal|green
+Hibiscus|pink
+Holla Back|straw
+Hollywood Royal|gold
+Honey Almond|honey
+Honey Dew Melon|pale-green
+Honey Musk|honey
+Honeysuckle|pale-gold
+Hyacinth|lavender
+Hypnotic|straw
+Hyssop|pale-green
+Island Hibiscus|pink
+Island Passion|pale-gold
+Island Rain|light-blue
+Issey Miyake Type|straw
+Ivory Soap Type|light-blue
+J'Lo Type|pale-gold
+Jamaican Breeze|light-blue
+Jamaican Coconut|clear
+Jamaican Fruit|pale-gold
+Jamaican Love|gold
+Jamaican Musk|pale-gold
+Jamaican Night|straw
+Jamaican Plum|purple
+Jamba Juice Type|clear
+Jap. Cherry Blossom|pink
+Jasmine|straw
+Jay Z Type|gold
+Jazz|gold
+Jazz Musk|pale-gold
+Jean Paul Gaultier Type|straw
+Jellybean|pink
+Jimmy Choo Type|honey
+Jimmy Hendrix|pale-gold
+John Henry|straw
+Jojoba|pale-gold
+Jolly Rancher Type|red
+Joop Type|clear
+Joy Type|gold
+Juicy Couture Type|pale-gold
+Juicy Fruit Type|straw
+Juniper|pale-green
+Juniper Berry|pale-green
+Kiwi|green
+Kiwi Mango|green
+Knowing|honey
+Kobe|pale-gold
+Kool Aid Type|red
+Kush|green
+Lagerfeld Type|straw
+Lavender|lavender
+Lemon|yellow
+Lemon Grass|pale-green
+Lemon Spice|amber-brown
+Lemonade|yellow
+Lick Me All Over|honey
+Lilac|lavender
+Lily of the Valley|clear
+Lime|pale-green
+Linen Breeze|light-blue
+Lotus|lavender
+Love|pale-gold
+Love Supreme|straw
+Lucky You|pale-gold
+Lucy Pearl|straw
+M.S. Honeysuckle|clear
+Magnolia|gold
+Majmua|amber-brown
+Malcolm X|straw
+Mambo|straw
+Mandigo|clear
+Mango|orange
+Mango Butter|honey
+Mango Melon|pale-green
+Marc Jacobs Type|pale-gold
+Marley|pale-gold
+Mawa|straw
+Mecca|gold
+Medina|gold
+Melon|pale-green
+Melon Pear|pale-green
+Mermaid|blue
+Merry Xmas Baby|straw
+Miami Breeze|light-blue
+Michael Jordan Type|straw
+Michael Kors Type|gold
+Mike Tyson|gold
+Mint|pale-green
+Mojo (Got Money)|green
+Money|green
+Moroccan Tea|pale-green
+Muddy Waters|dark-brown
+Mulberry|purple
+Musca Dine|purple
+Musk|pale-gold
+My Baby's Daddy|pale-gold
+Myrrh|amber-brown
+Mystical Mist|lavender
+Nag Champa|amber-brown
+Narcissus|pale-gold
+Nautica Type|blue
+Nefertiti|gold
+New Car|pale-green
+Night Queen|gold
+Nikki Minaj Type|gold
+Nubian|pale-gold
+Nubian Musk|pale-gold
+Nubian Rain|light-blue
+Nubian Sandalwood|gold
+Oasis|pale-gold
+Oatmeal Cream Pie|brown
+Obama|pale-gold
+Obsession Type|amber
+Ocean|blue
+One Million Type|gold
+Opium Tunisian|amber-brown
+Opium Type|amber-brown
+Orange|orange
+Orange Jasmine|orange
+Orange Vanilla|honey
+Oxygen|light-blue
+Palo Santos|amber-brown
+Papaya|orange
+Paradise|pale-gold
+Paris Hilton Type|straw
+Passion|honey
+Passion Flower|straw
+Passion Fruit|orange
+Patchouli|amber-brown
+Pattie Labelle|pale-gold
+Peach|peach
+Peach Cinnamon|amber-brown
+Peach Cobbler|brown
+Peach Cîroc Type|peach
+Peach Mango|peach
+Peaches & Cream|peach
+Pear|pale-green
+Pecan Pie|brown
+Peppermint|pale-green
+Perry Ellis Type|honey
+Phat Farm Type|gold
+Pimp Juice|pale-gold
+Pimpin Aint Easy|pale-gold
+Pina Colada|yellow
+Pine|green
+Pineapple|yellow
+Pineapple Coconut|yellow
+Pineapple Mango|yellow
+Pink Friday|pink
+Pink Panties|pink
+Pink Sugar Type|pink
+Planet Asia|honey
+Platinum|light-blue
+Playboy Type|clear
+Player's Club|straw
+Pleasures|clear
+Plumeria|pale-gold
+Poison Type|straw
+Polo Type|pale-gold
+Pomegranate|red
+Poppy Flower|straw
+Puddy Cat|clear
+Pumpkin Pie|brown
+Pumpkin Spice|brown
+Purple Kush|purple
+Queen of Sheba|gold
+Rain|light-blue
+Rain Breeze|light-blue
+Rainbarrell|light-blue
+Rainforest|green
+Raspberry|red
+Raspberry Lemonade|pink
+Ratchet|straw
+Red|red
+Red Door Type|red
+Red Musk|red
+Rihanna Type|straw
+Romance|clear
+Rose|pink
+Safari|clear
+Sage|pale-green
+Sandalwood|gold
+Sassafras|brown
+Sean John Type|straw
+Seduction|straw
+Sex on the Beach|straw
+Sexy Lady|clear
+Shalimar Type|amber
+Shea Butter|honey
+Sitting Bull|straw
+Skittles Type|red
+Slow Motion|straw
+Somali Rose|pink
+Spanish Fly|pale-gold
+Spice|amber-brown
+Spikenard|amber-brown
+Starbucks Type|dark-brown
+Starburst Type|red
+Strawberry #1|red
+Strawberry #2|red
+Strawberry #3|red
+Strawberry Banana|red
+Strawberry Mango|red
+Strawberry Shortcake|pink
+Sudan Musk|amber
+Sugar Daddy|straw
+Summer Rain|light-blue
+Sunflower|yellow
+Sunset Heat|orange
+Sunshine|yellow
+Swag|straw
+Swamp Root|dark-brown
+Sweet Dreams|lavender
+Sweet Love|straw
+Sweet Mango|orange
+Sweet Musk|pale-gold
+Sweet Pea|pink
+Tangerine|orange
+Tea Tree|pale-green
+Tequila Sunrise|orange
+Thug Life|straw
+Tide Type|blue
+Tom Ford Type|straw
+Tommy Hilfiger Type|pale-gold
+Tranquility|lavender
+Tropical Musk|pale-gold
+True Religion Type|straw
+Trump Repellant|pale-gold
+Tunisian Honey|amber
+Tutty Fruity|pink
+Usher Type|straw
+Valley of the Roses|pink
+Vanilla|honey
+Vanilla Musk|honey
+Vanilla Plum|purple
+Venice Beach|light-blue
+Very Sexy|pale-gold
+Wall Street|straw
+Watermelon|pink
+Wet Kisses|straw
+What It Do|pale-gold
+White Amber|gold
+White Diamond Type|clear
+White Linen Type|light-blue
+Wild Berry|purple
+Wisteria|lavender
+Ylang Ylang|pale-gold

@@ -17,6 +17,7 @@ const ICONS = {
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   camera: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5" fill="currentColor"/>',
 };
 // "@name" from an Instagram profile link.
@@ -177,6 +178,7 @@ async function mountChrome(active) {
         <input id="hq" name="q" type="search" autocomplete="off" placeholder="Search oils, shea, soap&hellip;" value="${esc(active === 'search' ? new URLSearchParams(location.search).get('q') || '' : '')}"
           role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
         <button aria-label="Search">${icon('search')}</button><div class="suggest" id="suggest" role="listbox" hidden></div></form>
+      <button class="cartbtn cartbtn-m" id="cartbtn-m" aria-label="Open cart">${icon('bag')}<span class="n" id="cartn-m">0</span></button>
       <button class="menu" aria-label="Menu" aria-expanded="false">${icon('menu')}</button>
       <nav class="main" id="nav">
         <div class="dd" data-dd="shop"><a href="/shop.html" ${cur('shop')}>Shop</a><button class="ddbtn" aria-expanded="false" aria-label="Shop categories"></button><div class="ddpanel"></div></div>
@@ -209,7 +211,7 @@ async function mountChrome(active) {
   $('.menu').onclick = e => { const o = $('#nav').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); };
   navMenus();
   searchSuggest();
-  $('#cartbtn').onclick = openCart; $('#closecart').onclick = closeCart; $('#scrim').onclick = closeCart;
+  $('#cartbtn').onclick = $('#cartbtn-m').onclick = openCart; $('#closecart').onclick = closeCart; $('#scrim').onclick = closeCart;
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
   Cart.on(() => { updateBadge(); if ($('#drawer').classList.contains('open')) renderCart(); });
   updateBadge();
@@ -256,11 +258,14 @@ function fillHours() {
   const s = openStatus();
   $$('[data-open]').forEach(e => { e.innerHTML = s.text; e.classList.toggle('isopen', s.open); e.hidden = false; });
 }
+// Two badges: #cartn in the desktop nav, #cartn-m on the phone header button.
 function updateBadge() {
-  const n = $('#cartn'); if (!n) return;
-  const was = +n.textContent, now = Cart.count(), first = !n.dataset.ready;
-  n.textContent = now; n.dataset.ready = 1;
-  if (now > was && !first) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+  const now = Cart.count();
+  for (const n of $$('#cartn, #cartn-m')) {
+    const was = +n.textContent, first = !n.dataset.ready;
+    n.textContent = now; n.dataset.ready = 1;
+    if (now > was && !first) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+  }
 }
 
 // Sections below the first one ease in as they scroll into view (CSS skips this when reduced motion is on).
@@ -316,7 +321,7 @@ function toast(msg) {
 // what the section is named for (a bitters bottle for "Bitters & Herbal Remedies"); sections with no photo are left out.
 function sectionTiles(items) {
   const cats = [...new Set(items.map(p => p.category))];
-  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-tile.webp" alt=""><span class="tbadge">1,600+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
+  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-sections/all-wide.jpg" alt=""><span class="tbadge">1,600+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
     const word = c.split(/[\s&]+/)[0].toLowerCase(), all = items.filter(p => p.category === c && p.image);
     const first = all.find(p => p.name.toLowerCase().includes(word)) || all[0];
     return first ? `<a class="tile" href="/shop.html?cat=${encodeURIComponent(c)}"><img loading="lazy" src="${esc(first.image)}" alt=""><div><span>${esc(c)}</span><span aria-hidden="true">&rarr;</span></div></a>` : '';
@@ -345,11 +350,11 @@ function productCard(it) {
   const prices = it.options.map(o => o.price_cents), same = Math.min(...prices) === Math.max(...prices);
   const price = multi ? `${same ? '' : '<span class="from">from</span> '}${money(Math.min(...prices))}` : money(p.price_cents) + (wholesale ? `<s>${money(p.retail_cents)}</s>` : '');
   const inStock = it.options.some(o => o.in_stock);
-  const pick = multi ? `<label class="sr" for="opt${p.id}">Size</label><select class="optsel" id="opt${p.id}">${it.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : ' (out)'}</option>`).join('')}</select>` : '';
+  const pick = multi ? `<label class="sr" for="opt${p.id}">Size</label><select class="optsel" id="opt${p.id}">${it.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : o.no_price ? ' (call for price)' : ' (out)'}</option>`).join('')}</select>` : '';
   return `<article class="card${it.image ? '' : ' nophoto'}">${it.best_seller ? '<span class="bsbadge">Best seller</span>' : ''}<a class="img" href="/product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${photo(it)}</a>
     <div class="body"><div class="cat">${esc(it.category)}</div><h3><a href="/product.html?id=${p.id}">${esc(it.name)}</a></h3>${rating}
     <div class="price">${price}</div>${deal}${pick}
-    <div class="buy">${inStock ? `<button class="btn sm" data-add="${p.id}" data-multi="${multi ? 1 : ''}">Add to cart</button>` : '<span class="badge grey">Out of stock</span>'}</div></div></article>`;
+    <div class="buy">${inStock ? `<button class="btn sm" data-add="${p.id}" data-multi="${multi ? 1 : ''}">Add to cart</button>` : `<span class="badge grey">${it.options.every(o => o.no_price) ? 'Call for price' : 'Out of stock'}</span>`}</div></div></article>`;
 }
 
 function wireProducts(root, prods) {

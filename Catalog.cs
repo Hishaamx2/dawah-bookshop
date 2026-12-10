@@ -9,6 +9,26 @@ public static class Catalog
 {
     public record Section(string Key, string Code, string Label, string Category, string Suffix, string[] Sizes, int[] Oz, string Description);
 
+    // How the Oil Library shows the sections: designer-inspired oils sit with the body oils, and the sale
+    // burning oils with the incense oils (tagged "Sale"). Products keep their own section in the database.
+    public record Shelf(string Key, string Label, string[] Parts, string Description);
+    public static readonly Shelf[] Shelves =
+    {
+        new("incense", "Incense & Burning Oils", new[] { "incense", "sale" },
+            "Alcohol-free incense and burning oils for oil burners, diffusers, and dipping sticks and cones."),
+        new("body", "Body Oils", new[] { "body", "designer" },
+            "Alcohol-free body oils, including our own impressions of popular fragrances."),
+        new("essential", "Essential & Carrier Oils", new[] { "essential" },
+            "Essential and carrier oil. Not sold to diagnose, prescribe, or treat any disease or condition."),
+        // Imported Arabian oils were taken off the site (Dec 2026); their products stay in the database, unlisted.
+    };
+    /// <summary>Sections that appear on some shelf; scents in any other section are left out of the library and search.</summary>
+    public static readonly HashSet<string> ShownSections = Shelves.SelectMany(s => s.Parts).ToHashSet();
+    // Essential & carrier oils show only once they have a photo of our bottle; the rest stay hidden for now (Dec 2026).
+    public const string OilShown = "(library!='essential' OR grp IN (SELECT grp FROM products WHERE library='essential' AND image!=''))";
+    /// <summary>The shelf a section key (or an old link's key, like "designer") belongs to.</summary>
+    public static Shelf? ShelfOf(string? key) => Shelves.FirstOrDefault(s => s.Key == key || s.Parts.Contains(key));
+
     public static readonly Section[] Sections =
     {
         new("incense", "INC", "Incense & Burning Oils", "Incense & Burning Oils", "Incense Oil", new[] { "½ lb", "1 lb", "5 lb" }, new[] { 10, 18, 88 },
@@ -89,6 +109,27 @@ public static class Catalog
         var p = Path.Combine(AppContext.BaseDirectory, "Seed", file);
         return File.Exists(p) ? p : Path.Combine("Seed", file);
     }
+
+    // Bottle picture for each burning oil (Seed/burning_oil_colors.txt, "Name|color"): one photo of our bottles,
+    // recolored per oil color (img/oil-colors/<color>.jpg). Colors are a first guess from the name until checked
+    // against the real bottles. An oil with its own photo in products.image keeps that photo.
+    static readonly Lazy<Dictionary<string, string>> OilColorMap = new(() =>
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var file = SeedPath("burning_oil_colors.txt");
+        if (!File.Exists(file)) return map;
+        foreach (var line in File.ReadLines(file))
+        {
+            if (line.Length == 0 || line[0] == '#' || line[0] == '=') continue;
+            var bar = line.LastIndexOf('|');
+            var color = bar > 0 ? line[(bar + 1)..].Trim() : "";
+            if (Regex.IsMatch(color, "^[a-z-]+$")) map[line[..bar].Trim()] = color;
+        }
+        return map;
+    });
+    /// <summary>Recolored bottle photo for a burning oil (incense/sale section), or "" when it has none.</summary>
+    public static string OilColorImage(string section, string name) =>
+        (section is "incense" or "sale") && OilColorMap.Value.TryGetValue(name, out var color) ? $"/img/oil-colors/{color}.jpg" : "";
 
     public static void Import(SqliteConnection c)
     {
@@ -324,6 +365,105 @@ public static class Catalog
         Console.WriteLine($"[catalog] Nov 2026 photo shoot: updated {updated} products, added {added}; other shop items hidden.");
     }
 
+    // Dec 2026 photo shoot (Seed/shop_2026_dec.txt): cleaner photos for products already in the shop, new products,
+    // and photos for the Oil Library's 4 oz bottles. Unlike ImportShop2026 it hides nothing. See the file's header for the format.
+    public static void ImportShopDec2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='shop_2026_dec_imported'") is not null) return;
+        var file = SeedPath("shop_2026_dec.txt");
+        if (!File.Exists(file)) return;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        static long Cents(string s, System.Globalization.CultureInfo inv) => s == "" ? 0 : (long)Math.Round(decimal.Parse(s, inv) * 100);
+
+        c.Exec("BEGIN");
+        var sort = (long)c.Row("SELECT COALESCE(MAX(sort),0) m FROM products")!["m"]!;
+        int swapped = 0, updated = 0, added = 0, oils = 0;
+        foreach (var line in File.ReadLines(file))
+        {
+            if (line.StartsWith('#') || line.Trim() == "") continue;
+            var f = line.Split('|');
+            if (f.Length < 14) continue;
+            var (match, cat, name, opt, img, desc) = (f[1], f[2], f[3], f[4], f[12], f[13]);
+            var image = img == "" ? "" : $"/img/shop/{img}.jpg";
+            var price = Cents(f[5], inv);
+
+            if (cat.StartsWith("oil:"))
+            {
+                var sec = Sections.First(s => s.Key == cat[4..]);
+                if (c.Row("SELECT id FROM products WHERE library=$l AND grp=$g", ("$l", sec.Key), ("$g", name)) is null)
+                {
+                    if (price == 0) continue;
+                    c.Exec("""
+                        INSERT INTO products(name,category,description,price_cents,wholesale_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note)
+                        VALUES($n,$c,$d,$p,$p,$w,$i,1,1,0,$s,$g,$o,0,$l,'')
+                        """,
+                        ("$n", $"{name} {sec.Suffix}"), ("$c", sec.Category), ("$d", sec.Description), ("$p", price), ("$w", sec.Oz[0]),
+                        ("$i", image), ("$s", ++sort), ("$g", name), ("$o", sec.Sizes[0]), ("$l", sec.Key));
+                }
+                else
+                {
+                    if (image != "") c.Exec("UPDATE products SET image=$i WHERE library=$l AND grp=$g", ("$i", image), ("$l", sec.Key), ("$g", name));
+                    if (price > 0) c.Exec("UPDATE products SET price_cents=$p WHERE library=$l AND grp=$g AND opt=$o", ("$p", price), ("$l", sec.Key), ("$g", name), ("$o", sec.Sizes[0]));
+                }
+                oils++;
+                continue;
+            }
+
+            // The shop rows this line is about: by photo, by name and option, or by name.
+            var parts = match.Split('~');
+            var ids = match == "" ? new List<long>()
+                : match.StartsWith("img:") ? c.Rows("SELECT id FROM products WHERE library='' AND image=$i", ("$i", match[4..])).Select(r => r.Long("id")).ToList()
+                : c.Rows(parts.Length == 2 ? "SELECT id FROM products WHERE library='' AND name=$m AND opt=$o ORDER BY id LIMIT 1"
+                                           : "SELECT id FROM products WHERE library='' AND name=$m ORDER BY id LIMIT 1",
+                         ("$m", parts[0]), ("$o", parts.Length == 2 ? parts[1] : "")).Select(r => r.Long("id")).ToList();
+
+            if (cat == "=")
+            {
+                foreach (var id in ids) c.Exec($"UPDATE products SET image=$i WHERE id={id}", ("$i", image));
+                swapped += ids.Count;
+                continue;
+            }
+
+            var args = new List<(string, object?)>
+            {
+                ("$n", name), ("$c", cat), ("$d", desc), ("$p", price),
+                ("$tq", f[6] == "" ? 0 : int.Parse(f[6])), ("$tc", Cents(f[7], inv)), ("$w", int.Parse(f[8])),
+                ("$i", image), ("$a", f[9] == "1" ? 1 : 0), ("$po", f[10] == "1" ? 1 : 0), ("$f", f[11] == "1" ? 1 : 0),
+                ("$g", opt == "" ? "" : name), ("$o", opt),
+            };
+            if (ids.Count > 0)
+            {
+                // Keeps the product's place in the shop; a single product given an option becomes the first of a group.
+                c.Exec($"""
+                    UPDATE products SET name=$n, category=$c, description=$d, price_cents=$p, tier_qty=$tq, tier_cents=$tc, weight_oz=$w,
+                      image=$i, active=$a, in_stock=1, pickup_only=$po, featured=$f, grp=$g, opt=$o,
+                      wholesale_cents=CASE WHEN wholesale_cents > $p THEN NULL ELSE wholesale_cents END
+                    WHERE id={ids[0]}
+                    """, args.ToArray());
+                // An option shown again (e.g. African Black Soap 10 lb) may still carry an old place: move it after the group's shown options.
+                var peers = opt == "" ? null : c.Row($"SELECT MIN(sort) s, MAX(opt_sort) m FROM products WHERE library='' AND grp=$g AND active=1 AND id<>{ids[0]} HAVING COUNT(*) > 0", ("$g", name));
+                if (peers is not null && c.Row($"SELECT 1 FROM products WHERE id={ids[0]} AND sort<>$s", ("$s", peers.Long("s"))) is not null)
+                    c.Exec($"UPDATE products SET sort=$s, opt_sort=$m WHERE id={ids[0]}", ("$s", peers.Long("s")), ("$m", peers.Long("m") + 1));
+                updated++;
+            }
+            else
+            {
+                // A new option joins its group (after the options already there); anything else goes at the end of the shop.
+                var grp = opt == "" ? null : c.Row("SELECT MIN(sort) s, COUNT(*) k FROM products WHERE library='' AND grp=$g HAVING COUNT(*) > 0", ("$g", name));
+                args.Add(("$s", grp is null ? ++sort : grp.Long("s")));
+                args.Add(("$os", grp is null ? 0 : grp.Long("k")));
+                c.Exec("""
+                    INSERT INTO products(name,category,description,price_cents,tier_qty,tier_cents,weight_oz,image,active,in_stock,pickup_only,featured,sort,grp,opt,opt_sort,library,note)
+                    VALUES($n,$c,$d,$p,$tq,$tc,$w,$i,$a,1,$po,$f,$s,$g,$o,$os,'','')
+                    """, args.ToArray());
+                added++;
+            }
+        }
+        c.Exec("INSERT INTO settings(key,value) VALUES('shop_2026_dec_imported','1')");
+        c.Exec("COMMIT");
+        Console.WriteLine($"[catalog] Dec 2026 photo shoot: {swapped} photos swapped, {updated} products updated, {added} added, {oils} Oil Library scents.");
+    }
+
     // Once: put back wholesale prices from the Nov 2020 price list (which is wholesale) that later imports dropped.
     // Retail prices are not touched.
     public static void RestoreWholesale2026(SqliteConnection c)
@@ -389,6 +529,53 @@ public static class Catalog
         })
             c.Exec("UPDATE products SET name=$n, grp='', opt='' WHERE library='' AND grp=$g AND opt=$o", ("$n", name), ("$g", grp), ("$o", opt));
         c.Exec("INSERT INTO settings(key,value) VALUES('soaps_split_2026','1')");
+        c.Exec("COMMIT");
+    }
+
+    // ⅓ oz roll-on, the smallest size for wearable oils (Body, Designer-Inspired and Arabian), added Dec 2026 as the
+    // first size of every scent in those sections. Prices are placeholders until the shop sets them; staff can change any
+    // scent's price in the Oil Library editor.
+    public const string RollOn = "⅓ oz roll-on";
+    public static readonly HashSet<string> RollOnSections = new() { "body", "designer", "arabian" };
+
+    public static void AddRollOns2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='rollons_2026'") is not null) return;
+        c.Exec("BEGIN");
+        foreach (var lib in RollOnSections)
+        {
+            var cents = lib == "arabian" ? 400 : 300;
+            // Copy each scent's 1 oz row (name, notes, stock, place in the list) as the roll-on, sorted before it.
+            c.Exec("""
+                INSERT INTO products(name,category,description,price_cents,wholesale_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note)
+                SELECT name,category,description,$p,$p,1,image,active,in_stock,0,sort,grp,$o,-1,library,note
+                FROM products p WHERE library=$l AND opt='1 oz'
+                  AND NOT EXISTS (SELECT 1 FROM products r WHERE r.library=p.library AND r.grp=p.grp AND r.opt=$o)
+                """, ("$p", cents), ("$o", RollOn), ("$l", lib));
+        }
+        c.Exec("INSERT INTO settings(key,value) VALUES('rollons_2026','1')");
+        c.Exec("COMMIT");
+    }
+
+    // 2 oz and 32 oz for the same wearable sections, added Dec 2026 (sold in the shop but missing from the 2020 price
+    // list). Placeholder prices until the shop sets real ones. 2 oz goes between 1 oz and 4 oz, 32 oz after 16 oz.
+    public static void AddSizes2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='sizes_2oz_32oz_2026'") is not null) return;
+        c.Exec("BEGIN");
+        foreach (var lib in RollOnSections)
+        {
+            var (two, big) = lib == "arabian" ? (1100, 11500) : (900, 8000);
+            c.Exec("UPDATE products SET opt_sort=opt_sort+1 WHERE library=$l AND opt IN ('4 oz','8 oz','16 oz')", ("$l", lib));
+            foreach (var (opt, cents, oz, sortAt) in new[] { ("2 oz", two, 3, 1), ("32 oz", big, 38, 5) })
+                c.Exec("""
+                    INSERT INTO products(name,category,description,price_cents,wholesale_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note)
+                    SELECT name,category,description,$p,$p,$w,image,active,in_stock,0,sort,grp,$o,$os,library,note
+                    FROM products p WHERE library=$l AND opt='1 oz'
+                      AND NOT EXISTS (SELECT 1 FROM products r WHERE r.library=p.library AND r.grp=p.grp AND r.opt=$o)
+                    """, ("$p", cents), ("$w", oz), ("$o", opt), ("$os", sortAt), ("$l", lib));
+        }
+        c.Exec("INSERT INTO settings(key,value) VALUES('sizes_2oz_32oz_2026','1')");
         c.Exec("COMMIT");
     }
 }
