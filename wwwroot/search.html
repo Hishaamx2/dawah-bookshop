@@ -54,7 +54,7 @@
   if (r.scents.length) html += `<div class="rs-head" style="margin-top:${shop.length ? '44px' : '0'}"><h2>In the Oil Library</h2><span class="muted small">${r.total_scents} scent${r.total_scents === 1 ? '' : 's'}${r.total_scents > r.scents.length ? `, showing the first ${r.scents.length}` : ''}</span></div>
     <div class="scents" id="list">${r.scents.map(s => {
       const id = 'sz' + s.options[0].id, first = s.options.find(o => o.in_stock);
-      return `<div class="scent"><div><div class="nm">${esc(s.name)}</div><div class="nt"><a href="/oils.html?section=${esc(s.section)}">${esc(s.label)}</a>${s.note ? ' &middot; ' + esc(s.note) : ''}</div></div>
+      return `<div class="scent"><div><div class="nm"><a href="/product.html?id=${s.options[0].id}" style="color:inherit">${esc(s.name)}</a></div><div class="nt"><a href="/oils.html?section=${esc(s.section)}">${esc(s.label)}</a>${s.note ? ' &middot; ' + esc(s.note) : ''}</div></div>
         <div><label class="sr" for="${id}">Size for ${esc(s.name)}</label><select id="${id}">${s.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'} ${o === first ? 'selected' : ''}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : ' (out)'}</option>`).join('')}</select></div>
         <button class="btn sm add" data-for="${id}" ${first ? '' : 'disabled'}>${first ? 'Add' : 'Out'}</button></div>`;
     }).join('')}</div>`;

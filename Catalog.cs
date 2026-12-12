@@ -110,26 +110,32 @@ public static class Catalog
         return File.Exists(p) ? p : Path.Combine("Seed", file);
     }
 
-    // Bottle picture for each burning oil (Seed/burning_oil_colors.txt, "Name|color"): one photo of our bottles,
-    // recolored per oil color (img/oil-colors/<color>.jpg). Colors are a first guess from the name until checked
-    // against the real bottles. An oil with its own photo in products.image keeps that photo.
-    static readonly Lazy<Dictionary<string, string>> OilColorMap = new(() =>
+    // Bottle picture for each burning oil and body oil (Seed/burning_oil_colors.txt and Seed/body_oil_colors.txt, "Name|color"):
+    // one photo of our bottles, recolored per oil color (img/burning-oils/ and img/body-oils/<color>.jpg). Colors are approximate
+    // until checked against the real bottles; a "?" after a color marks a guess. An oil with its own photo in products.image keeps it.
+    static readonly Lazy<Dictionary<string, string>> OilColorMap = new(() => ReadColors("burning_oil_colors.txt"));
+    static readonly Lazy<Dictionary<string, string>> BodyColorMap = new(() => ReadColors("body_oil_colors.txt"));
+    static Dictionary<string, string> ReadColors(string name)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var file = SeedPath("burning_oil_colors.txt");
+        var file = SeedPath(name);
         if (!File.Exists(file)) return map;
         foreach (var line in File.ReadLines(file))
         {
-            if (line.Length == 0 || line[0] == '#' || line[0] == '=') continue;
+            if (line.Length == 0 || line[0] == '=' || line.StartsWith("# ")) continue;
             var bar = line.LastIndexOf('|');
-            var color = bar > 0 ? line[(bar + 1)..].Trim() : "";
+            var color = bar > 0 ? line[(bar + 1)..].Trim().TrimEnd('?') : "";
             if (Regex.IsMatch(color, "^[a-z-]+$")) map[line[..bar].Trim()] = color;
         }
         return map;
-    });
-    /// <summary>Recolored bottle photo for a burning oil (incense/sale section), or "" when it has none.</summary>
-    public static string OilColorImage(string section, string name) =>
-        (section is "incense" or "sale") && OilColorMap.Value.TryGetValue(name, out var color) ? $"/img/oil-colors/{color}.jpg" : "";
+    }
+    /// <summary>Recolored bottle photo for a burning oil (incense/sale) or body oil (body/designer), or "" when it has none.</summary>
+    public static string OilColorImage(string section, string name) => section switch
+    {
+        "incense" or "sale" => OilColorMap.Value.TryGetValue(name, out var color) ? $"/img/burning-oils/{color}.jpg" : "",
+        "body" or "designer" => BodyColorMap.Value.TryGetValue(name, out var color) ? $"/img/body-oils/{color}.jpg" : "",
+        _ => "",
+    };
 
     public static void Import(SqliteConnection c)
     {

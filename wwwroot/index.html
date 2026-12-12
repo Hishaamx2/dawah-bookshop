@@ -157,7 +157,11 @@
     wireProducts(s, prods);
     return s;
   }).filter(Boolean);
-  // Oil Library row, first: the whole collection, then one card per oil type. Built from /api/library so counts stay current.
+  // Oil Library row, first: the whole collection, then one oil of each type to buy right here. Change the oils in OIL_PICKS
+  // (type: name, as in the Oil Library); one that's renamed or removed falls back to a card for its whole type.
+  const OIL_PICKS = { essential: 'Myrrh', body: 'Alfresco Type', incense: 'African King' };
+  const PICK_PHOTOS = { Myrrh: '/img/oil-sections/pick-myrrh.jpg' }; // a roomier picture for this row only; the Oil Library keeps its own
+  const SHELF = { essential: ['essential'], body: ['body', 'designer'], incense: ['incense', 'sale'] }; // each shelf's parts
   const lib = await api('/api/library').catch(() => null);
   if (lib?.sections?.length) {
     const ORDER = ['essential', 'body', 'incense'];
@@ -166,10 +170,14 @@
     const card = (href, img, title, meta, btn) => `<article class="card oilcard"><a class="img" href="${href}" tabindex="-1" aria-hidden="true"><img loading="lazy" src="${img}" alt=""></a>
       <div class="body"><div class="cat">Oil Library</div><h3><a href="${href}">${esc(title)}</a></h3><div class="price">${meta}</div>
       <div class="buy"><a class="btn sm" href="${href}">${btn}</a></div></div></article>`;
+    const oils = await api('/api/products?oil=' + encodeURIComponent(Object.entries(OIL_PICKS).flatMap(([key, name]) => SHELF[key].map(part => part + ':' + name)).join('|'))).catch(() => []);
+    const pick = key => groupProducts(oils.filter(o => SHELF[key]?.includes(o.library))).filter(o => o.options.some(x => x.in_stock)).map(o => ({ ...o, image: PICK_PHOTOS[OIL_PICKS[key]] || o.image }))[0];
+    const typeLink = (key, text) => `<a href="/oils.html?section=${key}">${text}</a>`;
     const s = document.createElement('section');
     s.className = 'block catrow';
-    s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>Oil Library</h2><p class="muted">${total.toLocaleString()} alcohol-free oils by the scent: essential and carrier oils, body oils, and incense and burning oils.</p></div>
-      <a href="/oils.html">See all oils &rarr;</a></div><div class="grid">${card('/oils.html', '/img/oil-sections/all.jpg', 'All Oils', `${total.toLocaleString()} scents <span class="from">from</span> ${money(from)}`, 'Browse all')}${shelves.map(x => card(`/oils.html?section=${encodeURIComponent(x.key)}`, `/img/oil-sections/${encodeURIComponent(x.key)}.jpg`, x.label, `${x.count.toLocaleString()} scents <span class="from">from</span> ${money(x.from_cents)}`, 'See all')).join('')}</div></div>`;
+    s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>Oil Library</h2><p class="muted">${total.toLocaleString()} alcohol-free oils by the scent: ${typeLink('essential', 'essential and carrier oils')}, ${typeLink('body', 'body oils')}, and ${typeLink('incense', 'incense and burning oils')}.</p></div>
+      <a href="/oils.html">See all oils &rarr;</a></div><div class="grid">${card('/oils.html', '/img/oil-sections/all-oils.jpg', 'All Oils', `${total.toLocaleString()} scents <span class="from">from</span> ${money(from)}`, 'Browse all')}${shelves.map(x => pick(x.key) ? productCard(pick(x.key)) : card(`/oils.html?section=${encodeURIComponent(x.key)}`, `/img/oil-sections/${encodeURIComponent(x.key)}.jpg?v=2`, x.label, `${x.count.toLocaleString()} scents <span class="from">from</span> ${money(x.from_cents)}`, 'See all')).join('')}</div></div>`;
+    wireProducts(s, oils);
     rows.unshift(s);
   }
   $('#catrows').replaceWith(...rows);

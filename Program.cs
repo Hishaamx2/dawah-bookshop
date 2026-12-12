@@ -190,7 +190,8 @@ app.MapGet("/api/config", (HttpContext ctx) =>
 });
 
 // Main shop products (not the Oil Library), or specific ids (any kind) for the cart: ?ids=1,2,3
-app.MapGet("/api/products", (HttpContext ctx, string? ids) =>
+// or every size of some oils, given as any size's id or section:name, split by "|": ?oil=1548  ?oil=body:Egyptian Musk|incense:Nag Champa
+app.MapGet("/api/products", (HttpContext ctx, string? ids, string? oil) =>
 {
     using var c = Db.Open();
     var cust = Auth.Customer(ctx, c);
@@ -200,6 +201,27 @@ app.MapGet("/api/products", (HttpContext ctx, string? ids) =>
     {
         var list = ids.Split(',').Select(s => long.TryParse(s, out var v) ? v : 0).Where(v => v > 0).Distinct().Take(300).ToList();
         rows = list.Count == 0 ? new() : c.Rows($"SELECT * FROM products WHERE active=1 AND id IN ({string.Join(',', list)})");
+    }
+    else if (oil is not null)
+    {
+        rows = new();
+        foreach (var key in oil.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(12))
+        {
+            string lib, grp;
+            if (long.TryParse(key, out var oilId))
+            {
+                if (c.Row("SELECT library, grp FROM products WHERE id=$i", ("$i", oilId)) is not { } one) continue;
+                (lib, grp) = (one.Str("library"), one.Str("grp"));
+            }
+            else
+            {
+                var colon = key.IndexOf(':');
+                if (colon < 1) continue;
+                (lib, grp) = (key[..colon], key[(colon + 1)..].Trim());
+            }
+            if (!Catalog.ShownSections.Contains(lib)) continue;
+            rows.AddRange(c.Rows($"SELECT * FROM products WHERE active=1 AND library=$l AND grp=$g AND {Catalog.OilShown} ORDER BY opt_sort, id", ("$l", lib), ("$g", grp)));
+        }
     }
     else rows = c.Rows("SELECT * FROM products WHERE active=1 AND library='' ORDER BY sort, opt_sort, id");
     var ratings = c.Rows("SELECT product_id, COUNT(*) n, ROUND(AVG(rating),1) avg FROM reviews WHERE status='approved' AND product_id IS NOT NULL GROUP BY product_id")
@@ -222,7 +244,8 @@ app.MapGet("/api/products", (HttpContext ctx, string? ids) =>
         sold = sold.GetValueOrDefault(key), best_seller = p.Long("featured") == 1 || top.Contains(key),
         rating_count = rt is null ? 0 : rt.Long("n"),
         rating_avg = rt is null ? 0.0 : Convert.ToDouble(rt["avg"]),
-        id = p["id"], name = p["name"], category = p["category"], description = p["description"], image = p["image"],
+        id = p["id"], name = p["name"], category = p["category"], description = p.Str("description").Replace(" from our Flatbush Ave. collection", ""), // an old price-list name, not for customers
+        image = p.Str("image") != "" ? p.Str("image") : Catalog.OilColorImage(p.Str("library"), p.Str("grp")),
         grp = p["grp"], opt = p["opt"], opt_sort = p["opt_sort"], note = p["note"], library = p["library"],
         price_cents = Pricing.UnitCents(p, cust is not null, disc),
         retail_cents = p["price_cents"],

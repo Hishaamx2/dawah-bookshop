@@ -29,15 +29,24 @@
   const id = +new URLSearchParams(location.search).get('id');
   const prods = await Store.products();
   let p = prods.find(x => x.id === id);
+  // Oil Library items aren't in the main list: get this oil with all its sizes.
+  let oils = [];
+  if (!p && id) { oils = await api('/api/products?oil=' + id).catch(() => []); p = oils.find(x => x.id === id); }
   if (!p) {
-    // Oil Library items live on the library page.
+    // An oil we don't list any more: show what we have close to it.
     const extra = (await Store.lookup([id]))[id];
     if (extra?.library) { location.replace(`/oils.html?section=${extra.library}&q=${encodeURIComponent(extra.grp)}`); return; }
     $('#pdp').innerHTML = '<div class="empty"><p>This product isn’t available right now.</p><a class="btn" href="/shop.html">Back to the shop</a></div>'; return;
   }
   // All sizes of this product (just itself when it has none).
-  const opts = p.grp ? prods.filter(x => x.grp === p.grp).sort((a, b) => a.opt_sort - b.opt_sort) : [p];
+  const opts = p.library ? oils : p.grp ? prods.filter(x => x.grp === p.grp).sort((a, b) => a.opt_sort - b.opt_sort) : [p];
   const name = p.name;
+  // Where this item sits: a shop section, or an Oil Library shelf.
+  const isOil = !!p.library, shelf = { designer: 'body', sale: 'incense' }[p.library] || p.library;
+  // Light up "Oil Library" in the menu instead of "Shop" for oils.
+  if (isOil) { $('nav.main a[href="/shop.html"]')?.removeAttribute("aria-current"); $('nav.main a[href="/oils.html"]')?.setAttribute("aria-current", "page"); }
+  const root = isOil ? ['/oils.html', 'Oil Library'] : ['/shop.html', 'Shop'];
+  const catUrl = isOil ? `/oils.html?section=${encodeURIComponent(shelf)}` : `/shop.html?cat=${encodeURIComponent(p.category)}`;
   document.title = `${name} | Dawah Bookshop`;
   // (The page's description and link preview tags are written by the server; see Preview in Services.cs.)
   const phone = cfg?.shop?.phone || '(323) 299-0335';
@@ -47,9 +56,9 @@
   const render = () => {
     const wholesale = p.retail_cents !== p.price_cents;
     $('#pdp').innerHTML = `
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/shop.html">Shop</a> / <a href="/shop.html?cat=${encodeURIComponent(p.category)}">${esc(p.category)}</a> / ${esc(name)}</nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="${root[0]}">${root[1]}</a> / <a href="${catUrl}">${esc(p.category)}</a> / ${esc(name)}</nav>
     <div class="pdp"><div class="photo">${p.image ? `<img src="${esc(p.image)}" alt="${esc(name)}">` : photo(p)}</div>
-    <div><div class="eyebrow">${esc(p.category)}${p.best_seller ? ' <span class="badge red">Best seller</span>' : ''}</div><h1 style="font-size:clamp(1.9rem,4vw,2.6rem)">${esc(name)}</h1>
+    <div><div class="eyebrow">${esc(p.category)}${p.best_seller ? ' <span class="badge red">Best seller</span>' : ''}</div><h1 style="font-size:clamp(1.9rem,4vw,2.6rem)">${esc(name)}</h1>${isOil && p.note ? `<p class="muted" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}
       ${p.rating_count ? `<a href="#reviews" class="rating" style="text-decoration:none">${stars(p.rating_avg)} <span>${p.rating_avg} &middot; ${p.rating_count} review${p.rating_count > 1 ? 's' : ''}</span></a>` : '<a href="#reviews" class="small">Be the first to review this</a>'}
       <p class="price" style="font-size:1.7rem;margin:14px 0 4px">${money(p.price_cents)}${wholesale ? `<s>${money(p.retail_cents)}</s> <span class="badge gold">Wholesale price</span>` : ''}</p>
       ${p.bundle_qty > 1 ? `<p class="deal" style="font-size:.95rem">Deal: ${p.bundle_qty} for ${money(p.bundle_cents)}, applied automatically in your cart</p>` : ''}
@@ -58,6 +67,7 @@
       ${p.in_stock ? `<div class="qtyrow"><div class="stepper" aria-label="Quantity"><button id="qm" aria-label="Fewer">&minus;</button><span id="qv">${qty}</span><button id="qp" aria-label="More">+</button></div>
         <button class="btn" id="add">Add to cart</button><button class="btn ghost" id="buy">Buy now</button></div>` : p.no_price ? '<p><span class="badge grey">Call for price</span> <a href="tel:3232990335">(323) 299-0335</a></p>' : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>'}
       ${paras(p.description)}
+      ${isOil && p.library !== 'essential' ? '<p class="small muted">The picture shows our bottle styles. You get one bottle in the size you pick, and the oil color may vary.</p>' : ''}
       <ul class="perks">
         ${p.pickup_only ? `<li>${icon('store')}<span><strong>Pickup only.</strong> This is a fresh item, so we don't ship it. Choose pickup at checkout.</span></li>`
           : `<li>${icon('truck')}<span><strong>Ships with USPS or UPS</strong>, packed by our team in Los Angeles.</span></li>`}
@@ -66,7 +76,7 @@
       </ul>
       <h2 class="dtitle">Details</h2>
       <dl class="details">
-        <dt>Section</dt><dd><a href="/shop.html?cat=${encodeURIComponent(p.category)}">${esc(p.category)}</a></dd>
+        <dt>Section</dt><dd><a href="${catUrl}">${esc(p.category)}</a></dd>
         ${opts.length > 1 ? `<dt>Sizes</dt><dd>${opts.map(o => `${esc(o.opt)} (${money(o.price_cents)})`).join(', ')}</dd>` : p.opt ? `<dt>Size</dt><dd>${esc(p.opt)}</dd>` : ''}
         ${p.tier_qty > 1 && p.tier_cents ? `<dt>Deal</dt><dd>${money(p.tier_cents)} each when you buy ${p.tier_qty} or more. Mix with others at the same price.</dd>` : ''}
         <dt>Delivery</dt><dd>${p.pickup_only ? 'Store pickup only' : 'Ships nationwide, or free store pickup'}</dd>
@@ -92,7 +102,7 @@
   $('#writebtn').onclick = () => { const b = $('#rformbox'); b.hidden = false; reviewForm(b, { product_id: p.id, title: `Review ${name}` }); $('#writebtn').hidden = true; b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 
   // related: other items in the same category
-  const rel = groupProducts(prods).filter(x => x.category === p.category && !x.options.some(o => o.id === p.id)).slice(0, 4);
+  const rel = isOil ? [] : groupProducts(prods).filter(x => x.category === p.category && !x.options.some(o => o.id === p.id)).slice(0, 4);
   if (rel.length) {
     $('#related').hidden = false; $('#catlink').href = '/shop.html?cat=' + encodeURIComponent(p.category);
     $('#rel').innerHTML = rel.map(productCard).join(''); wireProducts($('#rel'), prods);

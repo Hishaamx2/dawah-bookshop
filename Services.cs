@@ -461,18 +461,20 @@ public static class Preview
         string image = "/img/share.jpg", type = "website", url = path, extra = "";
 
         if (path == "/product.html" && long.TryParse(req.Query["id"], out var id)
-            && c.Rows("SELECT * FROM products WHERE id=@id AND active=1 AND library=''", ("@id", id)).FirstOrDefault() is { } p)
+            && c.Rows("SELECT * FROM products WHERE id=@id AND active=1", ("@id", id)).FirstOrDefault() is { } p
+            && (p.Str("library") == "" || Catalog.ShownSections.Contains(p.Str("library"))))
         {
             var grp = p.Str("grp");
             var from = grp == "" ? p.Long("price_cents")
-                : c.Rows("SELECT MIN(price_cents) m FROM products WHERE grp=@g AND active=1 AND library=''", ("@g", grp))[0].Long("m");
+                : c.Rows("SELECT MIN(price_cents) m FROM products WHERE grp=@g AND active=1 AND library=@l", ("@g", grp), ("@l", p.Str("library")))[0].Long("m");
             var name = p.Str("name");
             title = $"{name} | Dawah Bookshop";
             // The description's first line (staff may write more lines below it for the product page).
-            var first = p.Str("description").Split('\n').Select(s => s.Trim()).FirstOrDefault(s => s != "") ?? "";
+            var first = p.Str("description").Replace(" from our Flatbush Ave. collection", "").Split('\n').Select(s => s.Trim()).FirstOrDefault(s => s != "") ?? "";
             desc = $"{(first != "" ? first + " " : "")}{(grp == "" ? "" : "From ")}${from / 100.0:0.00} at Dawah Bookshop, 4801 Crenshaw Blvd, Los Angeles. Ships nationwide.";
             if (desc.Length > 300) desc = desc[..297] + "...";
-            if (p.Str("image") != "") image = p.Str("image");
+            var pic = p.Str("image") != "" ? p.Str("image") : Catalog.OilColorImage(p.Str("library"), grp);
+            if (pic != "") image = pic;
             type = "product"; url = $"/product.html?id={id}";
             extra = $"<meta property=\"product:price:amount\" content=\"{from / 100.0:0.00}\"><meta property=\"product:price:currency\" content=\"USD\">";
         }

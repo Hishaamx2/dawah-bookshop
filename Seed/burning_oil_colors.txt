@@ -1,4 +1,4 @@
-# Burning oil colors: which bottle picture each Incense & Burning Oil shows (img/oil-colors/<color>.jpg).
+# Burning oil colors: which bottle picture each Incense & Burning Oil shows (img/burning-oils/<color>.jpg).
 # First pass, guessed from each oil's name (Dec 2026); check against the real bottles and fix any line.
 # Format: Oil name|color. The name must match the oil's name in the Oil Library exactly.
 # Colors (how the oil looks at average depth in our bottles; a new color needs its picture made):

@@ -9,7 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <style>
-  .bottles img { display: block; width: 100%; max-width: 640px; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
   .sec-title { margin: 0 0 6px; font-size: clamp(1.5rem, 2.4vw, 1.9rem); }
   .lib-tools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
   .lib-tools .search { flex: 1; min-width: 220px; max-width: 380px; }
@@ -26,20 +25,22 @@
   .scent .btn { padding: .5em .8em; min-width: 76px; }
   .scent .btn.added { background: var(--green-d); border-color: var(--green-d); }
   .more { display: block; margin: 16px auto 0; }
-  /* Burning oils as picture cards (photos in img/oil-colors/, one per oil color, 640x640). */
+  /* Oils as picture cards (photos in img/burning-oils/ and img/body-oils/, one per oil color). */
   .ogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 18px; }
   .ocard { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
   .ocard:hover { border-color: var(--green); box-shadow: 0 6px 18px rgba(13, 64, 34, .1); }
-  .ocard .oimg { position: relative; aspect-ratio: 1; background: #fef8ea; border-bottom: 1px solid var(--line); }
+  .ocard .oimg { display: block; position: relative; aspect-ratio: 1; background: #fef8ea; border-bottom: 1px solid var(--line); }
   .ocard .oimg img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .ocard .oimg .saletag { position: absolute; top: 8px; left: 8px; margin: 0; }
   .ocard .ob { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; flex: 1; }
   .ocard .nm { margin: 0; font-size: 1.02rem; line-height: 1.25; }
+  .ocard .nm a { color: inherit; text-decoration: none; } .ocard .nm a:hover { color: var(--green); text-decoration: underline; }
   .ocard .nt { font-size: .8rem; color: var(--muted); margin-top: -4px; }
   .ocard select { width: 100%; padding: .45em .6em; font-size: .9rem; margin-top: auto; }
   .ocard .btn { width: 100%; }
   .ocard .btn.added { background: var(--green-d); border-color: var(--green-d); }
   .colornote { margin: -10px 0 14px; font-size: .82rem; color: var(--muted); }
+  .finenote { margin: 22px 0 0; font-size: .78rem; color: var(--muted); text-align: center; }
   /* Left bar: filters for the open oil type. */
   .fgroup { border-top: 1px solid var(--line); padding: 12px 0 14px; }
   .fgroup h3 { margin: 0 0 6px; font-size: 1rem; }
@@ -54,7 +55,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
   .chip { border: 1px solid var(--green); background: var(--green-l); color: var(--green-d); border-radius: 999px; padding: .25em .7em; font: 600 .82rem var(--sans); cursor: pointer; }
   .chip:hover { background: #fff; }
-  /* Landing: one picture card per oil type (photos in img/oil-sections/<key>.jpg, 900x675). */
+  /* Landing: one picture card per oil type (photos in img/oil-sections/<key>.jpg, 4:3). */
   .oiltypes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 22px; }
   .oiltype { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; color: var(--ink); text-decoration: none; position: relative; transition: border-color .15s, box-shadow .15s; }
   .oiltype:hover { border-color: var(--green); box-shadow: 0 6px 18px rgba(13, 64, 34, .1); }
@@ -72,7 +73,7 @@
     /* Phones: photo on the left, text on the right, so all six types fit in a couple of screens. */
     .oiltypes { grid-template-columns: 1fr; gap: 12px; }
     .oiltype { flex-direction: row; }
-    .oiltype img { width: 128px; flex: none; aspect-ratio: 1; border-bottom: 0; border-right: 1px solid var(--line); }
+    .oiltype img { width: 128px; flex: none; aspect-ratio: 1; object-fit: contain; border-bottom: 0; border-right: 1px solid var(--line); }
     .oiltype .ot { padding: 10px 12px; gap: 2px; }
     .oiltype h2 { font-size: 1.08rem; }
     .oiltype .meta { font-size: .82rem; }
@@ -107,6 +108,7 @@
         <span class="muted small" id="count"></span></div>
       <div class="scents" id="list"><p class="empty">Loading&hellip;</p></div>
       <button class="btn ghost more" id="more" hidden>Show more scents</button>
+      <p class="finenote" id="finenote" hidden></p>
     </div>
   </div>
 </div></section>
@@ -142,7 +144,7 @@
     const { sections } = await api('/api/library');
     const rank = k => { const i = ORDER.indexOf(k); return i < 0 ? 99 : i; };
     $('#typelist').innerHTML = sections.slice().sort((a, b) => rank(a.key) - rank(b.key)).map(s => `<a class="oiltype" href="/oils.html?section=${encodeURIComponent(s.key)}">
-      <img src="/img/oil-sections/${esc(s.key)}.jpg" width="900" height="675" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <img src="/img/oil-sections/${esc(s.key)}.jpg?v=2" width="1200" height="900" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="ot"><h2>${esc(s.label)}</h2>
         <div class="meta"><b>${s.count.toLocaleString()} scents</b>${s.from_cents ? ` &middot; from ${money(s.from_cents)}` : ''}</div>
         ${BLURB[s.key] ? `<div class="meta bl">${BLURB[s.key]}</div>` : ''}
@@ -151,11 +153,7 @@
     $('#types').hidden = false;
   }
 
-  // Bottle sizes for the wearable oils (photo: img/bottles-plastic.jpg, labels drawn in).
-  const bottles = `<details class="q bottles" style="margin-bottom:14px"><summary>See our bottle sizes</summary><div>
-    <img src="/img/bottles-plastic.jpg" width="1400" height="906" loading="lazy" alt="Our oil bottles side by side: 1 oz, 2 oz, 4 oz, 8 oz, 16 oz and 32 oz">
-    <p class="small muted" style="margin:8px 0 0">The ⅓ oz roll-on, not shown, is a small glass bottle with a roller top.</p></div></details>`;
-  const disclaimer = `<div class="alert info small"><strong>About designer-inspired oils:</strong> these are our own alcohol-free oil blends, made to evoke popular fragrances. They are not original brand-name fragrances, and Dawah Bookshop is not affiliated with, sponsored or endorsed by any of the brands mentioned. All trademarks belong to their owners.</div>`;
+  const disclaimer = 'Our designer-inspired oils are our own blends. We are not affiliated with the brands named.';
 
   // Left-bar filters for each oil type. Within a group any ticked option matches; across groups all must match.
   // Scent and family filters go by words in the scent's name, so a scent only counts where its name says so.
@@ -220,8 +218,8 @@
     Object.keys(sel).forEach(g => { const grp = groups.find(x => x.k === g); if (!grp) delete sel[g]; else sel[g] = new Set([...sel[g]].filter(k => grp.opts.some(([ok]) => ok === k))); });
     const sec = data.sections.find(s => s.key === section);
     $('#q').placeholder = section === 'essential' ? 'Search oils, e.g. castor, lavender, tea tree…' : section === 'body' ? 'Search scents, e.g. musk, vanilla, oud…' : 'Search scents, e.g. musk, vanilla, frankincense…';
-    $('#about').innerHTML = `<a class="backtypes" href="/oils.html">&larr; All oil types</a><h2 class="sec-title">${esc(sec.label)}</h2>` + `<p class="muted" style="margin:0 0 14px">${esc(sec.description)}</p>` + (section === 'incense' ? '<p class="colornote">Bottle colors in the pictures are approximate.</p>' : '') + (section === 'body' ? bottles : '')
-      + (section === 'body' ? disclaimer : '');
+    $('#about').innerHTML = `<a class="backtypes" href="/oils.html">&larr; All oil types</a><h2 class="sec-title">${esc(sec.label)}</h2>` + `<p class="muted" style="margin:0 0 14px">${esc(sec.description)}</p>` + (section === 'essential' ? '' : `<p class="colornote">${section === 'body' ? 'Bottles and oil colors' : 'Bottle colors'} in the pictures are approximate.</p>`);
+    $('#finenote').textContent = section === 'body' ? disclaimer : ''; $('#finenote').hidden = section !== 'body';
     side(); draw();
   }
 
@@ -259,8 +257,8 @@
     history.replaceState(null, '', u);
   }
 
-  // Burning oils and essential oils show as picture cards (each has a bottle photo); body oils stay a compact list.
-  function grid() { return section === 'incense' || section === 'essential'; }
+  // Every oil type shows as picture cards (each oil has a bottle photo).
+  function grid() { return ['incense', 'essential', 'body'].includes(section); }
   function page() { return grid() ? 48 : 150; }
 
   function draw() {
@@ -271,9 +269,9 @@
     const sizes = (s, id, first) => `<label class="sr" for="${id}">Size for ${esc(s.name)}</label><select id="${id}">${s.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'} ${o === first ? 'selected' : ''}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : ' (out)'}</option>`).join('')}</select>`;
     $('#list').innerHTML = list.length ? list.slice(0, shown).map(s => {
       const id = 'sz' + s.options[0].id, first = s.options.find(o => o.in_stock);
-      // Burning oils: a card with the bottle picture, like a shop shelf.
-      if (grid()) return `<article class="ocard"><div class="oimg">${s.image ? `<img loading="lazy" src="${esc(s.image)}" width="640" height="640" alt="${esc(s.name)} oil in our bottle${section === 'incense' ? 's' : ''}">` : ''}${s.part === 'sale' ? '<span class="saletag">Sale</span>' : ''}</div>
-        <div class="ob"><h3 class="nm">${esc(s.name)}</h3>${s.note ? `<div class="nt">${esc(s.note)}</div>` : ''}${sizes(s, id, first)}
+      // A card with the bottle picture, like a shop shelf.
+      if (grid()) return `<article class="ocard"><a class="oimg" href="/product.html?id=${s.options[0].id}" tabindex="-1" aria-hidden="true">${s.image ? `<img loading="lazy" src="${esc(s.image)}" width="640" height="640" alt="">` : ''}${s.part === 'sale' ? '<span class="saletag">Sale</span>' : ''}</a>
+        <div class="ob"><h3 class="nm"><a href="/product.html?id=${s.options[0].id}">${esc(s.name)}</a></h3>${s.note ? `<div class="nt">${esc(s.note)}</div>` : ''}${sizes(s, id, first)}
         <button class="btn sm add" data-for="${id}" ${first ? '' : 'disabled'}>${first ? 'Add to cart' : 'Out of stock'}</button></div></article>`;
       return `<div class="scent"><div class="sn">${s.image ? `<img loading="lazy" src="${esc(s.image)}" width="60" height="60" alt="${esc(s.name)}, 4 oz bottle">` : ''}<div><div class="nm">${esc(s.name)}${s.part === 'sale' ? ' <span class="saletag">Sale</span>' : ''}</div>${s.note ? `<div class="nt">${esc(s.note)}</div>` : ''}</div></div>
         <div>${sizes(s, id, first)}</div>

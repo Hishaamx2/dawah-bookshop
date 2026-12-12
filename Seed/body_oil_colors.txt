@@ -1,0 +1,1138 @@
+# Body oil colors: which bottle picture each body oil shows (img/body-oils/<color>.jpg).
+# First pass, Dec 2026. A plain color was read from a photo of a similar oil at Africa Imports; a color ending in ? is a guess.
+# Check against the real bottles: fix the color word, and drop the ? once it's right.
+# Format: Oil name|color. The name must match the oil's name in the Oil Library exactly.
+# Colors (a new color needs its picture made):
+=clear #efe9cf  nearly clear
+=straw #e8dfa0  pale straw yellow
+=pale-gold #e0c96e  pale gold
+=gold #d8ac48  gold
+=yellow #ead43a  bright yellow
+=lime #cdd85c  yellow-green
+=olive #b0a034  olive gold
+=honey #c8902e  honey
+=amber #b06a22  amber
+=amber-brown #8e4a1e  amber brown
+=brown #6a3418  brown
+=dark-brown #4e2614  dark brown
+=near-black #2c1a16  near black, brown tint
+=black #1e2126  black
+=red #b8242a  red
+=deep-red #701a1e  deep red
+=wine #462028  dark wine
+=orange-red #e0522a  orange red
+=orange #e0822a  orange
+=peach #e8ae7c  peach
+=coral #e2746a  coral
+=pink #e58fb4  pink
+=magenta #cc4a7e  hot pink
+=pale-pink #eccdd0  pale pink
+=rose #bd7f80  dusty rose
+=green #74a03c  green
+=dark-green #1c3a2a  dark green
+=pale-green #cfdcae  pale green
+=teal #1c6a70  teal
+=aqua #6cc4c0  aqua
+=light-blue #9cc2e0  light blue
+=blue #3a6cb4  blue
+=navy #20305e  navy
+=lavender #a68cc6  lavender
+=purple #64408a  purple
+=dark-purple #3e2048  dark purple
+=grey #8e9090  smoky grey
+
+# Body oils
+African Gold|gold?
+African Jasmine|gold?
+African Musk|straw
+African Plum|purple?
+African Queen|gold?
+African Violet|lavender?
+Almond|pale-gold?
+Amber|dark-brown
+Ambergris|pale-gold?
+Apricot|peach?
+Arabian Musk|straw?
+Arabian Myrrh|dark-brown?
+Arabian Night|gold?
+Arabian Night Lotus|pale-gold?
+Baby Powder|straw
+Baby Powder Musk|clear?
+Banana|yellow?
+Belizean Breeze|light-blue?
+Bint El Sudan|amber?
+Black Berry|dark-purple?
+Black Butter|black
+Black Coconut|black
+Black Earth|near-black?
+Black Love|amber-brown
+Black Musk|near-black
+Black Narcissus|near-black?
+Black Stone|near-black?
+Black Woman|pale-gold
+Blue Nile|navy?
+Blue Nile Blue|blue?
+Blue Sonata|blue?
+Booty Call|pink?
+Bubble Gum|clear
+Bump N' Grind|gold?
+Butt Naked|clear
+Caribbean Cool|aqua?
+Caribbean Musk|straw?
+Carnation|pale-pink?
+Cashmere|straw?
+Cherry|orange-red
+China Doll|pale-pink?
+China Musk|lime
+China Musk #2|lime
+China Rain|clear?
+Chocolate|dark-brown?
+Cinnabar|amber-brown?
+Cleopatra|gold?
+Clove|honey?
+Coco Mango|clear
+Coconut|clear?
+Cucumber|pale-green?
+Cucumber Melon|pale-green?
+Earth|brown?
+Egyptian Honey|honey?
+Egyptian Musk|straw?
+Egyptian Vanilla|gold?
+Eth. Black Musk|near-black?
+Ethiopian Amber|dark-brown?
+Eucalyptus|clear
+Firdaus Bombay|straw?
+Firdaus Mecca|pale-gold?
+Frank. Tunisian|dark-brown?
+Gardenia|straw?
+Germanium|pale-green?
+Ghana Green Musk|dark-green?
+Ginger|pale-gold?
+Grape|purple?
+Grass|pale-green?
+Harlem Musk|straw?
+Hawaiian Flowers|pink?
+Hawaiian Ginger|straw?
+Hemp|green?
+Herbal|lime?
+Honey Musk|honey?
+Honey Rain|pale-gold?
+Honey Tunisian|honey?
+Honeysuckle|yellow
+Hyacinth|lavender?
+Jamaican Musk|straw?
+Jamaican Night|amber?
+Jamaican Plum|purple?
+Jasmine|gold
+Jewel of the Nile|gold?
+Jojoba|pale-gold?
+Juniper|clear?
+Kush|black
+Kush-Kush|amber?
+Lavender|clear
+Lemon|straw
+Lick Me All Over|red
+Licorice|clear
+Lilac|lavender?
+Lily of the Valley|clear?
+Lion of Judah|gold?
+Lotus|straw?
+Malibu Musk|straw?
+Mango|pale-gold?
+Mango Butter|pale-gold
+Mecca|gold?
+Mecca Musk|gold?
+Medina Musk|pale-gold?
+Melon|pale-green?
+Money|teal
+Morocco Musk|pale-gold?
+Myrrh Tunisian|dark-brown?
+Nefertiti|gold?
+Nigerian Musk|straw?
+North African Musk|pale-gold?
+Nubian Musk|olive
+Nubian Prince|amber?
+Nubian Rain|clear?
+Nubian Sandalwood|gold?
+NY Egyptian Red Musk|wine
+Opium Black|near-black?
+Opium Oriental|amber-brown?
+Opium Red|deep-red?
+Opium Tunisian|amber?
+Opium White|clear?
+Orange|yellow
+Oriental Musk|gold?
+Oriental Sweet Musk|pale-gold?
+Papaya|peach?
+Patchouli Natural|amber-brown?
+Peach|peach?
+Peach Coconut|peach?
+Peach Mango|yellow
+Peaches & Cream|peach?
+Pear|pale-green?
+Peppermint|clear
+Pina Colada|straw?
+Pineapple|gold
+Plumeria|straw?
+Queen Latifah|deep-red
+Queen of Sheba|gold?
+Rain|clear?
+Rain Forest|green?
+Raspberry|red?
+Red Egyptian Musk|wine
+Red Musk|wine
+Red Rose|red?
+Rose Tunisian|orange-red
+Rose White|clear?
+Rosemary|clear
+Royal Musk|gold?
+Sage|clear
+Sandalwood Arabian|gold?
+Sandalwood Bombay|honey?
+Sandalwood Egyptian|gold
+Sandalwood Mysore|honey?
+Sandalwood Oriental|gold?
+Sex on the Beach|orange-red
+Shalimar African|gold
+Somali Rose|near-black
+Strawberry|red
+Sudan Musk|amber?
+Superior Egyptian Musk|straw
+Superior Musk|straw
+Superstar Musk|pale-gold?
+Sweet Mint|pale-green?
+Sweet Musk|pale-gold?
+Sweet Patchouli|orange
+Sweet Rain|clear?
+Tea Rose|pale-pink?
+Tropical Musk|straw?
+White Amber|clear
+White Musk|clear
+White Nile|clear
+White Rose|clear?
+Ylang Ylang|clear
+Zanzibar|amber-brown?
+
+# Designer-inspired oils
+#1 Clive Christian Type (Men's)|clear
+1 Mil. Paco R. Type (Men's)|clear
+154 Type (Men's)|clear?
+1872 Clive.C. Type (Men's)|straw
+212 Type (Men's)|clear
+212 Type (Women's)|straw?
+24k Gold Jivago Type (Men's)|gold?
+24k Gold Jivago Type (Women's)|gold?
+360 Perry Ellis Type (Men's)|straw
+360 Perry Ellis Type (Women's)|straw
+A Drop of Cloud I.M. Type|clear?
+A Scent Type (Women's)|pale-green?
+Addict Type (Women's)|straw
+Adolfo Type|amber?
+Afternoon Swing Type (Men's)|straw?
+Alfred Sung Forever Type|pale-pink?
+Alfred Sung Type|gold?
+Alfresco Type|pale-green?
+Aliage Type|pale-green?
+Allure Homme Sport Type|clear
+Allure Type (Men's)|clear
+Allure Type (Women's)|pale-gold?
+Amari Seduction Type|peach?
+Amarige Type|gold?
+Amazing Grace Type (Women's)|clear
+Amber Romance Type|clear
+America & Perry Ellis Type|straw?
+Amor Amor Type|coral?
+Amyris Pour Homme Type (Men's)|straw
+Anais Anais Type|pale-gold?
+Angel Type (Men's)|amber
+Angel Type (Women's)|amber
+Anne Klein II Type|amber?
+Anne Klein Type|gold?
+Another 13 Type (Unisex)|clear
+Antaeus Type|clear
+Anucci Gold Type|gold?
+Anucci Type (Men's)|honey?
+Anucci Type (Women's)|peach?
+Aphrodisiac Type|amber?
+Aqua Florentine Type (Women's)|aqua?
+Aqua Gio Pour Homme Type|straw
+Aqua Gio Type (Women's)|clear?
+Aqua Type (Men's)|aqua?
+Arabian Oud Type|amber-brown?
+Arabian Wood Type|honey?
+Aramis 9000 Type|olive?
+Aramis Life Type|straw?
+Aramis Type|honey?
+Armani Black Code Type (Men's)|straw
+Armani Black Code Type (Women's)|straw?
+Armani He Type|pale-gold?
+Armani Mania Type|clear
+Armani She Type|peach?
+Armani Type|gold?
+Aromatic Elixir Type|amber?
+Arpege Type|gold?
+Artisan Type (Men's)|pale-gold?
+Asja Type|amber?
+Aspen Type (Men's)|green?
+Astor Place Type|straw?
+Atman Type|gold?
+Attitude Type (Men's)|pale-gold?
+Aventus Type|lime
+Azure Lime Type|lime
+Azzaro Type|honey?
+Baby Phat Type|pink?
+Baccarat Rouge 540 Type (Women's)|clear
+Baccarat Rouge Extrait Type|pale-pink
+Baiser Vole Type|straw?
+Bal-A-Versailles Type|amber?
+Basic Instinct Type|pale-pink?
+BCBG Type (Women's)|peach?
+Be Delicious Green Type (Women's)|pale-green?
+Be Delicious Red Type (Women's)|coral?
+Be Delicious Type (Men's)|pale-green?
+Be Delicious Type (Women's)|clear
+Beautiful Type|lime
+Believe Type|pale-green?
+Bellagio Type|gold?
+Bentley Intense Type (Men's)|amber?
+Bergamot Type|clear
+Betsey Johnson Type (Women's)|pale-pink?
+Beverly Hills 273 Type (Men's)|honey?
+Beverly Hills 273 Type (Women's)|gold?
+Beverly Hills 90210 Type|pale-gold?
+Beyond Paradise Type|straw
+Bijan Black Type (Men's)|near-black?
+Bijan Type (Men's)|amber?
+Bijan Type (Women's)|gold?
+Bill Blass Type (Men's)|honey?
+Bill Blass Type (Women's)|pale-gold?
+Billionaire Boyfriend Type (Women's)|straw?
+Bitter Peach Type (Unisex)|peach
+Black Currant Van. Type|dark-purple?
+Black Diamond Type|black?
+Black for Him Type|black?
+Black Jeans Type|clear
+Black Orchid Type (Women's)|straw
+Black Pearls Type|near-black?
+Black Type (Men's)|straw
+Black Type (Women's)|straw?
+Bleeker Street Type|clear
+Blonde Type|gold?
+Blue Cedrat Type|light-blue?
+Blue Grass Type|pale-green?
+Blue Jeans Type|teal
+Blue RL Type|light-blue?
+Blue Seduction Type (Men's)|blue?
+Blue Seduction Type (Women's)|light-blue?
+Blue Sugar Type (Men's)|clear
+Blue Type (Men's)|blue?
+Blue Type (Women's)|light-blue?
+Blush Type|pale-pink?
+Bob Mackie Type (Men's)|honey?
+Bob Mackie Type (Women's)|pale-gold?
+Body Type (Women's)|peach?
+Bon Bon Type (Women's)|coral?
+Bora Bora Type (Men's)|clear
+Bora Bora Type (Women's)|clear
+Born Wild Type|amber?
+Boss Motion Type|straw?
+Boss Sport Type (Men's)|light-blue?
+Boss Type (Men's)|pale-gold?
+Boucheron Type (Men's)|honey?
+Boucheron Type (Women's)|gold?
+Bouquet Type (Women's)|pale-pink?
+Breathless Type (Women's)|pale-pink?
+Bright Crystal Type (Women's)|rose
+British Sterling Type|honey?
+Brut Type|green?
+Bubble Bath Type (Unisex)|clear
+Bulgari Type|pale-green?
+Burberry Brit Type (Men's)|clear
+Burberry Brit Type (Women's)|clear
+Burberry Summer Type|straw?
+Burberry Touch Type (Men's)|clear
+Burberry Type|clear
+Burberry Weekend Type|clear
+Butterfly H.Mori Type (Women's)|pale-gold?
+Bvl Aqua Homme Type (Men's)|clear
+BVL Type (Men's)|straw?
+BVL Type (Women's)|pale-gold?
+Byblos Type|light-blue?
+C. Herrera Type (Men's)|pale-gold?
+C. Herrera Type (Women's)|gold?
+C. Mist Liquid Nude Type|peach?
+Cabochard Type|amber?
+Cabotine Type|pale-green?
+Cachet Type|honey?
+Cactus Garden Type (Unisex)|pale-green?
+Caesar Type (Men's)|honey?
+Caesar Type (Women's)|gold?
+Calache Type|gold?
+Calandre Type|pale-gold?
+Calvin Klein Type|gold?
+Calyx Type|straw?
+Can Can Type|pale-gold
+Candies Type (Men's)|light-blue?
+Candies Type (Women's)|pink?
+Candy Type (Women's)|peach?
+Canoe Type|honey?
+Carnation Type|pale-pink?
+Cartier Type|gold?
+Cashmere Mist Type (Women's)|lime
+Cassili Type (Women's)|pale-pink?
+Casual Type|straw?
+Catalyst Type|honey?
+Celebrate Type|pale-gold?
+Cest La Vie Type|peach?
+Champaca Absolute Type (Unisex)|gold?
+Champagne Type|lime
+Champs Elysees Type|straw?
+Chance E.Tendre Type (Women's)|peach
+Chanel #19 Type|yellow
+Chanel #5 Type (Women's)|straw
+Chanel Bleu Type (Men's)|light-blue
+Chanel Chance Type|peach
+Chanel CoCo Noir Type (Women's)|clear
+Chanel CoCo Type|olive
+Chanel Platinum Type|lime
+Chantilly Type|gold?
+Chaos Type|amber?
+Chaps Type|honey?
+Charlie Type|gold?
+Chelsea Flower B.#9 Type|pale-pink?
+Chemistry Type (Men's)|straw?
+Cher. in the Air Type (Women's)|orange-red
+Chic Type (Women's)|peach?
+China Town B.#9 Type (Women's)|peach?
+Chloe Innocence Type|straw?
+Chloe Type|lime
+Chrome Legend Type (Men's)|aqua
+Chrome Sport Type|light-blue?
+Chrome Type|clear
+Ciara Musk Type|pale-gold?
+Ciara Type|amber?
+Cigar Type|amber-brown?
+CK BE Type|straw
+CK-1 IN2U CK Type (Men's)|straw
+CK-1 IN2U CK Type (Women's)|straw
+CK-1 Summer CK Type (Women's)|straw
+CK-1 Type|straw
+CK-Free Type (Men's)|straw?
+Clive Christian "C" Type|honey?
+Clive Christian X Type (Men's)|clear
+Closer Type (Women's)|peach?
+Coach Love Type (Women's)|clear
+Coach Type (Men's)|black
+Coach Type (Women's)|lime
+Colors Type (Men's)|pale-green?
+Colors Type (Women's)|yellow?
+Contradiction Type (Men's)|clear?
+Contradiction Type (Women's)|pale-gold?
+Cool Type (Men's)|clear
+Cool Type (Women's)|clear
+Cool Water Frozen Type|clear
+Cool Water Game Type|clear
+Costa Azzurra T.F. Type|pale-green?
+Coty Musk Type|pale-gold?
+Couture Couture Type (Women's)|straw
+Couture Type (Women's)|straw
+Covet Type (Women's)|pale-green?
+Crave Type (Men's)|blue?
+Creation Type|gold?
+Creed Royal Oud Type (Men's)|clear
+Creed Type (Men's)|rose
+Cristalle Type|straw?
+Crush Type (Women's)|clear
+Crushing Bloom Type (Women's)|pink?
+Curve Chill Type (Women's)|light-blue?
+Curve Crush Type (Men's)|dark-green
+Curve Crush Type (Women's)|clear
+Curve Kicks Type (Women's)|peach?
+Curve Type (Men's)|straw
+Curve Type (Women's)|clear
+D&G Blue Type|clear
+Daisy Sorbet Type (Women's)|pale-pink?
+Daisy Type (Women's)|clear
+Dalissime Type|peach?
+Dark Blue Type|navy?
+David Yurman Type (Women's)|pale-gold?
+Day Type|straw?
+Dazzling Gold Type|gold?
+Dazzling Silver Type|clear?
+Deep Red Type|deep-red?
+Delicious Night Type|purple?
+Delicious Type|pale-gold?
+Delina Type (Women's)|straw
+Deseo Type|pale-green?
+Design Type|peach?
+Desire Blue Type (Men's)|blue?
+Desire Red Type (Men's)|red?
+Desire Type (Women's)|pale-gold?
+Diamond & Rubies Type|coral?
+Diamond Princess Type (Women's)|pink?
+Diamonds & Emerald Type|pale-green?
+Diamonds & Pearls Type|clear?
+Diamonds Sapphires Type|light-blue?
+Diamonds Type (Women's)|straw
+Diesel Type (Men's)|orange-red
+Dionne Type|pale-gold?
+Dior Homme Type (Men's)|pale-gold?
+Diva Ungaro Type|gold?
+DKNY Type|straw?
+DNA Type|gold?
+Dolce & Gabbana Type (Men's)|straw?
+Dolce Vita Type|gold?
+Donna Karen Type (Men's)|amber?
+Donna Karen Type (Women's)|gold?
+Dot Type (Women's)|red
+Drakkar Type|black
+Dream Angel H. Type (Women's)|pale-pink?
+Dream Angels F. Type (Women's)|lavender?
+Dreamer Versace Type (Men's)|straw
+Dreaming Type (Women's)|pale-pink?
+Dreams Type|pink?
+Dubai Platinum Type (Unisex)|clear?
+Dun Hill Type (Men's)|honey?
+Dune Type (Men's)|straw?
+Dune Type (Women's)|peach?
+Eau Des Merveilles Type (Women's)|peach?
+Eau Savage Type|straw?
+Eddie Bauer Type|pale-gold?
+Eden Type|pale-green?
+Egoist Type (Men's)|honey?
+Elegance Lacoste Type (Men's)|amber-brown?
+Elements Type|straw?
+Eli Saab Type (Women's)|pale-gold?
+Elie Saab Type (Women's)|pale-gold?
+Elixir Des Merveille Type|orange?
+Elle Type|pale-gold?
+Elle Type (Women's)|pale-pink?
+Ellen Tracy Type|straw
+Elysium Type|light-blue
+Emeraude Type|green?
+Encounter Type|honey?
+English Leather Type|amber?
+Enjoli Type|gold?
+Envy Type (Men's)|clear
+Envy Type (Women's)|clear
+Erolfa Type (Men's)|clear
+Eros Flame Type (Men's)|deep-red
+Eros Type (Men's)|light-blue
+Escada Sport Type|coral?
+Escada Type (Men's)|pale-gold?
+Escada Type (Women's)|gold?
+Escape Type (Men's)|straw
+Escape Type (Women's)|gold?
+Essence Type (Women's)|pale-pink?
+Estee Type (Men's)|honey?
+Estee Type (Women's)|gold?
+Euphoria Blossom Type (Women's)|clear
+Euphoria Type (Women's)|clear
+Exclamation Type|pale-gold?
+Fabulosity Type (Women's)|pink?
+Fahrenheit Type|amber?
+Faith Hill Type (Women's)|peach?
+Falling in Love Type (Women's)|pale-pink?
+Famed Type|black?
+Fancy Type (Women's)|peach?
+Fashion Avenue B#9 Type|pale-pink?
+FCUK Friction Type (Men's)|light-blue?
+FCUK Her Type (Women's)|pale-pink?
+Feminine Type|pale-gold?
+Femme Type|pale-gold?
+Fendi Acqua Type|light-blue?
+Fendi Type (Men's)|amber?
+Fendi Type (Women's)|pale-gold
+Ferragamo Black Type (Women's)|straw
+Finesse Type|straw?
+Fire & Ice Type|coral?
+Fire Island B #9 Type (Women's)|straw?
+First Type|gold?
+Flash Type (Women's)|straw?
+Fleur D'Interest Type|pale-gold?
+Flirt Type|pink?
+Flora Type (Women's)|lime
+Flores Type|peach?
+Forbidden Fruit Type|red
+Forever Kristal Type|clear?
+Forever Mariah C. Type (Women's)|pink?
+Forever Red Type|clear
+Fougere Royale Type (Men's)|pale-green?
+Fougere Type|pale-green?
+Fracas Type|honey?
+Fragile Type (Women's)|pale-pink?
+Franc Her Type|straw?
+Frangipani Type|pale-gold?
+Frank & Myrrh Type|dark-brown
+Freedom Type|straw?
+Freesia Type|pale-pink?
+FUBU Type|honey?
+Fuel 4 Life Type (Men's)|honey?
+Fuel 4 Life Type (Women's)|pale-pink?
+Gabriela Sabatini Type|gold?
+Gian Franco Ferre Type|gold?
+Gieffeffe Type|straw?
+Gio Type|gold?
+Giorgio Aire Type|light-blue?
+Giorgio Type (Men's)|honey?
+Giorgio Type (Women's)|yellow?
+Girl Friend P.Labelle Type|yellow
+Girl Friend Type|pink?
+Givenchy Blue Label Type|blue?
+Givenchy G-Man Type|honey?
+Givenchy III Type|gold?
+Givenchy PI Type|clear
+Givenchy Play Type (Men's)|straw
+Givenchy Type|gold?
+Glam Type (Women's)|pink?
+Gloria Vanderbilt Type|gold?
+Glow After Dark Type|magenta?
+Glow Type|peach?
+Goddess Type|clear
+Goddess Type (Women's)|clear
+Gold Type (Men's)|clear
+Gold Type (Women's)|gold
+Gold Type (Women's) #2|gold?
+Golden Goddess Type (Women's)|gold?
+Good Girl Gone Bad Type|coral?
+Good Girl Type (Women's)|clear
+Good Life Type|pale-gold?
+Grand Soir Type|straw
+Gravity Type|honey?
+Green Irish Tweed Type (Men's)|clear
+Green Jeans Type|green?
+Grey Flannel Type|pale-gold
+Grey Vetiver Type (Men's)|straw
+Gucci Guilty Black Type (Men's)|light-blue
+Gucci Guilty Black Type (Women's)|orange-red
+Gucci Guilty Intense Type|black
+Gucci Guilty Type (Men's)|light-blue
+Gucci Guilty Type (Women's)|clear
+Gucci III Type|gold?
+Gucci Oud Type (Women's)|peach
+Gucci Pour Homme 2 Type|straw?
+Gucci Premier Type|gold?
+Gucci Rush Type (Men's)|clear?
+Gucci Rush Type (Women's)|straw
+Gucci Type (Men's)|honey?
+Gucci Type (Women's)|gold?
+Guess Type (Men's)|pale-gold?
+Halle Type|clear
+Halston I-12 Type|olive?
+Halston Night Type|honey?
+Halston Type|gold?
+Halston Z-14 Type|amber?
+Hanae Mori #7 Type (Women's)|peach?
+Hanae Mori Type (Men's)|pale-gold?
+Hanae Mori Type (Women's)|gold?
+Happy Hearts Type (Women's)|coral?
+Happy Type (Men's)|clear
+Happy Type (Women's)|lime
+Havana Type|amber?
+Heat Rush Type (Women's)|straw
+Heat Type (Men's)|honey?
+Her Type (Women's)|peach
+Heritage Type (Men's)|amber?
+Hermes D'Orange Type|orange?
+Hero Type (Men's)|pale-gold
+Hibiscus Type|pink?
+High Sport Type|light-blue?
+Higher Type (Men's)|clear?
+Highline Type|pale-green?
+Himalaya Type (Men's)|pale-pink
+Hollister Type (Men's)|straw?
+Hollywood Royal Type|pale-gold?
+Honey Type (Women's)|lime
+Horizon Type|blue?
+Hot Couture Type (Women's)|peach?
+Hugo Type (Men's)|pale-green?
+Hugo Unisex Type|straw?
+Hugo Woman Type|pale-pink?
+Hummer Type (Men's)|gold?
+Hypnose Type (Women's)|clear?
+I Am King of the Night Type|straw
+I Am King Type|straw
+I Love NYC Type (Men's)|straw?
+I Love NYC Type (Women's)|pink?
+Iceberg Type|light-blue?
+Illabacio Type|peach?
+Imari Seduction Type (Women's)|coral?
+Immaculate Type|clear?
+Impression Type|pale-gold?
+In Control Type (Women's)|peach?
+In Love Again Type|coral?
+Incense Type|amber-brown?
+Incognito Type|honey?
+Infusion D'Iris Type|clear
+Innocence Type|clear?
+Intense Type|amber?
+Interlude Type|amber-brown?
+Intimate Type|gold?
+Intimately Type|pale-pink?
+Into the Blue Type (Women's)|blue?
+Intuition Type (Men's)|honey?
+Island Kisses Type|coral?
+Island Passion Type|orange?
+Island Type|aqua?
+Issey Miyake Type (Men's)|clear
+Ivoire De Balmain Type|straw?
+J'Adore Type|lime
+J.M. Lime & Cedar Type|pale-green?
+J.M. Nectarine Type|peach?
+J.M. Oud & Bergamot Type|honey?
+J.M. Pomegranate Type|clear
+J.M. Vanilla Anise Type|gold?
+Jacamo Type|amber?
+Jade East Type|green?
+Jaguar Type|green?
+Jake Type (Men's)|straw?
+James Bond 007 Type|black?
+Japanese Cherry B. Type (Women's)|rose
+Jasmin Noir Type (Women's)|gold?
+Jay-Z 99 Type (Men's)|gold?
+Jazz Type (Men's)|honey?
+Je Ravens Type|pale-gold?
+Jean Nate Type|yellow?
+Jess Type|pink?
+Jessica McClintock Type|pale-gold?
+Jil Sander Type (Men's)|honey?
+Jil Sander Type (Women's)|gold?
+Jimmy Choo Type (Women's)|orange-red
+JM Lavender Amber Type|clear
+Jockey Club Type|amber?
+John Varvatos Type (Men's)|amber?
+Jontue Type|gold?
+Joop Type (Men's)|pale-gold
+Joop Type (Women's)|lime
+Jovan Musk Type (Men's)|pale-gold?
+Jovan Musk Type (Women's)|pale-gold?
+Joy Type|gold?
+Juicy Couture Type|straw
+Jump Type|straw?
+Jungle Gardenia Type|straw?
+Juniper Type|clear?
+Just Me Type|clear
+K Type (Men's)|clear
+K.L. Type|honey?
+Kanon Type|amber?
+Karl Kani Type|blue?
+Kenzo Type (Men's)|aqua?
+Kenzo Type (Women's)|clear
+Killer Queen Type|deep-red?
+Kim Kardashian Type|purple?
+Kiss Me Type|clear
+Kiwi Type|green?
+Knowing Type|gold?
+Kouros Type|straw?
+Krazy Kritlia Type|gold?
+L'Air Du Temps Type|gold?
+L'eau D'issey Floral Type (Women's)|pale-pink?
+L'eau Issey Sport Type|light-blue?
+L'eau Jadore Type (Women's)|lime
+L'Homme Intense Type (Men's)|straw
+L'Homme Libre Type (Men's)|aqua
+L'Homme Type (Men's)|straw
+L'Immensite Type (Men's)|lime
+La Coste Type|straw?
+Lady Million P. R. Type (Women's)|clear
+Lagerfeld Green Type|green?
+Lagerfeld Type (Men's)|amber
+Lalique Type|gold?
+Lamb Type (Women's)|clear?
+Latino Love Type|red?
+Lauren Type|honey?
+Layton Type (Unisex)|clear
+Lazy Sunday Morning Type (Unisex)|clear
+Le Jardin Type|pale-green?
+Le Male Terrible Type (Men's)|clear
+Le Male Type|clear
+Le Musk De Cartier Type|gold?
+Les Sables Type (Unisex)|honey?
+Libre Type (Women's)|pale-gold
+Light Blue Type (Men's)|light-blue
+Light Blue Type (Women's)|clear
+Lipadas Type|pale-gold?
+Lipstick On Type (Women's)|pink?
+Listen Type|straw?
+Live Type|pale-gold?
+Liz Claiborne Type|yellow?
+Liz Claiborne Type (Men's)|pale-gold?
+Liz Sport Type (Men's)|light-blue?
+Liz Sport Type (Women's)|straw?
+Lola Type (Women's)|pink?
+Lolita Lempicka Type (Women's)|clear
+Look Type|pale-gold?
+Lost Cherry Type (Women's)|rose?
+Lou Type|amber?
+Love & Luck Type (Men's)|clear
+Love & Luck Type (Women's)|clear
+Love Dose Type|purple?
+Love in Black Type (Men's)|clear
+Love in White Type (Women's)|yellow
+Love Potion 9 Type|pink?
+Love Spell Type (Women's)|clear
+Love Struck V.W Type (Women's)|pink?
+Love Type|pale-pink?
+Love Type #2|pale-pink?
+Lucky #6 Type (Men's)|pale-green?
+Luscious Pink Type (Women's)|pink?
+Madame Rochas Type|gold?
+Madame Type (Women's)|pink?
+Magical Moon Type|lavender?
+Magie Noire Type|amber?
+Magnetism Type|clear
+Magnolia Type|clear?
+Maja Type|amber-brown?
+Malaia Type (Women's)|pink?
+Mankind Type (Women's)|straw?
+Marc Jacobs Type (Men's)|straw?
+Marc Jacobs Type (Women's)|clear?
+Marciano Type (Men's)|honey?
+Marciano Type (Women's)|pale-gold?
+Mariah Carey Type (Women's)|pale-pink?
+Marshmallow Fireside Type|amber?
+Masculin Pluriel Type (Men's)|straw?
+Masculine Type|honey?
+Maxims De Paris Type|gold?
+Meow Type (Women's)|pale-pink?
+Mercury Type|clear?
+Miami Glow Type|coral?
+Michael Jordan Type|honey?
+Midnight Poison Type (Women's)|navy?
+Millesime Imperial Type (Men's)|clear
+Minajesty Type (Women's)|clear
+Minotaur Type (Men's)|amber?
+Miss Boucheron Type (Women's)|pale-pink?
+Miss Dior Cherie Type (Women's)|clear
+Miss Dior Type|clear
+Modern Muse Type (Women's)|pale-pink?
+Molinard De Molinard Type|gold?
+Moments Type|peach?
+Monsieur Chanel Type (Men's)|pale-gold?
+Moon Sparkle Type (Men's)|dark-purple
+Muguet De Bois Type|pale-green?
+Music Festival Type (Unisex)|amber?
+Must Type (Men's)|gold?
+My Life Blossom M.J.B Type|pink?
+My Life Type|orange-red
+My Sin Type|amber?
+Myrrh & Tonka Type (Unisex)|clear
+N.Y. Saks Type|straw?
+Narciso Rodriguez Type (Men's)|clear
+Narciso Rodriguez Type (Women's)|clear
+Nautica Competition Type|blue?
+Nautica Type (Men's)|blue?
+Nautica Type (Women's)|light-blue?
+Navy Type|gold?
+Neutrogena Type|amber?
+New Harlem Type (Men's)|amber-brown?
+New West Type|aqua?
+New York Night Type (Men's)|clear
+Nicole Miller Type (Men's)|honey?
+Nicole Miller Type (Women's)|peach?
+Night Flight Type|clear
+Night Type (Men's)|navy?
+Nina Ricci Type|gold?
+NOA Type|clear?
+Noble Type|gold?
+Noor Type|gold?
+Norell Type|gold?
+Notorious Type (Women's)|peach?
+Nude Type (Women's)|peach?
+O.P Juice Type|light-blue?
+Obama Type (Men's)|navy
+Obsession Nite Type (Men's)|amber?
+Obsession Nite Type (Women's)|amber?
+Obsession Type (Men's)|pale-gold
+Obsession Type (Women's)|pale-gold
+Ocean Dreams Type|aqua?
+Old Spice Type|honey?
+Oleg Cassini Type|honey?
+Ombre Nomade Type (Men's)|straw
+Omnia Bulgari Type|clear
+One Man Show Type|amber?
+Only the Brave Type (Men's)|light-blue?
+Onyx Type (Men's)|black
+Opium Type (Men's)|amber-brown?
+Orange Splash Type (Women's)|lime
+Orchid Type|lavender?
+Organza Type|gold?
+Original Santal Type|pale-gold
+Orpheus Type (Women's)|pale-gold?
+Oscar De La Renta Type|gold?
+Oscar Pour Lui Type|amber?
+Oud Minerale Type (Unisex)|clear
+Oud Satin Mood Extrait Type|dark-green
+Oud Type|clear
+Oud Type #2|amber?
+OUI Type|clear
+Oxygen Type (Men's)|light-blue?
+Oxygen Type (Women's)|clear?
+Paco Rabanne Type|green?
+Paco Unisex Type|straw?
+Paloma Picasso Type|straw
+Paris Amour Type (Women's)|pale-pink?
+Paris Hilton Type (Men's)|navy
+Paris Hilton Type (Women's)|magenta
+Paris Type|clear
+Passion Type (Men's)|amber?
+Passion Type (Women's)|clear
+Passport S.Beach PH Type|aqua?
+Patchouli Absolute Type (Unisex)|amber-brown?
+Patou 1000 Type|gold?
+Paul Sebastian Type|olive
+Pavlova Type|pale-gold?
+Perfect Type|peach
+Perry Ellis Type|straw
+Pheromone Type|gold?
+Photo Type|honey?
+Pierre Cardin Type|amber?
+Pikaki Type|straw?
+Pink Sugar Type|orange-red
+Play Type|straw
+Pleasures Intense E.L Type|clear
+Pleasures Type (Men's)|clear
+Pleasures Type (Women's)|clear
+Poem Type|gold?
+Poison Tendre Type|pale-green?
+Poison Type (Men's)|purple?
+Poison Type (Women's)|yellow
+Polo Black Type (Men's)|black
+Polo Blue Type (Men's)|teal
+Polo Blue Type (Women's)|teal
+Polo Crest Type|green?
+Polo Explorer Type|straw
+Polo Red Type (Men's)|clear
+Polo Sport Extreme Type|blue?
+Polo Sport Type (Men's)|blue?
+Polo Sport Type (Women's)|aqua?
+Polo Type|clear
+Pomegranate Type (Women's)|clear
+Poppy Blossom Type|pink?
+Poppy Flower Coach Type|clear
+Poppy Type (Women's)|clear
+Portfolio Type|honey?
+Portrait of a Lady Type (Unisex)|amber?
+Pour Femme Type|peach?
+Power Type (Men's)|straw
+Prada Type (Men's)|pale-gold?
+Prada Type (Women's)|peach?
+Precious Jewels Type (Men's)|honey?
+Preferred Stock Type|honey?
+Premium Type (Men's)|straw?
+Pretty in Purple Type (Women's)|purple?
+Pretty Type|pale-pink?
+Prince 3121 Type (Men's)|purple?
+Private Collection Type|gold?
+Privilege Type|pale-gold?
+Provocative Type|pink?
+Pulse Type|straw
+Pure Grace Type (Women's)|clear
+Pure Type (Men's)|light-blue?
+Pure Type (Women's)|clear?
+Purple Label Type|clear
+Purple Patchouli TF. Type|purple?
+Queen Type (Women's)|clear
+Quorum Type|amber-brown?
+Raffinee Type|gold?
+Rain by Marc Jacobs Type|light-blue?
+Ralph Lauren Type|honey?
+Rapture Type|coral?
+Reaction Type (Men's)|pale-green?
+Reaction Type (Women's)|peach?
+Reality Type|pale-gold?
+Realm Type (Men's)|amber?
+Realm Type (Women's)|peach?
+Reb'l Type (Women's)|dark-brown
+Red Door Type|red?
+Red Jeans Type|red?
+Red Rose Type|red?
+Red Type (Men's)|orange-red
+Red Type (Women's)|red?
+Red Type (Women's) #2|red?
+Reveal Type (Women's)|peach?
+Rive Gauche Type|gold?
+Roberto Cavalli Type (Men's)|honey?
+Roberto Cavalli Type (Women's)|gold?
+Rock Princess Type|magenta?
+Rocks Type (Women's)|peach?
+Romance Type (Men's)|straw
+Romance Type (Women's)|straw
+Romeo Gigli Type|gold?
+Rooftop Garden Type|pale-green?
+Rose of No Man's Land Type (Unisex)|pale-pink?
+Rose Prick Type (Unisex)|wine
+Royal Copenhagen Type|pale-green?
+Royal Musk Type|gold?
+Royal Oud Type|clear
+Royal Water Type (Men's)|clear
+RSVP Type (Men's)|amber?
+Ruffles Type|gold?
+Rush Type (Men's)|clear?
+S. City Desire Type|coral?
+S. City Love Type|pink?
+S. City Lust Type|magenta?
+S. City Passion Type|red?
+S. City Sexy Type|pink?
+Safari Type (Men's)|amber?
+Safari Type (Women's)|gold?
+Saint Type (Women's)|gold?
+Saks En Rose Type|pale-pink?
+Samsara Type|honey?
+Sandalwood Type|gold?
+Sandsable Type|gold?
+Santos De Cartier Type|amber?
+Secret Obsession Type (Women's)|amber?
+Secret Type (Women's)|pale-gold?
+Seductive Type (Women's)|clear
+Sensi Type|clear
+Sensous Type (Women's)|gold?
+Serpentine Type (Women's)|gold?
+Sexual Sugar Daddy Type|amber?
+Sexual Sugar Type (Women's)|pink?
+Sheer Beauty Type|pale-pink?
+Sheer Veil Type|clear?
+Shine Type (Women's)|pale-gold?
+Sicily by D&G Type|pale-gold?
+Signature Type (Men's)|straw?
+Signature Type (Unisex)|clear
+Signature Type (Women's)|peach?
+Silver Mt. Water Type (Men's)|clear
+Skulls & Roses Type (Men's)|black?
+Skulls & Roses Type (Women's)|pink?
+So Fresh Type (Women's)|clear
+So Pretty Type|gold?
+Someday Type|coral?
+Sophia Type|gold?
+Soul Curve Type (Men's)|amber?
+Soul Curve Type (Women's)|coral?
+Spark Type|coral?
+Spellbound Type|gold?
+Spice Bomb Type|amber?
+Splendor Type|pale-gold?
+Sportiff Type|light-blue?
+Spring Fever Type|pale-green?
+Spring Flower Type (Women's)|clear
+Stetson Type (Men's)|amber?
+Still Type|pale-pink?
+Style Type|pale-pink?
+Summer Type (Women's)|peach
+Sun Moon Star Type|gold?
+Sun Song Type (Men's)|yellow
+Sun Water Type|aqua?
+Sunday Cologne Type (Unisex)|pale-green?
+Sunflower Type|yellow?
+Sung Type (Men's)|honey?
+Sunset Heat Type (Men's)|orange?
+Sunset Heat Type (Women's)|coral?
+Surprise Type (Women's)|pink?
+Swiss Army Type|clear
+Tabarome Millesime Type|amber?
+Tabu Type|amber-brown?
+Tatiana Type|pale-gold?
+Terre D'Hermes Type|straw
+The Beat Type|pale-gold?
+The Key Type|pale-pink?
+The One Gentleman Type|amber-brown?
+The One Type (Women's)|gold?
+Tiffany Type|gold?
+Timberland Type|amber?
+Tobacco Oud Intense Type (Unisex)|orange
+Tobacco Vanilla Type|amber-brown?
+Tom Ford Noir Type (Men's)|black
+Tom Ford Type (Men's)|straw
+Tom Ford Wood Type|straw
+Tommy Bahama Type (Men's)|straw
+Tommy Bahama Type (Women's)|straw
+Tommy Girl Type|lime
+Tommy Hilfiger Type|straw?
+Touch of Spring Type (Women's)|pale-pink?
+Touch Type (Women's)|pale-pink?
+Tour Jour Moi Type|amber?
+Tresor Type|clear
+Tribe Type|pale-gold?
+Tribu Type|gold?
+Trigere Type|gold?
+True Love Type|pale-pink?
+True Reflection Type (Women's)|peach?
+True Religion Type (Men's)|dark-green
+True Religion Type (Women's)|clear
+True Star Type (Men's)|pale-gold?
+True Star Type (Women's)|gold?
+Trump D.Trump Type (Men's)|pale-green?
+Truth or Dare Type|clear?
+Tsar Type|green?
+Tube Rose Type|straw?
+Tuscany Per Donna Type|gold?
+Tuscany Type|amber?
+Ultra Male Type (Men's)|clear
+Ultra Violet Type|purple?
+Une Fleur Type|pale-pink?
+Unforgivable S.J Type (Men's)|black
+Unforgivable S.J Type (Women's)|clear
+Uninhabited Type|pale-green?
+Urban Hero Type (Men's)|grey
+Usher Type (Men's)|pale-gold
+Usher Type (Women's)|coral?
+Usher VIP Type (Men's)|pale-gold
+Valentino Type|gold?
+Vanilla Type|gold?
+Velvet Orchid B #9 Type|dark-purple?
+Venezia Type|honey?
+Vera Wang Type (Men's)|yellow
+Vera Wang Type (Women's)|pale-gold?
+Versace Pour Homme Type|clear
+Versace Type (Men's)|clear
+Versus Type|straw
+Very Hollywood Type (Women's)|pale-pink?
+Very Irresistible Type (Women's)|clear
+Very Sexy Her Type|clear
+Very Sexy Him Type|clear
+Very Valentino Type (Women's)|clear
+Vetiver Type (Men's)|pale-green?
+Vice Versa Type|coral?
+Victoria Secret Type|pink?
+Villain Type (Men's)|black?
+Villain Type (Women's)|purple?
+Vince Camuto Type (Men's)|amber?
+Vince Camuto Type (Women's)|peach?
+Vintage Type (Men's)|honey?
+Violet Eyes Type (Women's)|lavender?
+Virgin Island Water Type|clear
+Visit Azzaro Type|honey?
+Viva La Juicy Type (Women's)|purple
+Vivid Type|pale-gold?
+Vodka on the Rocks Type (Unisex)|straw
+Volupte Type|gold?
+Wall St. Type|clear
+West Broadway B#9 Type|straw?
+Wet Kisses Type|pale-gold
+Whisper in the Library Type (Unisex)|amber?
+White Diamond Type (Men's)|pale-gold?
+White Diamond Type (Women's)|olive
+White Jeans Type|clear?
+White Linen Breeze Type|clear?
+White Linen Type|pale-gold
+White Patchouli T.F Type|clear?
+White Shoulders Type|clear?
+White Type|clear?
+White Type (Women's)|clear?
+Wild Hearts Type|red?
+Wild Ralph Type|orange?
+Wings Type (Men's)|light-blue?
+Wings Type (Women's)|gold?
+With Love Type (Women's)|clear
+Womanity Type (Women's)|pink?
+Wonderstruck Type (Women's)|clear
+Wonderwood Type (Men's)|honey?
+Xcentric Type (Men's)|straw?
+Xeryous Type|amber?
+XS Type|clear?
+Y Type (Men's)|clear
+Yellow Diamond Type (Women's)|straw
+Yellow Jean Type|yellow?
+Youth Dew Type|dark-brown?
+Ysatis Type|gold?
+Yves St. Laurent Type|amber?
+Zilky Type|straw?
+Zino Type|amber?

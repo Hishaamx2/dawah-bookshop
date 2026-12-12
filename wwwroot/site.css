@@ -238,7 +238,13 @@ section.block.catrow + section.block.catrow > .wrap { border-top: 1px solid var(
 .badge.warn { background: var(--red-l); color: var(--red); } .badge.red { background: var(--red); color: #fff; text-transform: uppercase; letter-spacing: .06em; font-size: .68rem; font-weight: 700; vertical-align: 2px; margin-left: 6px; } .badge.gold { background: var(--gold-l); color: var(--gold-d); } .badge.grey { background: #e8e8e2; color: #555; }
 /* Shop page: sections sidebar on the left, a "Sections & deals" button that opens it on phones. */
 .shoplayout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 36px; align-items: start; }
-.shopside { position: sticky; top: 96px; max-height: calc(100vh - 110px); overflow-y: auto; }
+.shopside { position: sticky; top: 96px; max-height: calc(100vh - 110px); overflow-y: auto; padding-right: 10px; }
+/* Slim, faint scroll bar for the filters; darkens when the mouse is over it. */
+.shopside::-webkit-scrollbar { width: 5px; }
+.shopside::-webkit-scrollbar-track { background: transparent; }
+.shopside::-webkit-scrollbar-thumb { background: var(--line); border-radius: 99px; }
+.shopside:hover::-webkit-scrollbar-thumb { background: #cbbd9c; }
+@supports not selector(::-webkit-scrollbar) { .shopside { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } }
 .shopside h2 { font-size: 1.15rem; margin: 0 0 8px; }
 .side-list { list-style: none; margin: 0 0 26px; padding: 0; border-top: 1px solid var(--line); }
 .side-list > li { border-bottom: 1px solid var(--line); }

@@ -112,7 +112,7 @@ function searchSuggest() {
       const r = await api('/api/search?limit=5&q=' + encodeURIComponent(q)).catch(() => null);
       if (!r || mine !== seq || input.value.trim() !== q) return;
       const prod = r.products.map(p => `<a role="option" href="/product.html?id=${p.id}">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<span class="ph"></span>'}<span><b>${esc(p.name)}</b><small>${esc(p.category)}</small></span><em>${p.sizes > 1 ? 'from ' : ''}${money(p.price_cents)}</em></a>`).join('');
-      const oils = r.scents.map(s => `<a role="option" href="/oils.html?section=${esc(s.section)}&q=${encodeURIComponent(s.name)}"><span class="ph oil"></span><span><b>${esc(s.name)}</b><small>${esc(s.label)}</small></span><em>from ${money(Math.min(...s.options.map(o => o.price_cents)))}</em></a>`).join('');
+      const oils = r.scents.map(s => `<a role="option" href="/product.html?id=${s.options[0].id}"><span class="ph oil"></span><span><b>${esc(s.name)}</b><small>${esc(s.label)}</small></span><em>from ${money(Math.min(...s.options.map(o => o.price_cents)))}</em></a>`).join('');
       const total = r.total_products + r.total_scents;
       box.innerHTML = total ? (prod ? `<div class="sg-h">Shop</div>${prod}` : '') + (oils ? `<div class="sg-h">Oil Library</div>${oils}` : '')
           + `<a class="sg-all" role="option" href="/search.html?q=${encodeURIComponent(q)}">See all ${total} result${total === 1 ? '' : 's'} for &ldquo;${esc(q)}&rdquo; &rarr;</a>`
@@ -297,7 +297,7 @@ async function renderCart() {
   items.forEach(i => { const k = dealKey(map[i.id]); if (k) deals[k] = (deals[k] || 0) + i.qty; });
   box.innerHTML = items.map(i => {
     const p = map[i.id], k = dealKey(p), t = lineTotal(p, i.qty, k ? deals[k] : i.qty); sub += t;
-    const link = p.library ? `/oils.html?section=${p.library}&q=${encodeURIComponent(p.grp)}` : `/product.html?id=${p.id}`;
+    const link = `/product.html?id=${p.id}`;
     return `<div class="line">${thumb(p)}<div><a class="nm" href="${link}">${esc(fullName(p))}</a>
       <div class="stepper"><button data-d="-1" data-id="${p.id}" aria-label="Fewer">&minus;</button><span>${i.qty}</span><button data-d="1" data-id="${p.id}" aria-label="More">+</button></div></div>
       <div class="right"><strong>${money(t)}</strong><br><button class="iconbtn small" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}" style="font-size:.8rem;text-decoration:underline">Remove</button></div></div>`;
@@ -321,7 +321,7 @@ function toast(msg) {
 // what the section is named for (a bitters bottle for "Bitters & Herbal Remedies"); sections with no photo are left out.
 function sectionTiles(items) {
   const cats = [...new Set(items.map(p => p.category))];
-  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-sections/all-wide.jpg" alt=""><span class="tbadge">1,600+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
+  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-sections/all-oils-wide.jpg" alt=""><span class="tbadge">1,600+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
     const word = c.split(/[\s&]+/)[0].toLowerCase(), all = items.filter(p => p.category === c && p.image);
     const first = all.find(p => p.name.toLowerCase().includes(word)) || all[0];
     return first ? `<a class="tile" href="/shop.html?cat=${encodeURIComponent(c)}"><img loading="lazy" src="${esc(first.image)}" alt=""><div><span>${esc(c)}</span><span aria-hidden="true">&rarr;</span></div></a>` : '';
