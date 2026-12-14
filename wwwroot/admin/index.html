@@ -73,6 +73,7 @@
       <button role="tab" data-t="products" aria-selected="false">Products</button>
       <button role="tab" data-t="library" aria-selected="false">Oil Library</button>
       <button role="tab" data-t="wholesale" aria-selected="false">Wholesale <span class="dot" id="dotWs" hidden></span></button>
+      <button role="tab" data-t="members" aria-selected="false">Customers</button>
       <button role="tab" data-t="reviews" aria-selected="false">Reviews <span class="dot" id="dotRv" hidden></span></button>
       <button role="tab" data-t="messages" aria-selected="false">Inbox <span class="dot" id="dotMsg" hidden></span></button>
       <button role="tab" data-t="settings" aria-selected="false">Settings</button>
@@ -92,7 +93,7 @@
     </section>
     <section id="t-products" hidden></section>
     <section id="t-library" hidden></section>
-    <section id="t-wholesale" hidden></section>
+    <section id="t-wholesale" hidden></section><section id="t-members" hidden></section>
     <section id="t-reviews" hidden></section>
     <section id="t-messages" hidden></section>
     <section id="t-settings" hidden></section>
@@ -125,8 +126,8 @@ $('#logout').onclick = async () => { await api('/api/admin/logout', {}); locatio
 $$('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
 function showTab(t) {
   tab = t; $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
-  ['orders', 'products', 'library', 'wholesale', 'reviews', 'messages', 'settings'].forEach(x => $('#t-' + x).hidden = x !== t);
-  ({ orders: loadOrders, products: loadProducts, library: loadLibrary, wholesale: loadCustomers, reviews: loadReviews, messages: loadMessages, settings: loadSettings })[t]();
+  ['orders', 'products', 'library', 'wholesale', 'members', 'reviews', 'messages', 'settings'].forEach(x => $('#t-' + x).hidden = x !== t);
+  ({ orders: loadOrders, products: loadProducts, library: loadLibrary, wholesale: loadCustomers, members: loadMembers, reviews: loadReviews, messages: loadMessages, settings: loadSettings })[t]();
 }
 const soundLabel = () => $('#sound').innerHTML = icon('bell') + (soundOn ? ' Sound on' : ' Sound off');
 soundLabel();
@@ -366,6 +367,35 @@ async function loadCustomers() {
   $$('[data-ap]', t).forEach(b => b.onclick = () => save(b.dataset.ap, 'approved'));
   $$('[data-rj]', t).forEach(b => b.onclick = () => save(b.dataset.rj, 'rejected'));
   $$('[data-te],[data-nt]', t).forEach(b => b.onchange = () => save(b.dataset.te || b.dataset.nt));
+}
+
+// ---------- customer (shopper) accounts ----------
+async function loadMembers() {
+  const rows = await api('/api/admin/members'), t = $('#t-members');
+  const day = d => d ? new Date(d).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '&mdash;';
+  t.innerHTML = `<div class="toolbar2"><h2 style="margin:0">Customer accounts</h2><span class="muted small" style="margin-left:auto">${rows.length} account${rows.length === 1 ? '' : 's'}</span></div>
+    <p class="small muted">Shoppers who made an account (not wholesale). A customer who forgot their password can call: check it's them, then set a new password here and tell them. They can change it after signing in.</p>
+    <div class="field" style="max-width:340px"><input id="mq" type="search" placeholder="Search name, email or phone"></div>
+    ${rows.length ? `<div class="panel" style="padding:0;overflow:auto"><table class="t"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th class="right">Orders</th><th class="right">Spent</th><th class="right">Saved</th><th>Joined</th><th>Last seen</th><th></th></tr></thead><tbody>
+    ${rows.map(m => `<tr data-m="${m.id}" data-s="${esc((m.name + ' ' + m.email + ' ' + m.phone).toLowerCase())}" style="${m.active ? '' : 'opacity:.55'}">
+      <td><strong>${esc(m.name)}</strong>${m.city ? `<div class="small muted">${esc(m.city)}, ${esc(m.state)}</div>` : ''}${m.active ? '' : ' <span class="badge grey">Off</span>'}</td>
+      <td><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></td><td>${esc(m.phone) || '&mdash;'}</td>
+      <td class="right">${m.order_count}</td><td class="right">${money(m.spent_cents)}</td><td class="right">${m.saved_count}</td>
+      <td>${day(m.created_at)}</td><td>${day(m.last_seen)}</td>
+      <td style="white-space:nowrap"><button class="btn sm ghost" data-pw="${m.id}">New password</button> <button class="btn sm ghost" data-on="${m.id}">${m.active ? 'Turn off' : 'Turn on'}</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<div class="empty panel">No customer accounts yet. Shoppers can make one from Sign in at the top of the site, or right after they order.</div>'}`;
+  $('#mq')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('[data-m]', t).forEach(r => r.hidden = q && !r.dataset.s.includes(q)); });
+  $$('[data-pw]', t).forEach(b => b.onclick = async () => {
+    const m = rows.find(x => x.id == b.dataset.pw);
+    const pw = prompt(`New password for ${m.name} (${m.email}). At least 8 characters. Tell them this password; they'll be signed out on other devices.`);
+    if (pw == null) return;
+    try { await api('/api/admin/members/' + m.id, { password: pw }); alert(`Password changed for ${m.name}.`); } catch (e) { alert(e.message); }
+  });
+  $$('[data-on]', t).forEach(b => b.onclick = async () => {
+    const m = rows.find(x => x.id == b.dataset.on);
+    if (m.active && !confirm(`Turn off ${m.name}'s account? They won't be able to sign in until it's turned back on. Their orders stay.`)) return;
+    await api('/api/admin/members/' + m.id, { active: m.active ? 0 : 1 }); loadMembers();
+  });
 }
 
 // ---------- reviews ----------

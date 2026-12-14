@@ -10,7 +10,9 @@ namespace DawahBookshop;
 
 public static class Auth
 {
-    public const string StaffCookie = "dbs_staff", CustomerCookie = "dbs_cust";
+    public const string StaffCookie = "dbs_staff", CustomerCookie = "dbs_cust", MemberCookie = "dbs_member";
+    // staff = shop staff, customer = wholesale account, member = shopper account.
+    static string CookieFor(string kind) => kind switch { "staff" => StaffCookie, "member" => MemberCookie, _ => CustomerCookie };
 
     public static string Hash(string password)
     {
@@ -32,10 +34,10 @@ public static class Auth
     public static void SignIn(HttpContext ctx, SqliteConnection c, string kind, long userId)
     {
         var token = NewToken(32);
-        var days = kind == "staff" ? 1 : 14;
+        var days = kind switch { "staff" => 1, "member" => 90, _ => 14 };
         c.Exec("INSERT INTO sessions(token,kind,user_id,expires_at) VALUES($t,$k,$u,$e)",
             ("$t", token), ("$k", kind), ("$u", userId), ("$e", DateTime.UtcNow.AddDays(days).ToString("o")));
-        ctx.Response.Cookies.Append(kind == "staff" ? StaffCookie : CustomerCookie, token, new CookieOptions
+        ctx.Response.Cookies.Append(CookieFor(kind), token, new CookieOptions
         {
             HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = ctx.Request.IsHttps,
             Expires = DateTimeOffset.UtcNow.AddDays(days), Path = "/",
@@ -44,24 +46,28 @@ public static class Auth
 
     public static void SignOut(HttpContext ctx, SqliteConnection c, string kind)
     {
-        var name = kind == "staff" ? StaffCookie : CustomerCookie;
+        var name = CookieFor(kind);
         if (ctx.Request.Cookies.TryGetValue(name, out var t)) c.Exec("DELETE FROM sessions WHERE token=$t", ("$t", t));
         ctx.Response.Cookies.Delete(name);
     }
 
     static Dictionary<string, object?>? Lookup(HttpContext ctx, SqliteConnection c, string kind)
     {
-        var name = kind == "staff" ? StaffCookie : CustomerCookie;
+        var name = CookieFor(kind);
         if (!ctx.Request.Cookies.TryGetValue(name, out var t) || string.IsNullOrEmpty(t)) return null;
         var s = c.Row("SELECT user_id,expires_at FROM sessions WHERE token=$t AND kind=$k", ("$t", t), ("$k", kind));
         if (s is null || DateTime.Parse(s.Str("expires_at")).ToUniversalTime() < DateTime.UtcNow) return null;
-        return kind == "staff"
-            ? c.Row("SELECT id,username FROM staff WHERE id=$i", ("$i", s["user_id"]))
-            : c.Row("SELECT * FROM customers WHERE id=$i AND status='approved'", ("$i", s["user_id"]));
+        return kind switch
+        {
+            "staff" => c.Row("SELECT id,username FROM staff WHERE id=$i", ("$i", s["user_id"])),
+            "member" => c.Row("SELECT * FROM members WHERE id=$i AND active=1", ("$i", s["user_id"])),
+            _ => c.Row("SELECT * FROM customers WHERE id=$i AND status='approved'", ("$i", s["user_id"])),
+        };
     }
 
     public static Dictionary<string, object?>? Staff(HttpContext ctx, SqliteConnection c) => Lookup(ctx, c, "staff");
     public static Dictionary<string, object?>? Customer(HttpContext ctx, SqliteConnection c) => Lookup(ctx, c, "customer");
+    public static Dictionary<string, object?>? Member(HttpContext ctx, SqliteConnection c) => Lookup(ctx, c, "member");
 
     // Very small in-memory brute-force limiter: 8 failures per 15 minutes per IP+kind.
     static readonly ConcurrentDictionary<string, List<DateTime>> Fails = new();

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saved Items | Dawah Bookshop</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main id="main"><section class="block" style="padding-top:32px"><div class="wrap">
+  <div class="section-head"><div><h1 style="margin:0">Saved items</h1><p class="muted" id="sub" style="margin:4px 0 0"></p></div><a href="/shop.html">Keep shopping &rarr;</a></div>
+  <div id="note"></div>
+  <div class="grid" id="grid"></div>
+</div></section></main>
+<script src="/app.js"></script>
+<script>
+(async () => {
+  const cfg = await mountChrome('saved');
+  const main = await Store.products();
+  // Shop products are grouped by size like the shop page. Oil Library oils come with all their sizes, grouped per shelf.
+  const draw = async () => {
+    const ids = Saved.get();
+    const shop = groupProducts(main).filter(it => it.options.some(o => ids.includes(o.id)));
+    const shopIds = new Set(shop.flatMap(it => it.options.map(o => o.id)));
+    const oilIds = ids.filter(id => !shopIds.has(id));
+    let oils = [];
+    if (oilIds.length) {
+      const rows = await api('/api/products?oil=' + oilIds.join('|')).catch(() => []);
+      oils = [...new Set(rows.map(r => r.library))].flatMap(lib => groupProducts(rows.filter(r => r.library === lib)));
+    }
+    // Newest saved first.
+    const pos = it => Math.max(...it.options.map(o => ids.indexOf(o.id)));
+    const items = [...shop, ...oils].sort((a, b) => pos(b) - pos(a));
+    $('#sub').textContent = items.length ? `${items.length} item${items.length === 1 ? '' : 's'} saved for later` : '';
+    $('#grid').innerHTML = items.map(productCard).join('');
+    wireProducts($('#grid'), [...main, ...oils.flatMap(o => o.options)]);
+    $('#note').innerHTML = !items.length
+      ? `<div class="empty panel"><p style="font-size:1.1rem;margin-top:0"><strong>Nothing saved yet.</strong></p><p class="muted">Tap the ${icon('heart')} on anything you like to save it for later.</p><a class="btn" href="/shop.html">Browse the shop</a></div>`
+      : Saved.member ? '' : `<div class="alert info" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px"><span>These are saved on this device only. Create a free account to keep them on any phone or computer.</span>
+          <span style="margin-left:auto;display:flex;gap:8px"><a class="btn sm" href="/account.html?new=1&next=/saved.html">Create account</a><a class="btn sm ghost" href="/account.html?next=/saved.html">Sign in</a></span></div>`;
+  };
+  await draw();
+  // Un-hearting an item here takes it off the page.
+  Saved.on(() => { if ($$('#grid [data-heart]').some(b => !Saved.has(b.dataset.heart))) draw(); });
+})();
+</script>
+</body>
+</html>

@@ -52,7 +52,14 @@
   const phone = cfg?.shop?.phone || '(323) 299-0335';
   // Staff write descriptions as plain text; each line becomes its own paragraph.
   const paras = t => (t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => `<p>${esc(s)}</p>`).join('');
+  // The other flavors (scents, blends, colors) of this product's line, each its own product: shown as photo chips.
+  const fam = p.family ? prods.filter(x => x.family === p.family) : []; // already in shop order
+  const famWord = /Thobe/.test(p.family) ? 'Colors' : /Chebe|Honey/.test(p.family) ? 'Blends' : /Deodorant|Lotion|Shampoo|Whipped/.test(p.family) ? 'Scents' : /Rub/.test(p.family) ? 'Kinds' : 'Flavors';
+  const famHtml = () => fam.length > 1 ? `<div class="family"><div class="small"><strong>${famWord}</strong> &middot; ${fam.length} to choose from</div><div class="famchips">${fam.map(x =>
+    `<a class="famchip" href="/product.html?id=${x.id}"${x.id === p.id ? ' aria-current="page"' : ''}>${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : ''}<span>${esc(x.variant || x.name)}</span></a>`).join('')}</div></div>` : '';
   let qty = 1;
+  // Save for later (the heart): covers every size of this product.
+  const saveBtn = `<button type="button" class="btn ghost heartbtn" data-heart="${opts.map(o => o.id).join(',')}" aria-pressed="false">${icon('heart')}<span class="lbl">Save</span></button>`;
   const render = () => {
     const wholesale = p.retail_cents !== p.price_cents;
     $('#pdp').innerHTML = `
@@ -63,9 +70,10 @@
       <p class="price" style="font-size:1.7rem;margin:14px 0 4px">${money(p.price_cents)}${wholesale ? `<s>${money(p.retail_cents)}</s> <span class="badge gold">Wholesale price</span>` : ''}</p>
       ${p.bundle_qty > 1 ? `<p class="deal" style="font-size:.95rem">Deal: ${p.bundle_qty} for ${money(p.bundle_cents)}, applied automatically in your cart</p>` : ''}
       ${p.tier_qty > 1 && p.tier_cents ? `<p class="deal" style="font-size:.95rem">Buy ${p.tier_qty} or more, mix and match: ${money(p.tier_cents)} each, applied automatically in your cart</p>` : ''}
+      ${famHtml()}
       ${opts.length > 1 ? `<div class="sizes" role="group" aria-label="Size">${opts.map(o => `<button class="chip" data-opt="${o.id}" aria-pressed="${o.id === p.id}" ${o.in_stock || o.no_price ? '' : 'disabled'}>${esc(o.opt)}<small>${money(o.price_cents)}</small></button>`).join('')}</div>` : ''}
-      ${p.in_stock ? `<div class="qtyrow"><div class="stepper" aria-label="Quantity"><button id="qm" aria-label="Fewer">&minus;</button><span id="qv">${qty}</span><button id="qp" aria-label="More">+</button></div>
-        <button class="btn" id="add">Add to cart</button><button class="btn ghost" id="buy">Buy now</button></div>` : p.no_price ? '<p><span class="badge grey">Call for price</span> <a href="tel:3232990335">(323) 299-0335</a></p>' : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>'}
+      ${p.in_stock ? `<div class="qtyrow"><div class="stepper" aria-label="Quantity"><button id="qm" aria-label="Fewer">&minus;</button><input class="qin" id="qv" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="${qty}" aria-label="Quantity"><button id="qp" aria-label="More">+</button></div>
+        <button class="btn" id="add">Add to cart</button><button class="btn ghost" id="buy">Buy now</button>${saveBtn}</div>` : (p.no_price ? '<p><span class="badge grey">Call for price</span> <a href="tel:3232990335">(323) 299-0335</a></p>' : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>') + saveBtn}
       ${paras(p.description)}
       ${isOil && p.library !== 'essential' ? '<p class="small muted">The picture shows our bottle styles. You get one bottle in the size you pick, and the oil color may vary.</p>' : ''}
       <ul class="perks">
@@ -83,11 +91,17 @@
         <dt>Questions</dt><dd>Call <a href="tel:${esc(tel(phone))}">${esc(phone)}</a> or <a href="/contact.html">send us a message</a></dd>
         <dt>Item no.</dt><dd>${p.id}</dd>
       </dl></div></div>`;
+    syncHearts();
     $$('[data-opt]').forEach(b => b.onclick = () => { p = opts.find(o => o.id === +b.dataset.opt); history.replaceState(null, '', '?id=' + p.id); render(); });
     if (p.in_stock) {
-      const show = () => $('#qv').textContent = qty;
+      const show = () => $('#qv').value = qty;
       $('#qm').onclick = () => { qty = Math.max(1, qty - 1); show(); };
-      $('#qp').onclick = () => { qty = Math.min(99, qty + 1); show(); };
+      $('#qp').onclick = () => { if (qty >= Cart.max) return maxNote(); qty++; show(); };
+      // The number can be typed too (handy for wholesale orders of 24 or 48).
+      const qv = $('#qv');
+      qv.onfocus = () => qv.select();
+      qv.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); qv.blur(); } };
+      qv.onchange = () => { const n = readQty(qv, qty, 1); if (n !== null) qty = n; };
       $('#add').onclick = () => { Cart.add(p.id, qty); toast(`Added ${qty} × ${fullName(p)}`); };
       $('#buy').onclick = () => { Cart.add(p.id, qty); location.href = '/checkout.html'; };
     }
@@ -102,7 +116,9 @@
   $('#writebtn').onclick = () => { const b = $('#rformbox'); b.hidden = false; reviewForm(b, { product_id: p.id, title: `Review ${name}` }); $('#writebtn').hidden = true; b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 
   // related: other items in the same category
-  const rel = isOil ? [] : groupProducts(prods).filter(x => x.category === p.category && !x.options.some(o => o.id === p.id)).slice(0, 4);
+  // (one per line, and none from this product's own line: those are in the chips above)
+  const rel = isOil ? [] : groupProducts(prods).filter(x => x.category === p.category && !x.options.some(o => o.id === p.id) && !(p.family && x.family === p.family))
+    .filter((x, i, a) => !x.family || a.findIndex(y => y.family === x.family) === i).slice(0, 4);
   if (rel.length) {
     $('#related').hidden = false; $('#catlink').href = '/shop.html?cat=' + encodeURIComponent(p.category);
     $('#rel').innerHTML = rel.map(productCard).join(''); wireProducts($('#rel'), prods);

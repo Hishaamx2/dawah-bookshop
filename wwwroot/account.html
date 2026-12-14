@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Account | Dawah Bookshop</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<main id="main"><section class="block" style="padding-top:32px"><div class="wrap" style="max-width:980px" id="amain"><p class="empty">Loading&hellip;</p></div></section></main>
+<script src="/app.js"></script>
+<script>
+(async () => {
+  const cfg = await mountChrome('account');
+  const main = $('#amain'), qs = new URLSearchParams(location.search);
+  const phone = cfg?.shop?.phone || '(323) 299-0335';
+  // Where to go after signing in: back to the page that sent them here (only pages on this site).
+  const next = /^\/[^/]/.test(qs.get('next') || '') ? qs.get('next') : null;
+  const busy = (btn, on, text) => { btn.disabled = on; if (text) btn.textContent = text; };
+  const showErr = (el, e) => { el.textContent = e.message; el.hidden = false; };
+
+  const { member } = await api('/api/account').catch(() => ({ member: null }));
+  if (!member) return signedOut();
+  signedIn(member);
+
+  function signedOut() {
+    document.title = 'Sign in | Dawah Bookshop';
+    main.innerHTML = `<h1 style="margin-bottom:6px">Your Dawah account</h1>
+    <p class="muted" style="margin:0 0 24px">Optional and free. You can always check out as a guest.</p>
+    <div class="acctgrid">
+      <form class="panel" id="fin" novalidate><h2>Sign in</h2>
+        <div class="alert err" id="ein" hidden></div>
+        <div class="field"><label for="iemail">Email</label><input id="iemail" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="ipw">Password</label><input id="ipw" type="password" autocomplete="current-password" required></div>
+        <button class="btn" id="bin" style="width:100%">Sign in</button>
+        <p class="small muted" style="margin:14px 0 0">Forgot your password? Call us at <a href="tel:${esc(tel(phone))}">${esc(phone)}</a> and we'll set a new one for you.</p></form>
+      <form class="panel" id="fup" novalidate><h2>Create an account</h2>
+        <ul class="perklist"><li>${icon('heart')}Keep your saved items on any phone or computer</li><li>${icon('box')}See your orders and their status</li><li>${icon('truck')}Your details filled in at checkout</li></ul>
+        <div class="alert err" id="eup" hidden></div>
+        <div class="field"><label for="uname">Name</label><input id="uname" autocomplete="name" required></div>
+        <div class="field"><label for="uemail">Email</label><input id="uemail" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="upw">Password <span class="muted small">(8 or more characters)</span></label><input id="upw" type="password" autocomplete="new-password" minlength="8" required></div>
+        <button class="btn" id="bup" style="width:100%">Create account</button></form>
+    </div>`;
+    if (qs.get('new')) { $('#fup').scrollIntoView({ block: 'center' }); $('#uname').focus(); } else $('#iemail').focus();
+    const done = () => { location.href = next || '/account.html'; };
+    $('#fin').onsubmit = async e => {
+      e.preventDefault(); const b = $('#bin'); busy(b, true, 'Signing in…'); $('#ein').hidden = true;
+      try { await api('/api/account/login', { email: $('#iemail').value, password: $('#ipw').value, saved: Saved.get() }); done(); }
+      catch (er) { showErr($('#ein'), er); busy(b, false, 'Sign in'); }
+    };
+    $('#fup').onsubmit = async e => {
+      e.preventDefault(); const b = $('#bup'); busy(b, true, 'Creating your account…'); $('#eup').hidden = true;
+      try { await api('/api/account/signup', { name: $('#uname').value, email: $('#uemail').value, password: $('#upw').value, saved: Saved.get() }); done(); }
+      catch (er) { showErr($('#eup'), er); busy(b, false, 'Create account'); }
+    };
+  }
+
+  async function signedIn(m) {
+    document.title = 'Your Account | Dawah Bookshop';
+    const first = m.name.split(' ')[0];
+    main.innerHTML = `<div class="section-head" style="align-items:flex-end"><div><h1 style="margin:0">Hi, ${esc(first)}</h1>
+      <p class="muted" style="margin:4px 0 0">${esc(m.email)} &middot; with us since ${new Date(m.since).toLocaleDateString([], { month: 'long', year: 'numeric' })}</p></div>
+      <button class="btn sm ghost" id="out">Sign out</button></div>
+    <div class="acctgrid" style="margin-top:8px">
+      <div style="display:grid;gap:24px">
+        <a class="panel" href="/saved.html" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink)">
+          <span class="hicon" style="pointer-events:none">${icon('heart')}</span><span><strong>Saved items</strong><br><span class="muted small">${m.saved.length ? `${m.saved.length} saved for later` : 'Tap the heart on anything you like'}</span></span><span style="margin-left:auto;color:var(--green);font-weight:700">View &rarr;</span></a>
+        <div class="panel"><h2>Your orders</h2><div id="olist"><p class="muted small">Loading&hellip;</p></div></div>
+      </div>
+      <div style="display:grid;gap:24px">
+        <form class="panel" id="fdet" novalidate><h2>Your details</h2><p class="small muted" style="margin-top:-6px">Filled in for you at checkout.</p>
+          <div class="alert ok" id="okdet" hidden>Saved.</div><div class="alert err" id="edet" hidden></div>
+          <div class="row"><div class="field"><label for="dname">Name</label><input id="dname" autocomplete="name" value="${esc(m.name)}"></div>
+            <div class="field"><label for="dphone">Phone</label><input id="dphone" type="tel" autocomplete="tel" value="${esc(m.phone)}"></div></div>
+          <div class="field"><label for="daddr1">Street address</label><input id="daddr1" autocomplete="address-line1" value="${esc(m.addr1)}"></div>
+          <div class="field"><label for="daddr2">Apt, suite, etc. (optional)</label><input id="daddr2" autocomplete="address-line2" value="${esc(m.addr2)}"></div>
+          <div class="row3"><div class="field"><label for="dcity">City</label><input id="dcity" autocomplete="address-level2" value="${esc(m.city)}"></div>
+            <div class="field"><label for="dstate">State</label><input id="dstate" maxlength="2" autocomplete="address-level1" value="${esc(m.state)}"></div>
+            <div class="field"><label for="dzip">ZIP</label><input id="dzip" inputmode="numeric" autocomplete="postal-code" value="${esc(m.zip)}"></div></div>
+          <button class="btn" id="bdet">Save details</button></form>
+        <form class="panel" id="fpw" novalidate><h2>Change password</h2>
+          <div class="alert ok" id="okpw" hidden>Password changed.</div><div class="alert err" id="epw" hidden></div>
+          <div class="field"><label for="pcur">Current password</label><input id="pcur" type="password" autocomplete="current-password"></div>
+          <div class="field"><label for="pnew">New password <span class="muted small">(8 or more characters)</span></label><input id="pnew" type="password" autocomplete="new-password"></div>
+          <button class="btn ghost" id="bpw">Change password</button></form>
+      </div>
+    </div>`;
+    $('#out').onclick = async () => { await api('/api/account/logout', {}).catch(() => {}); localStorage.removeItem('dbs_saved'); location.href = '/'; };
+    $('#fdet').onsubmit = async e => {
+      e.preventDefault(); const b = $('#bdet'); busy(b, true); $('#edet').hidden = $('#okdet').hidden = true;
+      const v = id => $('#' + id).value.trim();
+      try { await api('/api/account/details', { name: v('dname'), phone: v('dphone'), addr1: v('daddr1'), addr2: v('daddr2'), city: v('dcity'), state: v('dstate'), zip: v('dzip') }); $('#okdet').hidden = false; }
+      catch (er) { showErr($('#edet'), er); }
+      busy(b, false);
+    };
+    $('#fpw').onsubmit = async e => {
+      e.preventDefault(); const b = $('#bpw'); busy(b, true); $('#epw').hidden = $('#okpw').hidden = true;
+      try { await api('/api/account/password', { current: $('#pcur').value, password: $('#pnew').value }); $('#okpw').hidden = false; $('#pcur').value = $('#pnew').value = ''; }
+      catch (er) { showErr($('#epw'), er); }
+      busy(b, false);
+    };
+    const orders = await api('/api/account/orders').catch(() => []);
+    const label = { new: 'Received', packing: 'Packing', shipped: 'Shipped', delivered: 'Delivered', picked_up: 'Picked up', cancelled: 'Cancelled' };
+    $('#olist').innerHTML = orders.length ? orders.map(({ order: o, token }) => `<a class="orow" href="/order.html?t=${encodeURIComponent(token)}">
+        <span><strong>Order ${esc(o.number)}</strong><br><span class="meta">${new Date(o.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })} &middot; ${o.items.reduce((a, i) => a + i.qty, 0)} item${o.items.reduce((a, i) => a + i.qty, 0) === 1 ? '' : 's'} &middot; ${o.ship_method === 'pickup' ? 'Pickup' : 'Shipping'}</span></span>
+        <span class="badge ${o.status === 'cancelled' ? 'grey' : ''}">${label[o.status] || esc(o.status)}</span><span class="amt">${money(o.total_cents)}</span></a>`).join('')
+      : `<p class="muted" style="margin:0">No orders yet. Orders you place while signed in show up here.</p><p style="margin:12px 0 0"><a class="btn sm" href="/shop.html">Start shopping</a></p>`;
+  }
+})();
+</script>
+</body>
+</html>

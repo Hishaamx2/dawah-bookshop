@@ -538,6 +538,46 @@ public static class Catalog
         c.Exec("COMMIT");
     }
 
+
+    // Once (Dec 2026): flavors, scents, blends and colors that were one product with a dropdown become products of their
+    // own, so each shows in the shop with its own photo and page. `family` keeps them together (home rows show one per
+    // family, product pages link to the others) and `variant` keeps the flavor's short name. Sizes of the same thing
+    // (1 bar / Box of 12, Small / Large) stay as one product with a choice.
+    public static void SplitFamilies2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='families_split_2026'") is not null) return;
+        var names = new (string Grp, Func<string, string> Name)[]
+        {
+            ("Herboganic Sea Moss Gummies (60 ct)", o => $"Herboganic {o} Sea Moss Gummies (60 ct)"),
+            ("Natural Toothpaste", o => $"{o} Natural Toothpaste"),
+            ("Essential Palace Organic Deodorant", o => $"Essential Palace {o} Deodorant"),
+            ("Sea Moss Gel", o => $"{o} Sea Moss Gel"),
+            ("Harlem Body Lotion (16 oz)", o => $"Harlem {o} Body Lotion (16 oz)"),
+            ("Harlem Shampoo (16 oz)", o => $"Harlem {o} Shampoo (16 oz)"),
+            ("Chebe Conditioner (Amalico)", o => $"Chebe {o} Conditioner (Amalico)"),
+            ("Chebe Shampoo (Amalico)", o => $"Chebe {o} Shampoo (Amalico)"),
+            ("Chebe Hair Mask (Amalico)", o => $"Chebe {o} Hair Mask (Amalico)"),
+            ("Sea Moss Lemonade", o => $"{o} Sea Moss Lemonade"),
+            ("Al-Falah Herbal Honey (16 oz)", o => $"Al-Falah {o} Herbal Honey (16 oz)"),
+            ("Whipped Shea Butter", o => $"{o} Whipped Shea Butter"),
+            ("Al-Qimma Thobe", o => $"Al-Qimma Thobe ({o})"),
+            ("Herboganic Herbal Rub", o => $"Herboganic {o} Herbal Rub"),
+        };
+        c.Exec("BEGIN");
+        foreach (var (grp, name) in names)
+        {
+            var rows = c.Rows("SELECT id, opt FROM products WHERE library='' AND grp=$g ORDER BY opt_sort, id", ("$g", grp));
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var opt = rows[i].Str("opt");
+                // The "Best seller" tick stays on the first flavor only, so a family doesn't fill the shop with red badges.
+                c.Exec($"UPDATE products SET name=$n, family=$f, variant=$v, grp='', opt=''{(i > 0 ? ", featured=0" : "")} WHERE id={rows[i].Long("id")}",
+                    ("$n", name(opt)), ("$f", grp), ("$v", opt));
+            }
+        }
+        c.Exec("INSERT INTO settings(key,value) VALUES('families_split_2026','1')");
+        c.Exec("COMMIT");
+    }
     // ⅓ oz roll-on, the smallest size for wearable oils (Body, Designer-Inspired and Arabian), added Dec 2026 as the
     // first size of every scent in those sections. Prices are placeholders until the shop sets them; staff can change any
     // scent's price in the Oil Library editor.

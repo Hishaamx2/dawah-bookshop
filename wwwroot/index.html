@@ -40,7 +40,7 @@
 </section>
 
 <div class="trust"><div class="wrap">
-  <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 21l5-3 5 3-1.5-7"/></svg></span><span><b>50+ years</b>on Crenshaw Blvd</span></div>
+  <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 21l5-3 5 3-1.5-7"/></svg></span><span><b>50+ years</b>in Los Angeles</span></div>
   <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v11H2z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg></span><span><b>Ships nationwide</b>via USPS or UPS</span></div>
   <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6z"/><path d="M4 10v10h16V10"/><path d="M10 20v-5h4v5"/></svg></span><span><b>Free pickup</b>at 4801 Crenshaw</span></div>
   <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span><span><b>Wholesale</b>pricing for shops &amp; vendors</span></div>
@@ -55,30 +55,28 @@
   <div class="mctl" id="mctl" hidden><button class="btn sm ghost" id="mpause" aria-pressed="false">Pause reviews</button></div>
 </div></section>
 
-<section class="block alt"><div class="wrap">
-  <div class="section-head"><h2>Shop by category</h2><a href="/shop.html">See everything &rarr;</a></div>
-  <div class="tiles" id="tiles"></div>
-</div></section>
 
 <!-- One row per shop section (built below), like an aisle: title, a line about it, its best sellers. -->
 <div id="catrows" hidden></div>
 
-<section class="block alt"><div class="wrap two">
-  <div>
-    <div class="eyebrow">Our story</div>
-    <h2>A Crenshaw institution for half a century</h2>
-    <p>Founded by Zaid Abdul Muhaimin, Dawah Bookshop has served South LA for more than 50 years as both a neighborhood shop and a wholesale supplier. Our shelves carry books alongside the everyday essentials our community comes back for: incense and body oils, essential oils, sage and palo santo, shea butter, black and natural soaps, bitters, and natural hair and body care.</p>
-    <ul class="milestones">
-      <li><b>1975</b><span>Zaid starts making incense</span></li>
-      <li><b>1978</b><span>First shop opens</span></li>
-      <li><b>1994</b><span>Moves to 4801 Crenshaw</span></li>
-    </ul>
-    <div class="actions"><a class="btn ghost" href="/about.html">Read our story</a></div>
-  </div>
+<!-- Our story: the 1994 photo as an old print (white frame, slight tilt, handwritten caption) and the facts from the About page. -->
+<section class="block alt"><div class="wrap two homestory">
   <figure class="oldprint">
     <img src="/img/history/storefront-1994.jpg" width="1000" height="591" loading="lazy" alt="Black-and-white photo of the Dawah Book Shop sign at 4801 Crenshaw Blvd in 1994">
     <figcaption>Grand opening, Dec &rsquo;94</figcaption>
   </figure>
+  <div>
+    <h2>Our story</h2>
+    <p>It started with Zaid Abdul Muhaimin making incense in Los Angeles. His first shop on West Vernon Ave had Islamic books first, then African and African-American titles, and plenty of oils. Today our family runs it at 4801 Crenshaw Blvd.</p>
+    <p>The shelves now hold books, 1,500+ oils, incense, shea butter, soaps, bitters and hair care, for people who walk in and for shops that buy wholesale.</p>
+    <!-- The three dates from the About page timeline. -->
+    <ol class="years">
+      <li><b>1975</b><span>Zaid starts making incense</span></li>
+      <li><b>1978</b><span>First shop opens</span></li>
+      <li><b>1994</b><span>Moves to Crenshaw</span></li>
+    </ol>
+    <div class="actions"><a class="btn ghost" href="/about.html">Read the full story</a></div>
+  </div>
 </div></section>
 
 <section class="block" id="insta" hidden><div class="wrap">
@@ -117,50 +115,61 @@
   const prods = await Store.products();
   const items = groupProducts(prods);
   const cats = [...new Set(items.map(p => p.category))];
-  $('#tiles').innerHTML = sectionTiles(items);
   // Section rows: best sellers (featured) first, then items with photos. Sections with fewer than 3 items are left to the
-  // tiles above. New sections show up on their own, after these.
+  // shop page (header Shop menu). New sections show up on their own, after these.
   // Row order on the home page (after the Oil Library row): soap, bitters, then the rest.
   const BLURB = {
     'Soap': 'African black soap, Dudu-Osun and herbal bars for face and body.',
     'Bitters & Herbal Remedies': 'Bitters, herbal teas, sea moss, honey and more. The remedies our customers come back for.',
     'Shea Butter & Body Care': 'Raw and whipped shea, cocoa and mango butters by the pound, plus everyday body care.',
     'Hair Care': 'Chebe, batana and castor oil care for natural hair.',
+    'Incense & Diffusers': 'Satya incense and aroma diffusers for the home.',
   };
   const PICKS = {
     'Soap': ['Herboganic Camel Milk Soap', 'African Black Soap', 'Bajen Turmeric Herbal Soap', 'Dudu-Osun Black Soap'],
-    'Bitters & Herbal Remedies': ['Sea Moss Gel', 'Herboganic Sea Moss Gummies (60 ct)', 'Moringa Bitters (Extra Strong)', 'Ginger Living Bitters'],
+    'Bitters & Herbal Remedies': ['Strawberry Sea Moss Gel', 'Herboganic Black Seed Sea Moss Gummies (60 ct)', 'Moringa Bitters (Extra Strong)', 'Ginger Living Bitters'],
+  };
+  // A section in FEATURE gets a big photo beside its products instead of a plain row, so the shelves don't all look alike.
+  const FEATURE = {
+    'Shea Butter & Body Care': { image: '/img/banners/shea-closeup.webp', tag: '1 lb tubs', title: 'Shea butter by the pound', text: 'Black seed, lavender, lemongrass, African yellow and more. $12 a pound.' },
   };
   const order = [...Object.keys(BLURB), ...cats.filter(c => !(c in BLURB))];
   const rows = order.map(c => {
     const all = items.filter(p => p.category === c);
-    // Only items with a price fill a row ("Call for price" items stay in the shop), so a section mostly at $0 gets no row yet.
+    // Items with a price come first. If a section has fewer than 4, the row is filled up to 4 with items that have a photo
+    // but no price yet (they show "Call for price"), so every section gets a full row.
     const priced = all.filter(p => p.options.some(o => !o.no_price));
-    if (priced.length < 3) return null;
+    const waiting = all.filter(p => !priced.includes(p) && p.image);
+    if (priced.length + waiting.length < 3) return null;
     // Rank: best sellers, then ones named for the section ("Bitters..." leads with a bitters), then anything with a photo.
     const word = c.split(/[\s&]+/)[0].toLowerCase();
     const score = p => (p.featured ? 4 : 0) + (p.name.toLowerCase().includes(word) ? 2 : 0) + (p.image ? 1 : 0);
     // Hand-picked products lead a row (by name; any that are renamed or removed are skipped). At most 2 best sellers per
     // row, so the badge still stands out; the rest of the row is filled with other products.
     const ranked = [...(PICKS[c] || []).map(n => priced.find(p => p.name === n)).filter(Boolean),
-      ...priced.map((p, i) => [p, score(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0])];
+      ...priced.map((p, i) => [p, score(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]), ...waiting];
     const pick = [];
     for (const p of ranked) {
       if (pick.length === 4) break;
-      if (pick.includes(p) || p.best_seller && pick.filter(x => x.best_seller).length >= 2) continue;
+      // One per family (one gummy, one Chebe, one Harlem...), so a row isn't four flavors of the same jar.
+      if (pick.includes(p) || p.family && pick.some(x => x.family === p.family) || p.best_seller && pick.filter(x => x.best_seller).length >= 2) continue;
       pick.push(p);
     }
     const s = document.createElement('section');
-    s.className = 'block catrow';
+    const f = FEATURE[c], shopAll = `/shop.html?cat=${encodeURIComponent(c)}`;
+    s.className = 'block catrow' + (f ? ' feature' : '');
     s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>${esc(c)}</h2>${BLURB[c] ? `<p class="muted">${esc(BLURB[c])}</p>` : ''}</div>
-      <a href="/shop.html?cat=${encodeURIComponent(c)}">Shop all ${all.length} &rarr;</a></div><div class="grid">${pick.map(productCard).join('')}</div></div>`;
+      <a href="${shopAll}">Shop all ${all.length} &rarr;</a></div>${f ? `<div class="featgrid"><a class="featpic" href="${shopAll}"><img loading="lazy" src="${f.image}" alt="">
+      <span class="feattext"><span class="eyebrow">${esc(f.tag)}</span><b>${esc(f.title)}</b><span>${esc(f.text)}</span></span></a>
+      <div class="grid">${pick.map(productCard).join('')}</div></div>` : `<div class="grid">${pick.map(productCard).join('')}</div>`}</div>`;
     wireProducts(s, prods);
     return s;
   }).filter(Boolean);
   // Oil Library row, first: the whole collection, then one oil of each type to buy right here. Change the oils in OIL_PICKS
   // (type: name, as in the Oil Library); one that's renamed or removed falls back to a card for its whole type.
   const OIL_PICKS = { essential: 'Myrrh', body: 'Alfresco Type', incense: 'African King' };
-  const PICK_PHOTOS = { Myrrh: '/img/oil-sections/pick-myrrh.jpg' }; // a roomier picture for this row only; the Oil Library keeps its own
+  // Pictures for this row only (the Oil Library keeps its own): bottles sized alike and standing on the same line.
+  const PICK_PHOTOS = { Myrrh: '/img/oil-sections/pick-myrrh.jpg?v=3', 'Alfresco Type': '/img/oil-sections/pick-alfresco.jpg?v=3', 'African King': '/img/oil-sections/pick-african-king.jpg?v=4' };
   const SHELF = { essential: ['essential'], body: ['body', 'designer'], incense: ['incense', 'sale'] }; // each shelf's parts
   const lib = await api('/api/library').catch(() => null);
   if (lib?.sections?.length) {
@@ -172,11 +181,18 @@
       <div class="buy"><a class="btn sm" href="${href}">${btn}</a></div></div></article>`;
     const oils = await api('/api/products?oil=' + encodeURIComponent(Object.entries(OIL_PICKS).flatMap(([key, name]) => SHELF[key].map(part => part + ':' + name)).join('|'))).catch(() => []);
     const pick = key => groupProducts(oils.filter(o => SHELF[key]?.includes(o.library))).filter(o => o.options.some(x => x.in_stock)).map(o => ({ ...o, image: PICK_PHOTOS[OIL_PICKS[key]] || o.image }))[0];
-    const typeLink = (key, text) => `<a href="/oils.html?section=${key}">${text}</a>`;
+    // Feature layout, like the shea row: a panel for the whole Oil Library (photo, count, the three oil types) beside one oil
+    // of each type to buy right here.
+    const TYPE_NAMES = { essential: 'Essential & carrier', body: 'Body oils', incense: 'Incense & burning' };
+    const types = shelves.map(x => `<a href="/oils.html?section=${encodeURIComponent(x.key)}">${esc(TYPE_NAMES[x.key] || x.label)}</a>`).join('');
     const s = document.createElement('section');
-    s.className = 'block catrow';
-    s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>Oil Library</h2><p class="muted">${total.toLocaleString()} alcohol-free oils by the scent: ${typeLink('essential', 'essential and carrier oils')}, ${typeLink('body', 'body oils')}, and ${typeLink('incense', 'incense and burning oils')}.</p></div>
-      <a href="/oils.html">See all oils &rarr;</a></div><div class="grid">${card('/oils.html', '/img/oil-sections/all-oils.jpg', 'All Oils', `${total.toLocaleString()} scents <span class="from">from</span> ${money(from)}`, 'Browse all')}${shelves.map(x => pick(x.key) ? productCard(pick(x.key)) : card(`/oils.html?section=${encodeURIComponent(x.key)}`, `/img/oil-sections/${encodeURIComponent(x.key)}.jpg?v=2`, x.label, `${x.count.toLocaleString()} scents <span class="from">from</span> ${money(x.from_cents)}`, 'See all')).join('')}</div></div>`;
+    s.className = 'block catrow oilfeat';
+    s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>Oil Library</h2><p class="muted">Alcohol-free oils by the scent, in many sizes.</p></div>
+      <a href="/oils.html">See all oils &rarr;</a></div><div class="featgrid">
+      <div class="oilpanel"><a class="oimg" href="/oils.html" tabindex="-1" aria-hidden="true"><img loading="lazy" src="/img/oil-sections/all-oils-wide.jpg" alt=""></a>
+        <div class="otext"><span class="eyebrow">${total.toLocaleString()} scents &middot; from ${money(from)}</span><b><a href="/oils.html">Oils by the scent</a></b>
+        <div class="otypes">${types}</div></div></div>
+      <div class="grid">${shelves.map(x => pick(x.key) ? productCard(pick(x.key)) : card(`/oils.html?section=${encodeURIComponent(x.key)}`, `/img/oil-sections/${encodeURIComponent(x.key)}.jpg?v=2`, x.label, `${x.count.toLocaleString()} scents <span class="from">from</span> ${money(x.from_cents)}`, 'See all')).join('')}</div></div></div>`;
     wireProducts(s, oils);
     rows.unshift(s);
   }

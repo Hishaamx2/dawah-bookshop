@@ -18,6 +18,10 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  heart: '<path d="M12 20.5s-7.5-4.6-9.6-9.4A5.2 5.2 0 0 1 12 6.3a5.2 5.2 0 0 1 9.6 4.8c-2.1 4.8-9.6 9.4-9.6 9.4z"/>',
+  cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.6l2.5 12.2a1.6 1.6 0 0 0 1.6 1.3h8.8a1.6 1.6 0 0 0 1.6-1.2L21 7H5.4"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   camera: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5" fill="currentColor"/>',
 };
 // "@name" from an Instagram profile link.
@@ -38,13 +42,63 @@ const Cart = {
   _l: [],
   get() { try { return JSON.parse(localStorage.getItem('dbs_cart') || '{}'); } catch { return {}; } },
   set(c) { try { localStorage.setItem('dbs_cart', JSON.stringify(c)); } catch {} this._l.forEach(f => f()); },
-  add(id, q = 1) { const c = this.get(); c[id] = Math.min((c[id] || 0) + q, 5000); this.set(c); },
-  setQty(id, q) { const c = this.get(); if (q <= 0) delete c[id]; else c[id] = q; this.set(c); },
+  // Most of one item a cart can hold: 99 for shoppers, 5000 for a signed-in wholesale account (matches the server's check).
+  max: 99,
+  add(id, q = 1) { const c = this.get(); c[id] = Math.min((c[id] || 0) + q, this.max); this.set(c); },
+  setQty(id, q) { const c = this.get(); if (q <= 0) delete c[id]; else c[id] = Math.min(q, this.max); this.set(c); },
   clear() { this.set({}); },
   count() { return Object.values(this.get()).reduce((a, b) => a + b, 0); },
   items() { return Object.entries(this.get()).map(([id, qty]) => ({ id: +id, qty })); },
   on(f) { this._l.push(f); },
 };
+
+// ----- saved items (hearts): product ids, kept on this device and, for a signed-in shopper, in their account too -----
+const Saved = {
+  _l: [], member: null,
+  get() { try { return JSON.parse(localStorage.getItem('dbs_saved') || '[]'); } catch { return []; } },
+  put(list) { try { localStorage.setItem('dbs_saved', JSON.stringify(list)); } catch {} this._l.forEach(f => f()); },
+  // A product with sizes counts as saved when any of its sizes is.
+  has(ids) { const l = this.get(); return String(ids).split(',').some(id => l.includes(+id)); },
+  toggle(ids) {
+    const all = String(ids).split(',').map(Number), l = this.get(), on = !all.some(id => l.includes(id));
+    const next = on ? [...l, all[0]] : l.filter(x => !all.includes(x));
+    this.put(next);
+    if (this.member) api('/api/account/saved', { ids: next }).catch(() => {});
+    return on;
+  },
+  count() { return this.get().length; },
+  on(f) { this._l.push(f); },
+};
+// The heart button on a product card (ids: every size of the product).
+const heartBtn = (ids, label) => `<button type="button" class="heart" data-heart="${ids}" aria-pressed="false" aria-label="Save ${esc(label)}" title="Save for later">${icon('heart')}</button>`;
+function syncHearts() {
+  $$('[data-heart]').forEach(b => { const on = Saved.has(b.dataset.heart); b.setAttribute('aria-pressed', on); const l = b.querySelector('.lbl'); if (l) l.textContent = on ? 'Saved' : 'Save'; });
+  $$('.savedn').forEach(n => { n.textContent = Saved.count(); n.hidden = !Saved.count(); });
+}
+Saved.on(syncHearts);
+// One tap saves. Shoppers without an account get a gentle note (at most once a week) offering one, so the list follows them.
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-heart]'); if (!b) return;
+  e.preventDefault();
+  const on = Saved.toggle(b.dataset.heart);
+  b.classList.toggle('beat', false); void b.offsetWidth; if (on) b.classList.add('beat');
+  if (!on) return toast('Removed from your saved items');
+  const last = +localStorage.getItem('dbs_nudge') || 0;
+  if (Saved.member || Date.now() - last < 7 * 864e5) return toast('Saved. Find it under the heart at the top.');
+  saveNudge();
+});
+function saveNudge() {
+  const next = encodeURIComponent(location.pathname + location.search);
+  let n = $('#nudge');
+  if (!n) { document.body.insertAdjacentHTML('beforeend', '<div id="nudge" class="nudge" role="dialog" aria-label="Saved"></div>'); n = $('#nudge'); }
+  n.innerHTML = `<div class="nudge-h">${icon('heart')}<strong>Saved!</strong><button type="button" class="iconbtn" id="nudgex" aria-label="Close">&times;</button></div>
+    <p>Create a free account to keep your saved items on any phone or computer, see your orders, and check out faster.</p>
+    <div class="nudge-b"><a class="btn sm" href="/account.html?new=1&next=${next}">Create account</a><button type="button" class="btn sm ghost" id="nudgeno">Not now</button></div>
+    <p class="small">Have an account? <a href="/account.html?next=${next}">Sign in</a></p>`;
+  const close = () => { localStorage.setItem('dbs_nudge', Date.now()); n.classList.toggle('show', false); };
+  $('#nudgeno').onclick = $('#nudgex').onclick = close;
+  setTimeout(() => n.classList.add('show'), 10);
+}
 
 const Store = {
   _p: null, _c: null, _extra: {},
@@ -140,7 +194,7 @@ function groupProducts(prods) {
   for (const p of prods) {
     const key = p.grp ? 'g:' + p.grp : 'p:' + p.id;
     let it = byKey[key];
-    if (!it) { it = byKey[key] = { key, name: p.name, category: p.category, image: p.image, description: p.description, featured: false, best_seller: false, sold: 0, options: [] }; items.push(it); }
+    if (!it) { it = byKey[key] = { key, name: p.name, family: p.family || '', category: p.category, image: p.image, description: p.description, featured: false, best_seller: false, sold: 0, options: [] }; items.push(it); }
     it.options.push(p);
     it.featured ||= p.featured;
     it.best_seller ||= !!p.best_seller;
@@ -166,7 +220,13 @@ const tel = phone => phone.replace(/\D/g, '');
 async function mountChrome(active) {
   const cfg = await Store.config().catch(() => null);
   const shop = cfg?.shop || { name: 'Dawah Bookshop', phone: '(323) 299-0335', address: '4801 Crenshaw Blvd, Los Angeles, CA 90043', email: 'dawahbooks@sbcglobal.net' };
-  const cust = cfg?.customer;
+  const cust = cfg?.customer, mem = cfg?.member;
+  // A signed-in shopper's saved list lives in their account; this device keeps a copy for the hearts.
+  Saved.member = mem || null;
+  Cart.max = cust ? 5000 : 99;
+  // A wholesale-sized cart left over after signing out is cut down to what a shopper can order.
+  { const c = Cart.get(); if (Object.values(c).some(q => q > Cart.max)) { for (const k in c) c[k] = Math.min(c[k], Cart.max); Cart.set(c); } }
+  if (mem) try { localStorage.setItem('dbs_saved', JSON.stringify(mem.saved)); } catch {}
   const cur = k => active === k ? 'aria-current="page"' : '';
   document.body.insertAdjacentHTML('afterbegin', `
     <a class="sr skip" href="#main">Skip to content</a>
@@ -178,7 +238,8 @@ async function mountChrome(active) {
         <input id="hq" name="q" type="search" autocomplete="off" placeholder="Search oils, shea, soap&hellip;" value="${esc(active === 'search' ? new URLSearchParams(location.search).get('q') || '' : '')}"
           role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
         <button aria-label="Search">${icon('search')}</button><div class="suggest" id="suggest" role="listbox" hidden></div></form>
-      <button class="cartbtn cartbtn-m" id="cartbtn-m" aria-label="Open cart">${icon('bag')}<span class="n" id="cartn-m">0</span></button>
+      <a class="hicon hicon-m" href="/saved.html" aria-label="Saved items">${icon('heart')}<span class="n savedn" hidden></span></a>
+      <button class="cartbtn cartbtn-m" id="cartbtn-m" aria-label="Open cart">${icon('cart')}<span class="n" id="cartn-m" hidden>0</span></button>
       <button class="menu" aria-label="Menu" aria-expanded="false">${icon('menu')}</button>
       <nav class="main" id="nav">
         <div class="dd" data-dd="shop"><a href="/shop.html" ${cur('shop')}>Shop</a><button class="ddbtn" aria-expanded="false" aria-label="Shop categories"></button><div class="ddpanel"></div></div>
@@ -186,7 +247,9 @@ async function mountChrome(active) {
         <a href="/wholesale.html" ${cur('wholesale')}>${cust ? 'My Wholesale Account' : 'Wholesale'}</a>
         <a href="/about.html" ${cur('about')}>Our Story</a>
         <a href="/contact.html" ${cur('contact')}>Visit &amp; Contact</a>
-        <button class="cartbtn" id="cartbtn" aria-label="Open cart">Cart <span class="n" id="cartn">0</span></button>
+        <a class="acct" href="/account.html" aria-label="${mem ? 'Your account' : 'Sign in'}" title="${mem ? 'Your account' : 'Sign in or create an account'}" ${cur('account')}>${icon('user')}<span>${mem ? 'Hi, ' + esc(mem.name.split(' ')[0]) : 'Sign in'}</span></a>
+        <a class="hicon" href="/saved.html" aria-label="Saved items" ${cur('saved')}>${icon('heart')}<span class="n savedn" hidden></span></a>
+        <button class="cartbtn" id="cartbtn" aria-label="Open cart">${icon('cart')}<span class="tot" id="carttot">$0.00</span><span class="cnt">(<span class="n" id="cartn">0</span>)</span></button>
       </nav></div></header>
     <div class="scrim" id="scrim"></div>
     <aside class="drawer" id="drawer" aria-label="Shopping cart" aria-hidden="true">
@@ -215,6 +278,7 @@ async function mountChrome(active) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
   Cart.on(() => { updateBadge(); if ($('#drawer').classList.contains('open')) renderCart(); });
   updateBadge();
+  syncHearts();
   fillHours();
   revealOnScroll();
   return cfg;
@@ -266,6 +330,26 @@ function updateBadge() {
     n.textContent = now; n.dataset.ready = 1;
     if (now > was && !first) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
   }
+  // The phone cart shows only a count bubble, and only once something is in the cart.
+  const m = $('#cartn-m'); if (m) m.hidden = !now;
+  const b = $('#cartbtn'); if (b) b.setAttribute('aria-label', now ? `Open cart, ${now} item${now === 1 ? '' : 's'}` : 'Open cart, empty');
+  updateTotal();
+}
+// The running total beside the cart icon (desktop), worked out the same way as the cart drawer: deals and bundles
+// included, before shipping and tax. A newer call wins if the cart changes while prices are loading.
+let totalRun = 0;
+async function updateTotal() {
+  const el = $('#carttot'); if (!el) return;
+  const run = ++totalRun, items = Cart.items();
+  if (!items.length) { el.textContent = money(0); return; }
+  const map = await Store.lookup(items.map(i => i.id)).catch(() => null);
+  if (run !== totalRun || !map) return;
+  const deals = {};
+  items.forEach(i => { const p = map[i.id], k = p && dealKey(p); if (k) deals[k] = (deals[k] || 0) + i.qty; });
+  el.textContent = money(items.reduce((a, i) => {
+    const p = map[i.id]; if (!p) return a;
+    const k = dealKey(p); return a + lineTotal(p, i.qty, k ? deals[k] : i.qty);
+  }, 0));
 }
 
 // Sections below the first one ease in as they scroll into view (CSS skips this when reduced motion is on).
@@ -281,6 +365,32 @@ function revealOnScroll() {
 }
 function openCart() { renderCart(); $('#drawer').classList.add('open'); $('#scrim').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#closecart').focus(); }
 function closeCart() { $('#drawer')?.classList.remove('open'); $('#scrim')?.classList.remove('open'); $('#drawer')?.setAttribute('aria-hidden', 'true'); }
+
+// ----- Quantity box for a cart line: − [number you can type in] +. Used in the cart drawer and on the checkout page. -----
+const qtyBox = (id, qty, name) => `<div class="stepper"><button type="button" data-d="-1" data-id="${id}" aria-label="One fewer">&minus;</button>`
+  + `<input class="qin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="${qty}" data-id="${id}" aria-label="Quantity of ${esc(name)}">`
+  + `<button type="button" data-d="1" data-id="${id}" aria-label="One more">+</button></div>`;
+// A typed number: blank or not a number puts the old one back, 0 takes the item out, and over the limit is cut down to it.
+function readQty(input, old, min = 0) {
+  const n = parseInt(input.value.replace(/\D/g, ''), 10);
+  if (!Number.isFinite(n) || n < min) { input.value = old; return null; }
+  if (n > Cart.max) { input.value = Cart.max; maxNote(); return Cart.max; }
+  return n;
+}
+const maxNote = () => toast(Cart.max >= 5000 ? `Up to ${Cart.max} of one item per order. For more, please call us.`
+  : 'Up to 99 of one item online. For more, call us or ask about a wholesale account.');
+function wireQty(root) {
+  $$('[data-d]', root).forEach(b => b.onclick = () => {
+    const id = +b.dataset.id, now = Cart.get()[id] || 0;
+    if (+b.dataset.d > 0 && now >= Cart.max) return maxNote();
+    Cart.setQty(id, now + +b.dataset.d);
+  });
+  $$('.qin', root).forEach(inp => {
+    inp.onfocus = () => inp.select();
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+    inp.onchange = () => { const id = +inp.dataset.id, n = readQty(inp, Cart.get()[id] || 0); if (n !== null) Cart.setQty(id, n); };
+  });
+}
 
 async function renderCart() {
   const cfg = await Store.config();
@@ -299,7 +409,7 @@ async function renderCart() {
     const p = map[i.id], k = dealKey(p), t = lineTotal(p, i.qty, k ? deals[k] : i.qty); sub += t;
     const link = `/product.html?id=${p.id}`;
     return `<div class="line">${thumb(p)}<div><a class="nm" href="${link}">${esc(fullName(p))}</a>
-      <div class="stepper"><button data-d="-1" data-id="${p.id}" aria-label="Fewer">&minus;</button><span>${i.qty}</span><button data-d="1" data-id="${p.id}" aria-label="More">+</button></div></div>
+      ${qtyBox(p.id, i.qty, fullName(p))}</div>
       <div class="right"><strong>${money(t)}</strong><br><button class="iconbtn small" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}" style="font-size:.8rem;text-decoration:underline">Remove</button></div></div>`;
   }).join('');
   const short = cfg.customer && sub < cfg.wholesale_min_cents;
@@ -307,7 +417,7 @@ async function renderCart() {
     <p class="small muted" style="margin:6px 0 12px">Shipping and tax are calculated at checkout.</p>
     ${short ? `<div class="alert info small">Wholesale orders have a ${money(cfg.wholesale_min_cents)} minimum. Add ${money(cfg.wholesale_min_cents - sub)} more.</div>` : ''}
     <a class="btn" style="width:100%" href="/checkout.html" ${short ? 'aria-disabled="true" onclick="return false"' : ''}>Checkout</a>${payMarks(cfg)}`;
-  $$('[data-d]', box).forEach(b => b.onclick = () => Cart.setQty(+b.dataset.id, (Cart.get()[b.dataset.id] || 0) + +b.dataset.d));
+  wireQty(box);
   $$('[data-rm]', box).forEach(b => b.onclick = () => Cart.setQty(+b.dataset.rm, 0));
 }
 
@@ -321,7 +431,7 @@ function toast(msg) {
 // what the section is named for (a bitters bottle for "Bitters & Herbal Remedies"); sections with no photo are left out.
 function sectionTiles(items) {
   const cats = [...new Set(items.map(p => p.category))];
-  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-sections/all-oils-wide.jpg" alt=""><span class="tbadge">1,600+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
+  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-sections/all-oils-wide.jpg" alt=""><span class="tbadge">1,500+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
     const word = c.split(/[\s&]+/)[0].toLowerCase(), all = items.filter(p => p.category === c && p.image);
     const first = all.find(p => p.name.toLowerCase().includes(word)) || all[0];
     return first ? `<a class="tile" href="/shop.html?cat=${encodeURIComponent(c)}"><img loading="lazy" src="${esc(first.image)}" alt=""><div><span>${esc(c)}</span><span aria-hidden="true">&rarr;</span></div></a>` : '';
@@ -350,19 +460,33 @@ function productCard(it) {
   const prices = it.options.map(o => o.price_cents), same = Math.min(...prices) === Math.max(...prices);
   const price = multi ? `${same ? '' : '<span class="from">from</span> '}${money(Math.min(...prices))}` : money(p.price_cents) + (wholesale ? `<s>${money(p.retail_cents)}</s>` : '');
   const inStock = it.options.some(o => o.in_stock);
+  // No price yet: no "$0.00" on the card, and the button calls the shop instead of adding to the cart.
+  const noPrice = it.options.every(o => o.no_price);
   const pick = multi ? `<label class="sr" for="opt${p.id}">Size</label><select class="optsel" id="opt${p.id}">${it.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : o.no_price ? ' (call for price)' : ' (out)'}</option>`).join('')}</select>` : '';
   return `<article class="card${it.image ? '' : ' nophoto'}">${it.best_seller ? '<span class="bsbadge">Best seller</span>' : ''}<a class="img" href="/product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${photo(it)}</a>
     <div class="body"><div class="cat">${esc(it.category)}</div><h3><a href="/product.html?id=${p.id}">${esc(it.name)}</a></h3>${rating}
-    <div class="price">${price}</div>${deal}${pick}
-    <div class="buy">${inStock ? `<button class="btn sm" data-add="${p.id}" data-multi="${multi ? 1 : ''}">Add to cart</button>` : `<span class="badge grey">${it.options.every(o => o.no_price) ? 'Call for price' : 'Out of stock'}</span>`}</div></div></article>`;
+    ${noPrice ? '' : `<div class="price">${price}</div>${deal ? `<div class="tags">${deal}</div>` : ''}`}
+    <div class="buy">${noPrice ? '' : pick + `<span class="bprice">${price}</span>`}${heartBtn(it.options.map(o => o.id).join(','), it.name)}${inStock ? `<button class="btn sm" aria-label="Add ${esc(it.name)} to cart" title="Add to cart" data-add="${p.id}" data-multi="${multi ? 1 : ''}">${icon('cart')}${icon('check')}<span>Add to cart</span></button>`
+      : noPrice ? `<a class="btn sm" href="tel:3232990335">Call for price</a>` : `<span class="badge grey">Out of stock</span>`}</div></div></article>`;
 }
 
+// The product (size) a card's buttons act on: the chosen size when it has a dropdown.
+const buyId = buy => { const b = buy.querySelector('[data-add]'); return b.dataset.multi ? +buy.querySelector('.optsel').value : +b.dataset.add; };
+// Card buttons are a plain Add: each tap puts one in the cart, the button shows "Added" with a check for a moment,
+// and the note says how many are now in the cart. Quantities are changed in the cart, at checkout or on the product page.
 function wireProducts(root, prods) {
   const map = Object.fromEntries(prods.map(p => [p.id, p]));
-  $$('[data-add]', root).forEach(b => b.onclick = () => {
-    const id = b.dataset.multi ? +b.closest('.card').querySelector('.optsel').value : +b.dataset.add;
-    Cart.add(id); toast(`Added ${fullName(map[id])}`);
+  $$('[data-add]', root).forEach(b => {
+    const buy = b.closest('.buy');
+    b.onclick = () => {
+      const id = buyId(buy), had = Cart.get()[id] || 0;
+      if (had >= Cart.max) return maxNote();
+      Cart.add(id);
+      toast(`Added ${fullName(map[id])}${had ? ` (${had + 1} in your cart)` : ''}`);
+      b.classList.add('added'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('added'), 1600);
+    };
   });
+  syncHearts();
 }
 
 // ----- reviews -----
@@ -407,3 +531,12 @@ function reviewForm(box, opts = {}) {
     } catch (er) { err.textContent = er.message; err.hidden = false; }
   };
 }
+
+// ----- Product card look (chosen Dec 2026): card 4 (light panel around the cream photo) with button E (price row, outline
+// Add button, with the heart in a small box beside it). The card styles in site.css hang off these two attributes.
+// (Style 5, the all-cream card, is kept in Documents\Dawah-saves\save-5 if it's ever wanted.)
+document.documentElement.dataset.cs = '4';
+document.documentElement.dataset.bs = 'e';
+// Leftovers from the style trials on localhost.
+['cardStyle', 'btnStyle', 'heartPlace', 'trialCorners', 'trialFont', 'trialPair'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+

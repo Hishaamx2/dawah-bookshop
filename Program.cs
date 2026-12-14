@@ -116,10 +116,11 @@ app.Use(async (ctx, next) =>
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
-    // Pages, styles and scripts revalidate on every visit so site updates show up right away; images may cache.
+    // Pages, styles and scripts revalidate on every visit so site updates show up right away.
+    // Pictures cache for an hour, so a photo replaced under the same name shows up within the hour.
     OnPrepareResponse = f =>
     {
-        if (Path.GetExtension(f.File.Name) is ".html" or ".css" or ".js") f.Context.Response.Headers.CacheControl = "no-cache";
+        f.Context.Response.Headers.CacheControl = Path.GetExtension(f.File.Name) is ".html" or ".css" or ".js" ? "no-cache" : "public, max-age=3600";
     },
 });
 app.UseStaticFiles(new StaticFileOptions
@@ -141,6 +142,16 @@ static long N(JsonElement e, string k) =>
 static double Inches(JsonElement e, string k) =>
     e.ValueKind == JsonValueKind.Object && e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.GetDouble() is > 0 and <= 60 ? Math.Round(v.GetDouble() * 8) / 8 : 0;
 static string Now() => DateTime.UtcNow.ToString("o");
+// A shopper account's saved items (hearts): product ids, newest last.
+static List<long> SavedIds(Dictionary<string, object?> m) { try { return JsonSerializer.Deserialize<List<long>>(m.Str("saved")) ?? new(); } catch { return new(); } }
+static List<long> IdList(JsonElement b, string k) => b.ValueKind == JsonValueKind.Object && b.TryGetProperty(k, out var a) && a.ValueKind == JsonValueKind.Array
+    ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Number && x.TryGetInt64(out _)).Select(x => x.GetInt64()).Distinct().Take(300).ToList() : new();
+// Adds ids saved on this device before signing in to the account's list.
+static void MergeSaved(Microsoft.Data.Sqlite.SqliteConnection c, Dictionary<string, object?> m, List<long> more)
+{
+    var list = SavedIds(m); list.AddRange(more.Where(x => !list.Contains(x)));
+    c.Exec("UPDATE members SET saved=$s, last_seen=$n WHERE id=$i", ("$s", (object?)JsonSerializer.Serialize(list.TakeLast(300))), ("$n", Now()), ("$i", m["id"]));
+}
 // "Layla Hassan" -> "Layla H." so public reviews don't expose full names.
 static string ShortName(string n)
 {
@@ -160,6 +171,7 @@ app.MapGet("/api/config", (HttpContext ctx) =>
     using var c = Db.Open();
     var s = Settings.All(c);
     var cust = Auth.Customer(ctx, c);
+    var mem = Auth.Member(ctx, c);
     return Results.Json(new
     {
         shop = new { name = s["shop_name"], phone = s["shop_phone"], email = s["shop_email"], address = s["shop_address"] },
@@ -180,6 +192,8 @@ app.MapGet("/api/config", (HttpContext ctx) =>
         yelp_embeds = s["yelp_embeds"].Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(l => l.Trim().Split('|')).Where(p => p.Length == 3)
             .Select(p => new { id = p[0], uid = p[1], name = p[2] }).ToList(),
+        // A signed-in shopper account: first name for the header, and the saved items (hearts).
+        member = mem is null ? null : new { name = mem.Str("name"), saved = SavedIds(mem) },
         customer = cust is null ? null : new
         {
             business_name = cust.Str("business_name"), contact_name = cust.Str("contact_name"), email = cust.Str("email"),
@@ -246,7 +260,7 @@ app.MapGet("/api/products", (HttpContext ctx, string? ids, string? oil) =>
         rating_avg = rt is null ? 0.0 : Convert.ToDouble(rt["avg"]),
         id = p["id"], name = p["name"], category = p["category"], description = p.Str("description").Replace(" from our Flatbush Ave. collection", ""), // an old price-list name, not for customers
         image = p.Str("image") != "" ? p.Str("image") : Catalog.OilColorImage(p.Str("library"), p.Str("grp")),
-        grp = p["grp"], opt = p["opt"], opt_sort = p["opt_sort"], note = p["note"], library = p["library"],
+        grp = p["grp"], opt = p["opt"], opt_sort = p["opt_sort"], family = p["family"], variant = p["variant"], note = p["note"], library = p["library"],
         price_cents = Pricing.UnitCents(p, cust is not null, disc),
         retail_cents = p["price_cents"],
         bundle_qty = cust is null ? p["bundle_qty"] : 0L, bundle_cents = cust is null ? p["bundle_cents"] : 0L,
@@ -383,11 +397,11 @@ app.MapPost("/api/orders", async (HttpContext ctx, JsonElement body) =>
     var useCard = !invoice && Stripe.Enabled;
     var token = Auth.NewToken();
     var id = c.Exec("""
-        INSERT INTO orders(token,created_at,kind,customer_id,status,payment_method,name,email,phone,ship_method,carrier,addr1,addr2,city,state,zip,notes,
+        INSERT INTO orders(token,created_at,kind,customer_id,member_id,status,payment_method,name,email,phone,ship_method,carrier,addr1,addr2,city,state,zip,notes,
           subtotal_cents,shipping_cents,tax_cents,total_cents,weight_oz,box)
-        VALUES($tk,$ca,$kind,$cid,$st,$pm,$n,$e,$ph,$sm,$car,$a1,$a2,$ci,$s,$z,$no,$sub,$sh,$tx,$tot,$w,$bx)
+        VALUES($tk,$ca,$kind,$cid,$mid,$st,$pm,$n,$e,$ph,$sm,$car,$a1,$a2,$ci,$s,$z,$no,$sub,$sh,$tx,$tot,$w,$bx)
         """,
-        ("$tk", token), ("$ca", Now()), ("$kind", cust is null ? "retail" : "wholesale"), ("$cid", cust?["id"]),
+        ("$tk", token), ("$ca", Now()), ("$kind", cust is null ? "retail" : "wholesale"), ("$cid", cust?["id"]), ("$mid", cust is null ? Auth.Member(ctx, c)?["id"] : null),
         ("$st", useCard ? "pending_payment" : "new"),
         ("$pm", invoice ? "invoice" : useCard ? "card" : "pay-later"),
         ("$n", name), ("$e", email), ("$ph", phone), ("$sm", method), ("$car", Pricing.CarrierNames.GetValueOrDefault(method, "")),
@@ -397,6 +411,15 @@ app.MapPost("/api/orders", async (HttpContext ctx, JsonElement body) =>
     foreach (var l in q.Lines)
         c.Exec("INSERT INTO order_items(order_id,product_id,name,qty,line_cents,weight_oz) VALUES($o,$p,$n,$q,$l,$w)",
             ("$o", id), ("$p", l["id"]), ("$n", l["name"]), ("$q", l["qty"]), ("$l", l["line_cents"]), ("$w", l["weight_oz"]));
+
+    // A shopper's first order fills in their account's phone and address, so next time checkout is already done.
+    if (cust is null && Auth.Member(ctx, c) is { } mem)
+    {
+        if (mem.Str("phone") == "") c.Exec("UPDATE members SET phone=$p WHERE id=$i", ("$p", phone), ("$i", mem["id"]));
+        if (ships && mem.Str("addr1") == "")
+            c.Exec("UPDATE members SET addr1=$a1, addr2=$a2, city=$ci, state=$s, zip=$z WHERE id=$i",
+                ("$a1", a1), ("$a2", a2), ("$ci", city), ("$s", state), ("$z", zip), ("$i", mem["id"]));
+    }
 
     if (useCard)
     {
@@ -618,6 +641,106 @@ app.MapGet("/api/wholesale/orders", (HttpContext ctx) =>
     if (cust is null) return Bad("Sign in required.", 401);
     var rows = c.Rows("SELECT * FROM orders WHERE customer_id=$c AND status!='pending_payment' ORDER BY id DESC LIMIT 100", ("$c", cust["id"]));
     return Results.Json(rows.Select(o => Orders.Public(c, o)).ToList());
+});
+
+// ---------- shopper accounts (optional: guest checkout still works). Not wholesale: these never change prices. ----------
+
+object MemberJson(Microsoft.Data.Sqlite.SqliteConnection c, Dictionary<string, object?> m) => new
+{
+    name = m.Str("name"), email = m.Str("email"), phone = m.Str("phone"), addr1 = m.Str("addr1"), addr2 = m.Str("addr2"),
+    city = m.Str("city"), state = m.Str("state"), zip = m.Str("zip"), saved = SavedIds(m), since = m.Str("created_at"),
+};
+
+app.MapGet("/api/account", (HttpContext ctx) =>
+{
+    using var c = Db.Open();
+    var m = Auth.Member(ctx, c);
+    return Results.Json(new { member = m is null ? null : MemberJson(c, m) });
+});
+
+// Create an account. `saved` carries hearts from this device. `order_token` (from the thank-you page) links that order to
+// the new account and fills in its phone and address, so the shopper only has to choose a password.
+app.MapPost("/api/account/signup", (HttpContext ctx, JsonElement b) =>
+{
+    if (Auth.Limited(ctx, "signup", 10)) return Bad("Too many tries. Please wait a few minutes.", 429);
+    using var c = Db.Open();
+    var o = S(b, "order_token", 80) is { Length: > 0 } tk ? c.Row("SELECT * FROM orders WHERE token=$t AND kind='retail' AND member_id IS NULL", ("$t", tk)) : null;
+    var name = S(b, "name", 100) is { Length: > 0 } n ? n : o?.Str("name") ?? "";
+    var email = (S(b, "email", 150) is { Length: > 0 } e ? e : o?.Str("email") ?? "").ToLowerInvariant();
+    var pw = S(b, "password", 100);
+    if (name.Length < 2) return Bad("Please enter your name.");
+    if (!emailRx.IsMatch(email)) return Bad("Please enter a valid email address.");
+    if (pw.Length < 8) return Bad("Choose a password of at least 8 characters.");
+    if (c.Row("SELECT id FROM members WHERE email=$e", ("$e", email)) is not null)
+        return Bad("There's already an account with that email. Try signing in.", 409);
+    if (o is not null && o.Str("email") != email) o = null; // only the order's own email can claim it
+    var id = c.Exec("""
+        INSERT INTO members(email,password_hash,name,phone,addr1,addr2,city,state,zip,created_at,last_seen)
+        VALUES($e,$h,$n,$p,$a1,$a2,$ci,$s,$z,$ca,$ca)
+        """, ("$e", email), ("$h", Auth.Hash(pw)), ("$n", name), ("$p", S(b, "phone", 30) is { Length: > 0 } ph ? ph : o?.Str("phone") ?? ""),
+        ("$a1", o?.Str("addr1") ?? ""), ("$a2", o?.Str("addr2") ?? ""), ("$ci", o?.Str("city") ?? ""), ("$s", o?.Str("state") ?? ""), ("$z", o?.Str("zip") ?? ""), ("$ca", Now()));
+    if (o is not null) c.Exec("UPDATE orders SET member_id=$m WHERE id=$i", ("$m", id), ("$i", o["id"]));
+    var m = c.Row("SELECT * FROM members WHERE id=$i", ("$i", id))!;
+    MergeSaved(c, m, IdList(b, "saved"));
+    Auth.SignIn(ctx, c, "member", id);
+    return Results.Json(new { member = MemberJson(c, c.Row("SELECT * FROM members WHERE id=$i", ("$i", id))!) });
+});
+
+app.MapPost("/api/account/login", (HttpContext ctx, JsonElement b) =>
+{
+    if (Auth.Throttled(ctx, "member")) return Bad("Too many attempts. Try again in a few minutes.", 429);
+    using var c = Db.Open();
+    var m = c.Row("SELECT * FROM members WHERE email=$e", ("$e", S(b, "email", 150).ToLowerInvariant()));
+    if (m is null || !Auth.Verify(S(b, "password", 100), m.Str("password_hash"))) { Auth.Fail(ctx, "member"); return Bad("Incorrect email or password.", 401); }
+    if (m.Long("active") != 1) return Bad("This account is turned off. Please call the shop.", 403);
+    MergeSaved(c, m, IdList(b, "saved"));
+    Auth.SignIn(ctx, c, "member", m.Long("id"));
+    return Results.Json(new { member = MemberJson(c, c.Row("SELECT * FROM members WHERE id=$i", ("$i", m["id"]))!) });
+});
+
+app.MapPost("/api/account/logout", (HttpContext ctx) => { using var c = Db.Open(); Auth.SignOut(ctx, c, "member"); return Results.Json(new { ok = true }); });
+
+// Name, phone and address (filled in at checkout).
+app.MapPost("/api/account/details", (HttpContext ctx, JsonElement b) =>
+{
+    using var c = Db.Open();
+    if (Auth.Member(ctx, c) is not { } m) return Bad("Please sign in.", 401);
+    var name = S(b, "name", 100); var state = S(b, "state", 2).ToUpperInvariant(); var zip = S(b, "zip", 10);
+    if (name.Length < 2) return Bad("Please enter your name.");
+    if (state != "" && !stateRx.IsMatch(state)) return Bad("Please enter a 2-letter state, like CA.");
+    if (zip != "" && !zipRx.IsMatch(zip)) return Bad("Please enter a valid 5-digit ZIP code.");
+    c.Exec("UPDATE members SET name=$n, phone=$p, addr1=$a1, addr2=$a2, city=$ci, state=$s, zip=$z WHERE id=$i",
+        ("$n", name), ("$p", S(b, "phone", 30)), ("$a1", S(b, "addr1", 120)), ("$a2", S(b, "addr2", 120)), ("$ci", S(b, "city", 80)),
+        ("$s", state), ("$z", zip), ("$i", m["id"]));
+    return Results.Json(new { member = MemberJson(c, c.Row("SELECT * FROM members WHERE id=$i", ("$i", m["id"]))!) });
+});
+
+// The whole saved list, replaced (the site sends it after each heart tap).
+app.MapPost("/api/account/saved", (HttpContext ctx, JsonElement b) =>
+{
+    using var c = Db.Open();
+    if (Auth.Member(ctx, c) is not { } m) return Bad("Please sign in.", 401);
+    c.Exec("UPDATE members SET saved=$s, last_seen=$n WHERE id=$i", ("$s", JsonSerializer.Serialize(IdList(b, "ids"))), ("$n", Now()), ("$i", m["id"]));
+    return Results.Json(new { ok = true });
+});
+
+app.MapPost("/api/account/password", (HttpContext ctx, JsonElement b) =>
+{
+    using var c = Db.Open();
+    if (Auth.Member(ctx, c) is not { } m) return Bad("Please sign in.", 401);
+    if (Auth.Throttled(ctx, "member")) return Bad("Too many attempts. Try again in a few minutes.", 429);
+    if (!Auth.Verify(S(b, "current", 100), m.Str("password_hash"))) { Auth.Fail(ctx, "member"); return Bad("Your current password isn't right.", 401); }
+    if (S(b, "password", 100).Length < 8) return Bad("Choose a new password of at least 8 characters.");
+    c.Exec("UPDATE members SET password_hash=$h WHERE id=$i", ("$h", Auth.Hash(S(b, "password", 100))), ("$i", m["id"]));
+    return Results.Json(new { ok = true });
+});
+
+app.MapGet("/api/account/orders", (HttpContext ctx) =>
+{
+    using var c = Db.Open();
+    if (Auth.Member(ctx, c) is not { } m) return Bad("Please sign in.", 401);
+    var rows = c.Rows("SELECT * FROM orders WHERE member_id=$m AND status!='pending_payment' ORDER BY id DESC LIMIT 100", ("$m", m["id"]));
+    return Results.Json(rows.Select(o => new { order = Orders.Public(c, o), token = o.Str("token") }).ToList());
 });
 
 // ---------- staff ----------
@@ -900,6 +1023,37 @@ admin.MapGet("/customers", () =>
         """));
 });
 
+
+// Shopper accounts: who has one, and a way for staff to set a new password when a customer calls (until reset emails are on).
+admin.MapGet("/members", () =>
+{
+    using var c = Db.Open();
+    return Results.Json(c.Rows("""
+        SELECT m.id,m.email,m.name,m.phone,m.city,m.state,m.active,m.created_at,m.last_seen,m.saved,
+          (SELECT COUNT(*) FROM orders WHERE member_id=m.id AND status!='pending_payment') AS order_count,
+          (SELECT COALESCE(SUM(total_cents),0) FROM orders WHERE member_id=m.id AND status NOT IN ('pending_payment','cancelled')) AS spent_cents
+        FROM members m ORDER BY m.id DESC
+        """).Select(m => new { m, saved_count = SavedIds(m).Count }).Select(x => { x.m.Remove("saved"); x.m["saved_count"] = x.saved_count; return x.m; }));
+});
+
+admin.MapPost("/members/{id:long}", (long id, JsonElement b) =>
+{
+    using var c = Db.Open();
+    if (c.Row("SELECT id FROM members WHERE id=$i", ("$i", id)) is null) return Bad("Account not found.", 404);
+    var pw = S(b, "password", 100);
+    if (pw != "")
+    {
+        if (pw.Length < 8) return Bad("The new password needs at least 8 characters.");
+        c.Exec("UPDATE members SET password_hash=$h WHERE id=$i", ("$h", Auth.Hash(pw)), ("$i", id));
+        c.Exec("DELETE FROM sessions WHERE kind='member' AND user_id=$i", ("$i", id)); // signs them out everywhere
+    }
+    if (b.TryGetProperty("active", out var a) && a.ValueKind == JsonValueKind.Number)
+    {
+        c.Exec("UPDATE members SET active=$a WHERE id=$i", ("$a", a.GetInt32() == 1 ? 1 : 0), ("$i", id));
+        if (a.GetInt32() != 1) c.Exec("DELETE FROM sessions WHERE kind='member' AND user_id=$i", ("$i", id));
+    }
+    return Results.Json(new { ok = true });
+});
 admin.MapPost("/customers/{id:long}", (long id, JsonElement b) =>
 {
     var st = S(b, "status", 10);

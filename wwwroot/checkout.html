@@ -69,6 +69,15 @@
   if (c) {
     $('#wsnote').innerHTML = `<div class="alert ok">Wholesale order for <strong>${esc(c.business_name)}</strong>.${c.tax_exempt ? ' Sales tax exempt (resale).' : ''}</div>`;
     Object.entries({ name: c.contact_name, phone: c.phone, email: c.email, addr1: c.addr1, addr2: c.addr2, city: c.city, state: c.state, zip: c.zip }).forEach(([k, v]) => $('#' + k).value = v || '');
+  } else if (cfg.member) {
+    // A signed-in shopper: their saved details, and the order goes into their account's order history.
+    const { member: m } = await api('/api/account').catch(() => ({}));
+    if (m) {
+      $('#wsnote').innerHTML = `<div class="alert ok">Signed in as <strong>${esc(m.name)}</strong>. This order will show in <a href="/account.html">your account</a>.</div>`;
+      Object.entries({ name: m.name, phone: m.phone, email: m.email, addr1: m.addr1, addr2: m.addr2, city: m.city, state: m.state, zip: m.zip }).forEach(([k, v]) => { if (v && !$('#' + k).value) $('#' + k).value = v; });
+    }
+  } else {
+    $('#wsnote').innerHTML = `<div class="alert info">Have an account? <a href="/account.html?next=/checkout.html">Sign in</a> to fill in your details. Or just continue as a guest.</div>`;
   }
   const CARRIER_NOTE = { usps: 'We pack your order and send it with the U.S. Postal Service.', ups: 'We pack your order and send it with UPS, usually 1&ndash;5 business days.' };
   const carriers = cfg.ship_carriers || [];
@@ -113,7 +122,7 @@
       $$('.shipprice').forEach(el => { const v = q.ship_options?.[el.dataset.c]; el.textContent = v == null ? '' : v ? money(v) : 'Free'; });
       const un = $('.shipnote[data-c="usps"]'); if (un) un.innerHTML = uspsNote(q.ship_boxes?.usps);
       // What's in the order, with photos: in the summary, and at the top of the page on phones.
-      const lines = q.lines.map(l => `<div class="coitem">${l.image ? `<img src="${esc(l.image)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<div><span class="nm">${esc(l.name)}</span><br><span class="small muted">Qty ${l.qty}</span></div><strong>${money(l.line_cents)}</strong></div>`).join('');
+      const lines = q.lines.map(l => `<div class="coitem">${l.image ? `<img src="${esc(l.image)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<div><span class="nm">${esc(l.name)}</span>${qtyBox(l.id, l.qty, l.name)}</div><strong>${money(l.line_cents)}</strong></div>`).join('');
       const count = q.lines.reduce((n, l) => n + l.qty, 0);
       $('#mitems').innerHTML = `<div class="cohead"><h2 style="margin:0">Your order <span class="muted" style="font:500 1rem var(--sans)">(${count} item${count === 1 ? '' : 's'})</span></h2><button type="button" class="editcart">Edit</button></div>${lines}`;
       $('#mitems .editcart').onclick = openCart;
@@ -122,6 +131,8 @@
          <div><span>${shipping ? `Shipping${priced ? ` (${esc(carrier)})` : ''}` : 'Pickup'}</span><span>${!shipping ? 'Free' : !priced ? '<span class="muted">Enter ZIP</span>' : q.shipping_cents ? money(q.shipping_cents) : 'Free'}</span></div>
          <div><span>Sales tax</span><span>${money(q.tax_cents)}</span></div>
          <div class="grand"><span>${priced ? 'Total' : 'Total before shipping'}</span><span>${money(q.total_cents - (priced ? 0 : q.shipping_cents))}</span></div></div>`;
+      // Quantities can be changed (or typed, for big wholesale orders) right here; the order re-prices as they change.
+      wireQty($('#mitems')); wireQty($('#sum'));
     } catch (e) { if (my !== seq) return; $('#err').textContent = e.message; $('#err').hidden = false; $('#go').disabled = true; }
   }
   // Changing the cart from the drawer re-prices the order (or shows the empty message).

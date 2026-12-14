@@ -41,6 +41,22 @@
     <p class="small muted" style="margin:16px 0 0">Questions? Call <a href="tel:${esc(cfg.shop.phone.replace(/\D/g, ''))}">${esc(cfg.shop.phone)}</a> and mention order ${esc(o.number)}. Bookmark this page to check your order status.</p></div>`;
   if (o.status === 'pending_payment' && p.get('paid')) setTimeout(() => location.reload(), 4000);
 
+  // Right after a guest order: one password turns this order's details into an account (the order goes into it).
+  if ((p.get('new') || p.get('paid')) && !cfg.member && !cfg.customer && o.kind !== 'wholesale') {
+    main.insertAdjacentHTML('beforeend', `<form class="panel" id="fsave" style="margin-top:20px" novalidate><h2>Save your details for next time?</h2>
+      <p class="small muted" style="margin-top:-6px">Create a free account with the email on this order: faster checkout, your orders in one place, and your saved items on any device.</p>
+      <div class="alert err" id="esave" hidden></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="flex:1;min-width:220px;margin:0"><label for="spw">Choose a password <span class="muted small">(8 or more characters)</span></label><input id="spw" type="password" autocomplete="new-password"></div>
+      <button class="btn" id="bsave">Create account</button></div></form>`);
+    $('#fsave').onsubmit = async e => {
+      e.preventDefault(); const b = $('#bsave'); b.disabled = true; $('#esave').hidden = true;
+      try {
+        await api('/api/account/signup', { order_token: token, password: $('#spw').value, saved: Saved.get() });
+        $('#fsave').outerHTML = `<div class="alert ok" style="margin-top:20px"><strong>Your account is ready.</strong> This order is saved to it. <a href="/account.html">Go to your account</a></div>`;
+      } catch (er) { $('#esave').textContent = er.message; $('#esave').hidden = false; b.disabled = false; }
+    };
+  }
+
   // Verified reviews open once the order has shipped or been picked up.
   if (['shipped', 'delivered', 'picked_up'].includes(o.status)) {
     const items = o.items.filter(i => i.product_id);

@@ -23,7 +23,7 @@
   const tiles = sectionTiles(groupProducts(prods));
   main.innerHTML = `
   <section class="hero wshero"><div class="wrap"><h1>Stock your shelves with us.</h1>
-    <p>Over 1,600 oils we make ourselves, plus bitters, shea butter, black soap and hair care, at wholesale prices from a Crenshaw supplier shops have trusted for 50+ years.</p>
+    <p>Over 1,500 oils we make ourselves, plus bitters, shea butter, black soap and hair care, at wholesale prices from a Crenshaw supplier shops have trusted for 50+ years.</p>
     <div class="actions"><a class="btn gold" href="#applysec">Apply for an account</a><a class="btn ghost" href="#signin">Already approved? Sign in</a></div></div></section>
 
   <div class="trust"><div class="wrap">
@@ -44,7 +44,7 @@
   <section class="block"><div class="wrap">
     <div class="section-head"><h2>Why shops buy from us</h2></div>
     <div class="whycards">
-      <div class="whycard">${ic('<path d="M9 3h6"/><path d="M10 3v5L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3L14 8V3"/><path d="M7.5 14h9"/>')}<h3>Oils made in our shop</h3><p>We make our oils ourselves, right here on Crenshaw. Over 1,600 scents, in sizes from a few ounces up to 5 lb.</p></div>
+      <div class="whycard">${ic('<path d="M9 3h6"/><path d="M10 3v5L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3L14 8V3"/><path d="M7.5 14h9"/>')}<h3>Oils made in our shop</h3><p>We make our oils ourselves, right here on Crenshaw. Over 1,500 scents, in sizes from a few ounces up to 5 lb.</p></div>
       <div class="whycard">${ic('<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 21l5-3 5 3-1.5-7"/>')}<h3>50+ years in business</h3><p>Zaid Abdul Muhaimin started making incense in 1975 and opened our first shop in 1978. We've supplied shops ever since.</p></div>
       <div class="whycard">${ic('<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-6h4v6"/>')}<h3>A Black family business</h3><p>Still run by the family that started it. <a href="/about.html">Our story</a></p></div>
       ${cfg.google?.rating ? `<div class="whycard">${ic('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>')}<h3>${esc((+cfg.google.rating).toFixed(1))} stars on Google</h3><p>${cfg.google.count ? `From ${esc(cfg.google.count)} reviews` : 'From our customers'}. ${cfg.google.url ? `<a href="${esc(cfg.google.url)}" target="_blank" rel="noopener">Read them</a>` : ''}</p></div>` : ''}

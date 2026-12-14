@@ -116,6 +116,19 @@ public static class Db
         AddColumn(c, "products", "opt_sort", "INTEGER NOT NULL DEFAULT 0");
         AddColumn(c, "products", "library", "TEXT NOT NULL DEFAULT ''");
         AddColumn(c, "products", "note", "TEXT NOT NULL DEFAULT ''");
+        // Flavors of one line sold as separate products (Sea Moss Gummies: Black Seed, Ginger...): family = the line, variant = the flavor.
+        AddColumn(c, "products", "family", "TEXT NOT NULL DEFAULT ''");
+        AddColumn(c, "products", "variant", "TEXT NOT NULL DEFAULT ''");
+        // Shopper accounts (optional, for regular customers): saved items (hearts), order history and details filled in at
+        // checkout. Separate from `customers`, which are wholesale accounts and change prices. `saved` is a JSON list of product ids.
+        c.Exec("""
+            CREATE TABLE IF NOT EXISTS members(
+              id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, name TEXT NOT NULL,
+              phone TEXT NOT NULL DEFAULT '', addr1 TEXT NOT NULL DEFAULT '', addr2 TEXT NOT NULL DEFAULT '', city TEXT NOT NULL DEFAULT '',
+              state TEXT NOT NULL DEFAULT '', zip TEXT NOT NULL DEFAULT '', saved TEXT NOT NULL DEFAULT '[]',
+              active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, last_seen TEXT NOT NULL DEFAULT '');
+            """);
+        AddColumn(c, "orders", "member_id", "INTEGER");
         // Quantity price: buying tier_qty or more makes every unit tier_cents (retail only).
         AddColumn(c, "products", "tier_qty", "INTEGER NOT NULL DEFAULT 0");
         AddColumn(c, "products", "tier_cents", "INTEGER NOT NULL DEFAULT 0");
@@ -193,6 +206,25 @@ public static class Db
             c.Exec("UPDATE settings SET value=$v WHERE key='ship_boxes'", ("$v", Shipping.DefaultBoxes));
             c.Exec("INSERT INTO settings(key,value) VALUES('ship_boxes_2026b','1')");
         }
+
+        // Once: take Shilajit Living Bitters off the shop (hidden, not deleted: Products > edit > Visible in shop brings it back).
+        if (c.Row("SELECT value FROM settings WHERE key='hide_shilajit_2026'") is null)
+        {
+            c.Exec("UPDATE products SET active=0 WHERE name='Shilajit Living Bitters' AND library=''");
+            c.Exec("INSERT INTO settings(key,value) VALUES('hide_shilajit_2026','1')");
+        }
+
+        // Once: Black Seed leads the sea moss gummies (card photo and default flavor), with its new Photoroom photo.
+        if (c.Row("SELECT value FROM settings WHERE key='gummies_black_seed_2026'") is null)
+        {
+            const string g = "name='Herboganic Sea Moss Gummies (60 ct)' AND library=''";
+            c.Exec($"UPDATE products SET image='/img/shop/gummies-black-seed-2.jpg' WHERE {g} AND opt='Black Seed'");
+            c.Exec($"UPDATE products SET opt_sort = CASE opt WHEN 'Black Seed' THEN 0 WHEN 'Ginger' THEN 1 ELSE opt_sort END WHERE {g}");
+            c.Exec($"UPDATE products SET sort = (SELECT MIN(sort) FROM products WHERE {g}) WHERE {g} AND opt='Black Seed'");
+            c.Exec("INSERT INTO settings(key,value) VALUES('gummies_black_seed_2026','1')");
+        }
+        // Once: flavors that were one product with a dropdown become products of their own (see the note in Catalog).
+        Catalog.SplitFamilies2026(c);
     }
 
     static void AddColumn(SqliteConnection c, string table, string col, string def)
