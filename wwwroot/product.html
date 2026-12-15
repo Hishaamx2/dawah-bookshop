@@ -54,7 +54,7 @@
   const paras = t => (t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => `<p>${esc(s)}</p>`).join('');
   // The other flavors (scents, blends, colors) of this product's line, each its own product: shown as photo chips.
   const fam = p.family ? prods.filter(x => x.family === p.family) : []; // already in shop order
-  const famWord = /Thobe/.test(p.family) ? 'Colors' : /Chebe|Honey/.test(p.family) ? 'Blends' : /Deodorant|Lotion|Shampoo|Whipped/.test(p.family) ? 'Scents' : /Rub/.test(p.family) ? 'Kinds' : 'Flavors';
+  const famWord = /Thobe|Tasbih/.test(p.family) ? 'Colors' : /Chebe|Honey/.test(p.family) ? 'Blends' : /Deodorant|Lotion|Shampoo|Whipped/.test(p.family) ? 'Scents' : /Rub/.test(p.family) ? 'Kinds' : 'Flavors';
   const famHtml = () => fam.length > 1 ? `<div class="family"><div class="small"><strong>${famWord}</strong> &middot; ${fam.length} to choose from</div><div class="famchips">${fam.map(x =>
     `<a class="famchip" href="/product.html?id=${x.id}"${x.id === p.id ? ' aria-current="page"' : ''}>${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : ''}<span>${esc(x.variant || x.name)}</span></a>`).join('')}</div></div>` : '';
   let qty = 1;

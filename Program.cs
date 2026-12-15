@@ -278,6 +278,8 @@ app.MapGet("/api/library", (HttpContext ctx, string? section) =>
     using var c = Db.Open();
     var stats = c.Rows("SELECT library, COUNT(DISTINCT grp) n, COALESCE(MIN(CASE WHEN price_cents>0 THEN price_cents END), 0) lo FROM products WHERE active=1 AND library!='' AND " + Catalog.OilShown + " GROUP BY library")
         .ToDictionary(r => r.Str("library"));
+    // The sizes really sold on each shelf, smallest first.
+    var sizesOf = c.Rows("SELECT library, opt FROM products WHERE active=1 AND library!='' AND opt!='' AND " + Catalog.OilShown + " GROUP BY library, opt ORDER BY MIN(opt_sort)").ToList();
     // One entry per shelf (see Catalog.Shelves). from_cents: the cheapest size, for the "from $X" on the landing cards.
     var sections = Catalog.Shelves.Where(s => s.Parts.Any(stats.ContainsKey)).Select(s =>
     {
@@ -285,7 +287,7 @@ app.MapGet("/api/library", (HttpContext ctx, string? section) =>
         var prices = parts.Select(p => p.Long("lo")).Where(v => v > 0).ToList();
         return new
         {
-            key = s.Key, label = s.Label, sizes = Catalog.Sections.First(x => x.Key == s.Parts[0]).Sizes,
+            key = s.Key, label = s.Label, sizes = sizesOf.Where(r => s.Parts.Contains(r.Str("library"))).Select(r => r.Str("opt")).Distinct().ToList(),
             count = parts.Sum(p => p.Long("n")), from_cents = prices.Count > 0 ? prices.Min() : 0, description = s.Description,
             // How many scents come from each part, e.g. { incense: 329, sale: 106 }, for filters like "On sale".
             parts = s.Parts.Where(stats.ContainsKey).ToDictionary(p => p, p => stats[p].Long("n")),

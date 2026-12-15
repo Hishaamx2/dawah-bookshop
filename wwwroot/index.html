@@ -33,8 +33,8 @@
   <h1 class="sr">Dawah Bookshop: books, oils, incense, sage and shea butter on Crenshaw Blvd, Los Angeles</h1>
   <div class="banner diag diag-brown" id="banner" hidden>
     <div class="slides" id="slides" tabindex="0" aria-roledescription="carousel" aria-label="Featured"></div>
-    <button class="cbtn prev" id="sprev" aria-label="Previous slide">&lsaquo;</button>
-    <button class="cbtn next" id="snext" aria-label="Next slide">&rsaquo;</button>
+    <button class="cbtn prev" id="sprev" aria-label="Previous slide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15.5 4.5L8 12l7.5 7.5"/></svg></button>
+    <button class="cbtn next" id="snext" aria-label="Next slide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M8.5 4.5L16 12l-7.5 7.5"/></svg></button>
     <div class="sdots" id="sdots"></div>
   </div>
 </section>
@@ -46,14 +46,13 @@
   <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span><span><b>Wholesale</b>pricing for shops &amp; vendors</span></div>
 </div></div>
 
-<section class="block" id="reviews"><div class="wrap">
+<section class="block" id="reviews"><div class="wrap revhead">
   <div class="center"><h2 style="margin:0 0 6px">What customers say</h2></div>
   <div class="revsum" id="revsum"></div>
+  <button class="mpause" id="mpause" aria-label="Pause the moving reviews" title="Pause" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="pa" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="pl" d="M7 4l13 8-13 8z"/></svg></button>
 </div>
 <div class="marquee" id="marquee" role="region" aria-label="Customer reviews" hidden></div>
-<div class="wrap">
-  <div class="mctl" id="mctl" hidden><button class="btn sm ghost" id="mpause" aria-pressed="false">Pause reviews</button></div>
-</div></section>
+</section>
 
 
 <!-- One row per shop section (built below), like an aisle: title, a line about it, its best sellers. -->
@@ -148,9 +147,9 @@
     // row, so the badge still stands out; the rest of the row is filled with other products.
     const ranked = [...(PICKS[c] || []).map(n => priced.find(p => p.name === n)).filter(Boolean),
       ...priced.map((p, i) => [p, score(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]), ...waiting];
-    const pick = [];
+    const pick = [], max = c in FEATURE ? 6 : 5; // wide screens show them all, smaller ones the first 4 (site.css)
     for (const p of ranked) {
-      if (pick.length === 4) break;
+      if (pick.length === max) break;
       // One per family (one gummy, one Chebe, one Harlem...), so a row isn't four flavors of the same jar.
       if (pick.includes(p) || p.family && pick.some(x => x.family === p.family) || p.best_seller && pick.filter(x => x.best_seller).length >= 2) continue;
       pick.push(p);
@@ -189,7 +188,7 @@
     s.className = 'block catrow oilfeat';
     s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>Oil Library</h2><p class="muted">Alcohol-free oils by the scent, in many sizes.</p></div>
       <a href="/oils.html">See all oils &rarr;</a></div><div class="featgrid">
-      <div class="oilpanel"><a class="oimg" href="/oils.html" tabindex="-1" aria-hidden="true"><img loading="lazy" src="/img/oil-sections/all-oils-wide.jpg" alt=""></a>
+      <div class="oilpanel"><a class="oimg" href="/oils.html" tabindex="-1" aria-hidden="true"><img loading="lazy" src="/img/oil-sections/all-oils-880.jpg?v=2" srcset="/img/oil-sections/all-oils-440.png?v=2 440w, /img/oil-sections/all-oils-492.png?v=2 492w, /img/oil-sections/all-oils-660.jpg?v=2 660w, /img/oil-sections/all-oils-880.jpg?v=2 880w, /img/oil-sections/all-oils-1760.jpg?v=2 1760w" sizes="440px" alt=""></a>
         <div class="otext"><span class="eyebrow">${total.toLocaleString()} scents &middot; from ${money(from)}</span><b><a href="/oils.html">Oils by the scent</a></b>
         <div class="otypes">${types}</div></div></div>
       <div class="grid">${shelves.map(x => pick(x.key) ? productCard(pick(x.key)) : card(`/oils.html?section=${encodeURIComponent(x.key)}`, `/img/oil-sections/${encodeURIComponent(x.key)}.jpg?v=2`, x.label, `${x.count.toLocaleString()} scents <span class="from">from</span> ${money(x.from_cents)}`, 'See all')).join('')}</div></div></div>`;
@@ -207,8 +206,7 @@
   if (g?.url) links.push(`<a href="${esc(g.url)}" target="_blank" rel="noopener">${g.count ? 'Read all ' + esc(g.count) + ' Google reviews' : 'Read our Google reviews'}</a>`);
   const mine = r.reviews.filter(x => x.source !== 'google');
   if (mine.length) links.push(`${(mine.reduce((a, x) => a + x.rating, 0) / mine.length).toFixed(1)} &#9733; from ${mine.length} review${mine.length > 1 ? 's' : ''} here`);
-  $('#revsum').innerHTML = parts.join('') + (links.length ? `<div class="rs-links">${links.join('<span aria-hidden="true">|</span>')}</div>` : '')
-    + (g?.write_url ? `<a class="btn sm ghost" style="margin-top:12px" href="${esc(g.write_url)}" target="_blank" rel="noopener">Write a review on Google</a>` : '');
+  $('#revsum').innerHTML = parts.join('') + (links.length ? `<div class="rs-links">${links.join('<span aria-hidden="true">|</span>')}</div>` : '');
   const gCards = (g?.reviews || []).map(x => `<div class="ccard"><article class="review gcard"><div class="rhead">${x.photo ? `<img class="gav" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer">` : ''}<div><a href="${esc(x.author_url)}" target="_blank" rel="noopener nofollow"><strong>${esc(x.author)}</strong></a><div class="small muted">${esc(x.when)}</div></div><span class="rs-g sm" title="Posted on Google">Google</span></div>
     <div>${stars(x.rating)}</div><p class="clamp">${esc(x.text)}</p>${x.link ? `<a class="small" href="${esc(x.link)}" target="_blank" rel="noopener">Read on Google</a>` : ''}</article></div>`);
   const ownCards = r.reviews.filter(x => x.rating >= 4).slice(0, 24).map(x => `<div class="ccard">${reviewCard(x)}</div>`);
@@ -242,7 +240,7 @@
 // (never when reduced motion is on or the pointer is over it).
 // Reviews drift slowly to the left in one row. The row holds its cards twice and slides by half its
 // width, so the loop is seamless; the copy is inert so keyboard and screen reader users only meet
-// each review once. Hover or the Pause button stops it, and with reduced motion it's a plain
+// each review once. Hover or the pause icon stops it, and with reduced motion it's a plain
 // swipeable strip.
 function marquee(cards) {
   if (!cards.length) return;
@@ -251,11 +249,12 @@ function marquee(cards) {
     <div class="mset">${set.join('')}</div><div class="mset" inert aria-hidden="true">${set.join('')}</div></div></div>`;
   $('#marquee').hidden = false;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  $('#mctl').hidden = false;
+  $('#mpause').hidden = false; $('.rs-links')?.append($('#mpause')); // sits right after the "Read all" link
   $('#mpause').onclick = e => {
     const p = $('#marquee').classList.toggle('paused');
-    e.currentTarget.setAttribute('aria-pressed', p);
-    e.currentTarget.textContent = p ? 'Play reviews' : 'Pause reviews';
+    e.currentTarget.classList.toggle('off', p);
+    e.currentTarget.setAttribute('aria-label', p ? 'Play the moving reviews' : 'Pause the moving reviews');
+    e.currentTarget.title = p ? 'Play' : 'Pause';
   };
 }
 
@@ -272,23 +271,39 @@ function banner(slides) {
   const firstImg = tr.querySelector('img');
   firstImg.complete ? later() : (firstImg.addEventListener('load', later, { once: true }), firstImg.addEventListener('error', later, { once: true }));
   const multi = n > 1;
+  // A copy of the first slide sits after the last one, so the banner keeps moving right: it slides onto the copy,
+  // then jumps (unseen) back to the real first slide.
+  if (multi) {
+    const copy = tr.firstElementChild.cloneNode(true);
+    copy.setAttribute('aria-hidden', 'true'); copy.inert = true;
+    tr.append(copy);
+  }
   $('#sprev').hidden = $('#snext').hidden = !multi;
   $('#sdots').innerHTML = multi ? slides.map((s, i) => `<button aria-label="Show slide ${i + 1}: ${esc(s.title)}"></button>`).join('') : '';
   const dots = $$('#sdots button');
   const cur = () => Math.round(tr.scrollLeft / tr.clientWidth);
-  const go = i => tr.scrollTo({ left: ((i + n) % n) * tr.clientWidth, behavior: 'smooth' });
-  const mark = () => dots.forEach((d, i) => d.setAttribute('aria-current', i === cur()));
+  const jump = i => tr.scrollTo({ left: i * tr.clientWidth, behavior: 'instant' });
+  const slideTo = i => tr.scrollTo({ left: i * tr.clientWidth, behavior: 'smooth' });
+  const next = () => { if (cur() >= n) jump(0); slideTo(cur() + 1); };
+  const prev = () => { if (cur() === 0) jump(n); slideTo(cur() - 1); };
+  const go = i => { if (cur() >= n) jump(0); slideTo(i === 0 && cur() === n - 1 ? n : i); };
+  const mark = () => dots.forEach((d, i) => d.setAttribute('aria-current', i === cur() % n));
   let timer = null, hold = false;
   const stop = () => { clearInterval(timer); timer = null; };
-  tr.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
+  // Once the banner has come to rest on the copy (and no finger is on it), swap to the real first slide.
+  let rest = 0, touching = false;
+  const settle = () => { if (!touching && Math.abs(tr.scrollLeft - n * tr.clientWidth) < 2) jump(0); };
+  tr.addEventListener('scroll', () => { requestAnimationFrame(mark); clearTimeout(rest); rest = setTimeout(settle, 120); }, { passive: true });
+  tr.addEventListener('touchstart', () => touching = true, { passive: true });
+  ['touchend', 'touchcancel'].forEach(ev => tr.addEventListener(ev, () => { touching = false; clearTimeout(rest); rest = setTimeout(settle, 120); }, { passive: true }));
   dots.forEach((d, i) => d.onclick = () => { stop(); go(i); });
-  $('#sprev').onclick = () => { stop(); go(cur() - 1); };
-  $('#snext').onclick = () => { stop(); go(cur() + 1); };
+  $('#sprev').onclick = () => { stop(); prev(); };
+  $('#snext').onclick = () => { stop(); next(); };
   ['pointerdown', 'wheel', 'keydown'].forEach(ev => tr.addEventListener(ev, stop, { passive: true }));
   $('#banner').onmouseenter = () => hold = true; $('#banner').onmouseleave = () => hold = false;
   mark();
   if (multi && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-    timer = setInterval(() => { if (!hold && !document.hidden) go(cur() + 1); }, 7000);
+    timer = setInterval(() => { if (!hold && !document.hidden) next(); }, 5300);
 }
 </script>
 </body>

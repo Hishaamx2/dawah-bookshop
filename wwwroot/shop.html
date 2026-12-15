@@ -12,9 +12,12 @@
 <body>
 <section class="block" style="padding-top:32px" id="main"><div class="wrap">
   <div id="wsbanner"></div>
-  <div class="section-head"><h1 style="font-size:2.2rem;margin:0">Shop</h1>
-    <div style="width:min(320px,100%)"><label for="q" class="sr">Search products</label><input id="q" type="search" placeholder="Search products&hellip;"></div></div>
-  <a class="libpromo" href="/oils.html"><span><strong>Looking for oils?</strong> Browse 1,500+ incense, body, designer-inspired and essential oils by scent in our Oil Library.</span><span class="btn sm">Open the Oil Library &rarr;</span></a>
+  <div class="section-head"><h1 id="title" style="font-size:2.2rem;margin:0">Shop</h1></div>
+  <div class="oilstrip">
+    <a class="oils-pic" href="/oils.html" tabindex="-1" aria-hidden="true"><img src="/img/oil-sections/oils-row-120.png" srcset="/img/oil-sections/oils-row-120.png 1x, /img/oil-sections/oils-row-240.png 2x, /img/oil-sections/oils-row-360.png 3x" alt=""></a>
+    <div class="oils-txt"><h2><a href="/oils.html">Looking for oils?</a></h2><p>Over 1,500 scents, all in the <a href="/oils.html">Oil Library</a>.</p></div>
+    <nav aria-label="Oil types"><a href="/oils.html?section=body">Body oils</a><a href="/oils.html?section=incense">Burning oils</a><a href="/oils.html?section=essential">Essential oils</a></nav>
+  </div>
   <div class="shoplayout">
     <aside class="shopside" id="side" aria-label="Shop sections"></aside>
     <div class="shopmain">
@@ -26,13 +29,19 @@
         </select></label>
       </div>
       <div class="grid" id="grid"></div>
-      <p class="empty" id="none" hidden>No products match your search.</p>
+      <p class="empty" id="none" hidden>No products in this section yet.</p>
     </div>
   </div>
 </div></section>
 <script src="/app.js"></script>
 <script>
 (async () => {
+  // Searching lives in the header box. Old links that searched this page go to the search results.
+  const oldSearch = new URLSearchParams(location.search).get('q');
+  if (oldSearch) { location.replace('/search.html?q=' + encodeURIComponent(oldSearch)); return; }
+  // Put the section name up right away so the title doesn't flash "Shop" first; draw() sets the final one.
+  const early = new URLSearchParams(location.search);
+  if (early.get('cat')) $('#title').textContent = early.get('sub') || early.get('cat');
   const cfg = await mountChrome('shop');
   const prods = await Store.products();
   const items = groupProducts(prods);
@@ -60,7 +69,6 @@
   let cat = OLD_CAT[raw] || raw, sub = params.get('sub') || OLD_SUB[raw] || '', deals = params.get('deals') === '1';
   if (!cats.includes(cat)) cat = '';
   if (!items.some(i => i.category === cat && i.sub === sub)) sub = '';
-  $('#q').value = params.get('q') || '';
   if (cfg?.customer) $('#wsbanner').innerHTML = `<div class="alert ok">Wholesale pricing for <strong>${esc(cfg.customer.business_name)}</strong>. Minimum order ${money(cfg.wholesale_min_cents)}.</div>`;
 
   const href = (c, s, d) => { const u = new URLSearchParams(); if (c) u.set('cat', c); if (s) u.set('sub', s); if (d) u.set('deals', '1'); const qs = u.toString(); return '/shop.html' + (qs ? '?' + qs : ''); };
@@ -87,10 +95,11 @@
   $('#filterbtn').onclick = () => toggleSide(!$('#side').classList.contains('open'));
 
   function draw() {
-    side();
-    const q = $('#q').value.trim().toLowerCase();
-    const list = items.filter(p => (deals ? hasDeal(p) : (!cat || p.category === cat) && (!sub || p.sub === sub))
-      && (!q || (p.name + ' ' + p.description + ' ' + p.category).toLowerCase().includes(q)));
+    side(); markSection(deals ? '' : cat, sub);
+    const title = deals ? 'Mix & Match Deals' : sub || cat || 'Shop';
+    $('#title').textContent = title;
+    document.title = title + ' | Dawah Bookshop';
+    const list = items.filter(p => (deals ? hasDeal(p) : (!cat || p.category === cat) && (!sub || p.sub === sub)));
     const by = $('#sort').value;
     if (by === 'best') list.sort((a, b) => (b.best_seller - a.best_seller) || (b.sold - a.sold));
     else if (by === 'low') list.sort((a, b) => lowPrice(a) - lowPrice(b));
@@ -100,10 +109,9 @@
     $('#filterbtn').textContent = (deals ? 'Mix & match deals' : sub || cat || 'All products') + ' ▾';
     $('#grid').innerHTML = list.map(productCard).join('');
     $('#none').hidden = list.length > 0;
-    if (!list.length) $('#none').innerHTML = q ? `No products match &ldquo;${esc(q)}&rdquo;. Looking for a scent? <a href="/oils.html?q=${encodeURIComponent(q)}">Search the Oil Library</a>, or call us. We may have it in the shop.` : 'No products in this section yet.';
     wireProducts($('#grid'), prods);
   }
-  $('#q').oninput = draw; $('#sort').onchange = draw; draw();
+  $('#sort').onchange = draw; draw();
 })();
 </script>
 </body>

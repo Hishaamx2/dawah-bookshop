@@ -7,6 +7,7 @@
   --clay: var(--red); --ink: #1c1a15; --muted: #6a6555;
   /* Square corners and flat surfaces: things sit on the page instead of floating on it. */
   --radius: 4px; --shadow: none;
+  --page: 1440px; --gut: 16px;
   /* Headings in heavy Archivo, like the bold block letters on the sign; reading text in Archivo too. Fraunces (--serif)
      only for the name beside the logo. Oswald capitals (--sign) only for the home banner headlines. */
   --head: "Fraunces", Georgia, "Times New Roman", serif; /* headings: Fraunces (chosen Dec 14, 2026); was "Archivo" */
@@ -26,7 +27,9 @@ h1, h2 { line-height: 1.1; }
 h1 { font-size: clamp(2rem, 4.2vw, 3.05rem); } h2 { font-size: clamp(1.45rem, 2.35vw, 1.85rem); } h3 { font-size: 1.12rem; }
 h3 { font-weight: 700; letter-spacing: -.01em; } /* product names and card titles a step lighter than section headings */
 p { margin: 0 0 1em; }
-.wrap { width: min(1160px, 100% - 32px); margin-inline: auto; }
+/* One page width for everything (header, banner text, products, footer). --page is the widest it gets on big screens;
+   --gut is the empty edge on each side on smaller ones. */
+.wrap { width: min(var(--page), 100% - 2 * var(--gut)); margin-inline: auto; }
 .muted { color: var(--muted); } .small { font-size: .875rem; } .center { text-align: center; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
@@ -45,7 +48,7 @@ p { margin: 0 0 1em; }
 .topbar { background: var(--green-d); color: #d8e8dc; font-size: .82rem; }
 .topbar .wrap { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; flex-wrap: wrap; }
 .topbar a { color: #fff; }
-@media (max-width: 1000px) { .topbar .hide-sm { display: none; } }
+@media (max-width: 1080px) { .topbar .hide-sm { display: none; } }
 header.site { position: sticky; top: 0; z-index: 30; background: rgba(250,247,240,.97); backdrop-filter: blur(8px); border-bottom: 3px solid var(--gold); }
 header.site .wrap { display: flex; align-items: center; gap: 20px; padding: 10px 0; }
 /* The name in the green serif, beside the logo. */
@@ -102,7 +105,7 @@ nav.main .ddpanel a { display: flex; justify-content: space-between; gap: 16px; 
 .hero { position: relative; background: var(--green-d); color: #fff; overflow: hidden; }
 .hero::before { content: ""; position: absolute; inset: 0; background: url(/img/products/sage-variety.jpg) center/cover; opacity: .28; }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, var(--green-d) 35%, rgba(13,64,34,.35)); }
-.hero .wrap { position: relative; z-index: 1; padding: clamp(56px, 10vw, 120px) 0; max-width: 1160px; }
+.hero .wrap { position: relative; z-index: 1; padding: clamp(56px, 10vw, 120px) 0; }
 .hero h1 { max-width: 14ch; text-wrap: balance; } .hero p { max-width: 52ch; font-size: 1.15rem; color: #dbe9de; }
 .hero .eyebrow { color: #f6c544; }
 .eyebrow { font: 700 .78rem var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin-bottom: 1em; }
@@ -131,8 +134,20 @@ a .ph, a.img { text-decoration: none; }
 .sizes .chip { display: flex; flex-direction: column; align-items: center; line-height: 1.25; padding: .5em 1em; border-radius: 4px; }
 .sizes .chip small { font-weight: 600; opacity: .8; } .sizes .chip[disabled] { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
 .price .from { font-weight: 500; font-size: .8rem; color: var(--muted); }
-.libpromo { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--green-l); border: 1px solid #b9d4be; border-radius: var(--radius); padding: 14px 18px; margin-bottom: 18px; color: var(--green-d); text-decoration: none; }
-.libpromo:hover { border-color: var(--green); }
+/* Oils strip on the shop pages: the real bottles stand on a sand band and the tallest one rises above it. */
+.oilstrip { display: flex; align-items: center; gap: 26px; background: var(--sand); height: 84px; margin: 32px 0 20px; padding: 0 28px 0 24px; }
+.oils-pic { align-self: flex-end; flex: none; } .oils-pic img { height: 106px; width: auto; max-width: none; }
+.oils-txt h2 { font-size: 1.4rem; margin: 0; line-height: 1.2; } .oils-txt h2 a { color: inherit; text-decoration: none; }
+.oils-txt p { margin: 3px 0 0; color: var(--muted); font-size: .98rem; }
+.oilstrip nav { margin-left: auto; display: flex; gap: 30px; }
+.oilstrip nav a { color: var(--green-d); font-weight: 700; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 3px; text-underline-offset: 7px; }
+.oilstrip nav a:hover { text-decoration-color: var(--green); }
+@media (max-width: 860px) {
+  .oilstrip { flex-wrap: wrap; height: auto; gap: 0 14px; padding: 14px 14px 14px; margin: 14px 0 20px; }
+  .oils-pic { order: 2; margin-left: auto; align-self: flex-end; } .oils-pic img { height: 66px; }
+  .oils-txt { flex: 1; min-width: 0; padding-bottom: 10px; } .oils-txt h2 { font-size: 1.2rem; } .oils-txt p { font-size: .92rem; }
+  .oilstrip nav { order: 3; flex-basis: 100%; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); justify-content: space-between; gap: 10px; font-size: .95rem; margin-top: 0; }
+}
 
 .shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .shelf img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; box-shadow: var(--shadow); }
@@ -383,7 +398,7 @@ input:focus, select:focus, textarea:focus { outline: 3px solid rgba(232,169,21,.
 /* review band (home) */
 .revsum { text-align: center; margin: 14px 0 22px; }
 .rs-main { display: inline-flex; align-items: baseline; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.rs-big { font: 800 3rem var(--head); line-height: 1; } .rs-of { color: var(--muted); }
+.rs-big { font: 700 2.7rem var(--sans); line-height: 1; letter-spacing: -.03em; } .rs-of { color: var(--muted); }
 .rs-main .stars { font-size: 1.6rem; align-self: center; } .rs-src { font: 700 1.2rem var(--sans); color: #d32323; align-self: center; }
 .rs-g { font: 600 1.25rem var(--sans); align-self: center; letter-spacing: -.01em; background: linear-gradient(90deg, #4285f4 0 25%, #ea4335 25% 45%, #fbbc05 45% 62%, #4285f4 62% 80%, #34a853 80% 90%, #ea4335 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .rs-g.sm { font-size: .85rem; margin-left: auto; }
@@ -394,24 +409,32 @@ input:focus, select:focus, textarea:focus { outline: 3px solid rgba(232,169,21,.
 /* Home page reviews: one full-width row drifting left, faded at the edges. */
 .marquee { margin-top: 24px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
 .mrow { overflow: hidden; padding: 4px 0 12px; }
-.mtrack { display: flex; width: max-content; animation: drift calc(var(--n) * 16s) linear infinite; }
+.mtrack { display: flex; width: max-content; animation: drift calc(var(--n) * 21s) linear infinite; }
 /* Hover-pause only with a real mouse: on phones a touch leaves :hover stuck on and froze the row. */
 .marquee:has(:focus-visible) .mtrack, .marquee.paused .mtrack { animation-play-state: paused; }
 @media (hover: hover) { .marquee:hover .mtrack { animation-play-state: paused; } }
 .mset { display: flex; gap: 16px; padding-right: 16px; }
 .ccard { flex: 0 0 340px; }
 .ccard > .review { height: 100%; }
-.mctl { display: flex; justify-content: center; margin-top: 8px; }
+/* Pause / play for the moving reviews: a plain quiet icon right after the "Read all" link (the link stays centered). */
+.revhead { position: relative; }
+.mpause { position: absolute; right: -10px; bottom: -8px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.rs-links:has(.mpause) { position: relative; width: fit-content; margin-inline: auto; } .rs-links .mpause { left: 100%; right: auto; top: 50%; bottom: auto; transform: translateY(-50%); }
+.mpause[hidden] { display: none; } .mpause:hover { color: var(--green); }
+.mpause svg { width: 16px; height: 16px; }
+.mpause .pl, .mpause.off .pa { display: none; } .mpause.off .pl { display: inline; }
 @keyframes drift { to { transform: translateX(-50%); } }
-@media (max-width: 600px) { .ccard { flex-basis: 280px; } .mtrack { animation-duration: calc(var(--n) * 21s); } }
+@media (max-width: 600px) { .ccard { flex-basis: 280px; } .mtrack { animation-duration: calc(var(--n) * 27s); } }
 @media (prefers-reduced-motion: reduce) {
   .mtrack { animation: none; }
   .mrow { overflow-x: auto; scroll-snap-type: x mandatory; }
   .mset[inert] { display: none; }
   .ccard { scroll-snap-align: start; }
 }
-.cbtn { position: absolute; top: 45%; transform: translateY(-50%); z-index: 2; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow); font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--ink); }
-.cbtn.prev { left: -14px; } .cbtn.next { right: -14px; } .cbtn:hover { border-color: var(--green); }
+/* Banner arrows: just the arrow, no box, in a soft cream that brightens on hover (chosen Dec 2026). */
+.cbtn { position: absolute; top: 45%; transform: translateY(-50%); z-index: 2; width: 44px; height: 64px; padding: 0; border: 0; background: none; cursor: pointer; color: rgba(250, 247, 240, .6); transition: color .15s; }
+.cbtn .icon { display: block; margin: auto; width: 30px; height: 30px; }
+.cbtn.prev { left: -14px; } .cbtn.next { right: -14px; } .cbtn:hover, .cbtn:focus-visible { color: #faf7f0; }
 @media (max-width: 700px) { .cbtn { display: none; } }
 
 /* trust bar */
@@ -448,7 +471,7 @@ input:focus, select:focus, textarea:focus { outline: 3px solid rgba(232,169,21,.
 @media (max-width: 800px) { .pdp { grid-template-columns: 1fr; } }
 
 /* content pages */
-.prose { max-width: 760px; } .prose h2 { margin-top: 1.6em; } .prose ul { padding-left: 1.2em; } .prose li { margin-bottom: .4em; }
+.prose { --read: 760px; } .prose > * { max-width: var(--read); } .prose h2 { margin-top: 1.6em; } .prose ul { padding-left: 1.2em; } .prose li { margin-bottom: .4em; }
 details.q { background: #fff; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 10px; }
 details.q summary { cursor: pointer; padding: 14px 18px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
 details.q summary::after { content: "+"; font-size: 1.3rem; line-height: 1; color: var(--green); } details.q[open] summary::after { content: "\2212"; }
@@ -497,12 +520,12 @@ a.rs-g { text-decoration: none; }
    (about half the screen keeps the ~1000px shop photos sharp). Slides are swiped or scrolled sideways.
    Behind the text is a blurred, darkened copy of the slide's own photo (--bg) instead of a flat
    color, so each slide takes its colors from its picture and the photo fades straight into it. */
-.banner { position: relative; background: #1a1712; }
+.banner { position: relative; background: #1a1712; container-type: inline-size; }
 .slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .slides::-webkit-scrollbar { display: none; }
 .slide { flex: 0 0 100%; scroll-snap-align: start; position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); min-height: clamp(340px, 34vw, 480px); color: #fff; }
 .slide::before { content: ""; position: absolute; inset: -40px; background: var(--bg) center / cover; filter: blur(28px) brightness(.42) saturate(1.2); }
-.stext { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 56px 48px 64px max(24px, calc((100vw - 1160px) / 2)); text-shadow: 0 1px 14px rgba(0,0,0,.4); }
+.stext { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 56px 48px 64px max(var(--gut), calc((100cqw - var(--page)) / 2)); text-shadow: 0 1px 14px rgba(0,0,0,.4); }
 .stext a { text-shadow: none; }
 /* Poster-style text: a solid gold tag, one big condensed headline, the price line, a chunky button. */
 .stext .eyebrow { display: inline-block; background: var(--gold); color: #231800; padding: .5em .85em; border-radius: 4px; letter-spacing: .14em; margin-bottom: 1.1em; text-shadow: none; }
@@ -513,8 +536,11 @@ a.rs-g { text-decoration: none; }
 /* Trim from the left when the photo is wider than the space: the left edge fades under the text anyway. */
 .simg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
 .simg img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
-.banner .cbtn.prev { left: 16px; } .banner .cbtn.next { right: 16px; } .banner .cbtn { top: 50%; }
-.sdots { position: absolute; bottom: 22px; left: max(24px, calc((100vw - 1160px) / 2)); display: flex; gap: 8px; }
+.banner .cbtn.prev { left: 14px; } .banner .cbtn { top: 50%; }
+/* The right arrow sits on the photos, so it is a little stronger with a soft shadow to stay visible on light ones. */
+.banner .cbtn.next { right: 6px; color: rgba(250, 247, 240, .85); filter: drop-shadow(0 0 3px rgba(0, 0, 0, .65)); }
+.banner .cbtn.next:hover, .banner .cbtn.next:focus-visible { color: #fff; }
+.sdots { position: absolute; bottom: 22px; left: max(var(--gut), calc((100cqw - var(--page)) / 2)); display: flex; gap: 8px; }
 .sdots button { width: 9px; height: 9px; padding: 0; border-radius: 4px; border: 0; background: rgba(255,255,255,.4); cursor: pointer; transition: width .2s, background .2s; }
 .sdots button[aria-current="true"] { width: 26px; background: #f6c544; }
 @media (max-width: 1300px) { .banner .cbtn { display: none; } } /* no room beside the text; dots and swiping still work */
@@ -536,6 +562,10 @@ a.rs-g { text-decoration: none; }
 .banner.diag .stext::after { content: ""; position: absolute; z-index: -2; top: 0; bottom: 0; left: 100%; width: calc(var(--cut) + 24px);
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 154 100' preserveAspectRatio='none'%3E%3Cpolygon points='130,0 138,0 8,100 0,100' fill='%23a8191c'/%3E%3Cpolygon points='138,0 146,0 16,100 8,100' fill='%23e8a915'/%3E%3Cpolygon points='146,0 154,0 24,100 16,100' fill='%23156b35'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .banner.diag .simg img { -webkit-mask-image: none; mask-image: none; }
+/* Oils slide: on wide screens the bottles sat too far right, so the photo comes closer and to the left.
+   Laptops and phones already crop it in. Past 1980px the banner is so wide and short that zooming would cut the caps. */
+@media (min-width: 1500px) and (max-width: 1699px) { .slide[data-bg*="oils-studio"] .simg img { transform: scale(1.09); transform-origin: 88% 52%; } }
+@media (min-width: 1700px) and (max-width: 1980px) { .slide[data-bg*="oils-studio"] .simg img { transform: scale(1.18); transform-origin: 88% 52%; } }
 .banner.diag-green { --panel: #0f3a20; }
 .banner.diag-brown { --panel: #2b1e14; }
 @media (max-width: 760px) {
@@ -578,7 +608,7 @@ footer.site .paymarks { margin: 0; justify-content: flex-start; color: inherit; 
 .hsearch button { flex: none; display: grid; place-items: center; width: 30px; height: 34px; border: 0; border-radius: var(--radius); background: transparent; color: var(--green); cursor: pointer; }
 .hsearch button:hover { background: var(--green-l); }
 .hsearch .icon { width: 20px; height: 20px; stroke-width: 2.2; }
-@media (max-width: 1180px) {
+@media (max-width: 960px) {
   header.site .wrap { flex-wrap: wrap; row-gap: 8px; }
   .hsearch { order: 3; flex-basis: 100%; max-width: none; }
 }
@@ -718,8 +748,6 @@ nav.main a.hicon { padding: 0; }
 .orow .amt { margin-left: auto; font-weight: 700; white-space: nowrap; }
 /* The logo never gets squeezed; the search box gives way first (and drops to its own row on narrower screens). */
 .brand { flex: none; }
-@media (min-width: 961px) { nav.main { gap: 0; } nav.main > a, nav.main .dd > a { padding-left: .6em; padding-right: .6em; } header.site .wrap { column-gap: 14px; } }
-@media (max-width: 1320px) { header.site .wrap { flex-wrap: wrap; row-gap: 8px; } .hsearch { order: 3; flex-basis: 100%; max-width: none; } }
 /* ----- Header, top right: plain icons with words, no green button. "[person] Sign in  [heart]  [cart] $12.50 (2)" ----- */
 nav.main a.acct { color: var(--ink); font-weight: 600; }
 nav.main a.acct .icon { width: 21px; height: 21px; color: var(--green-d); }
@@ -759,20 +787,6 @@ html[data-bs="e"] .card .buy .btn:hover { background: var(--green); color: #fff;
 .card .buy .heart { flex: none; width: 36px; height: 36px; margin: 0; border: 1px solid var(--line); background: #fff; }
 .card .buy .heart:hover { border-color: var(--red); }
 .card .buy .heart[aria-pressed="true"] { border-color: #e7b9b9; background: #fff5f4; }
-/* The header row (logo, search, links, account, saved, cart) needs more than the 1160px content width, so on wide
-   screens the header and the strip above it get a little more room. On narrower laptops the account shows as an icon
-   and the cart drops its "(4)", so nothing spills past the edge. */
-@media (min-width: 1321px) { header.site .wrap, .topbar .wrap { width: min(1320px, 100% - 32px); } }
-@media (min-width: 961px) and (max-width: 1180px) {
-  nav.main a.acct { width: 40px; padding: 0; justify-content: center; }
-  nav.main a.acct span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .cartbtn .cnt { display: none; }
-}
-@media (min-width: 961px) and (max-width: 1060px) {
-  nav.main > a, nav.main .dd > a { padding-left: .45em; padding-right: .45em; }
-  .cartbtn { padding: .5em .4em; }
-}
-@media (min-width: 961px) and (max-width: 1000px) { .brand { font-size: 1.15rem; } }
 /* Header icons are the logo's dark green; the heart stays a green outline, with a small red count once something is saved. */
 /* The saved count is plain text beside the heart (like the cart's "(4)"), not a red box. On phones, where there's no
    room for text, it's a small dark green number tucked on the icon's corner, the same as the cart's. */
@@ -798,13 +812,6 @@ html[data-bs] .card .buy .btn.added .icon + .icon { display: block; stroke-width
 html[data-bs="e"] .card .buy .btn.added::after { content: none; }
 @container (max-width: 230px) { html[data-bs="e"] .card .buy .btn.added::after { content: none; } }
 
-/* Desktop header: the shopper's own things (account, saved, cart) sit apart from the page links, after a thin line. */
-@media (min-width: 961px) {
-  nav.main a.acct { position: relative; margin-left: 29px; }
-  nav.main a.acct::before { content: ""; position: absolute; left: -15px; top: 50%; height: 24px; margin-top: -12px; border-left: 1px solid var(--line); }
-}
-@media (min-width: 961px) and (max-width: 1180px) { nav.main a.acct { margin-left: 21px; } nav.main a.acct::before { left: -11px; } }
-@media (min-width: 961px) and (max-width: 1000px) { nav.main a.acct { margin-left: 4px; } nav.main a.acct::before { content: none; } }
 
 /* Home "Our story": the three dates as a row (big green years, a short line under each). */
 .homestory .years { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; column-gap: clamp(24px, 4vw, 48px); row-gap: 14px; list-style: none; margin: 22px 0 26px; padding: 18px 0 0; border-top: 1px solid var(--line); }
@@ -837,3 +844,64 @@ html[data-bs="e"] .card .buy .heart { border-color: transparent; background: non
 html[data-bs="e"] .card .buy .heart:hover { border-color: transparent; color: var(--red); }
 html[data-bs="e"] .card .buy .heart[aria-pressed="true"] { border-color: transparent; background: none; }
 html[data-bs="e"] .card .buy .heart .icon { width: 22px; height: 22px; }
+
+/* Phones: logo, heart, cart and menu on one row (the menu button used to drop to a second row). */
+@media (max-width: 420px) {
+  header.site .wrap { column-gap: 2px; }
+  .hicon-m, .cartbtn-m { width: 40px; }
+  .menu { width: 40px; height: 40px; padding: 0; border: 0; display: grid; place-items: center; }
+  .menu .icon { width: 25px; height: 25px; }
+}
+@media (max-width: 355px) { .brand { font-size: .92rem; gap: 6px; } .brand img { width: 36px; height: auto; } }
+
+/* Card cart button: a light green circle pops in behind the cart on hover (the one round shape kept on purpose). */
+html[data-bs="e"] .card .buy .btn[data-add] { position: relative; isolation: isolate; overflow: visible; }
+html[data-bs="e"] .card .buy .btn[data-add]::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50% !important; background: #d5e8d8; opacity: 0; transform: scale(.6); transition: transform .08s ease-out, opacity .06s; }
+@media (hover: hover) { html[data-bs="e"] .card .buy .btn[data-add]:hover::before { opacity: 1; transform: none; } }
+html[data-bs="e"] .card .buy .btn[data-add]:is(:focus-visible, .added)::before { opacity: 1; transform: none; }
+
+/* ----- Wider page on computers (Dec 14, 2026): up to 1440px instead of 1160px, with room at the edges for the banner arrows. ----- */
+@media (min-width: 961px) { :root { --gut: clamp(44px, 5vw, 72px); } }
+
+/* ----- Two-row header on computers: logo, wide search, then account / saved / cart; the page links sit in their own
+   row below (nav.linkbar, filled by app.js). The top row stays on screen while scrolling, the links scroll away. ----- */
+.linkbar, .catlink { display: none; }
+@media (min-width: 961px) {
+  header.site { border-bottom: 1px solid var(--line); transition: box-shadow .15s; }
+  header.site.stuck { box-shadow: 0 3px 0 var(--gold); }
+  header.site .wrap { flex-wrap: nowrap; justify-content: space-between; gap: 40px; padding: 9px 0; }
+  .topbar .wrap { padding: 4px 0; }
+  .brand { font-size: 1.4rem; gap: 10px; }
+  .brand img { height: 42px; margin-left: -6px; } /* the picture has a little empty edge; this lines the building up with the page */
+  .hsearch { flex: 0 1 620px; max-width: none; height: 40px; padding-left: 14px; }
+  .hsearch input { font-size: .97rem; }
+  #nav { flex: none; gap: clamp(14px, 1.8vw, 30px); margin: 0; }
+  #nav a.acct, #nav a.hicon, #nav .cartbtn { margin: 0; padding: 0; font-size: .97rem; height: 40px; }
+  #nav a.acct { gap: 8px; } #nav .cartbtn { gap: 9px; }
+  #nav .icon { width: 24px; height: 24px; }
+  #nav a.hicon:hover, #nav .cartbtn:hover { background: none; color: var(--green); }
+  nav.main.linkbar { display: block; position: relative; z-index: 29; margin: 0; background: var(--cream); border-bottom: 3px solid var(--gold); }
+  .linkbar .wrap { display: flex; align-items: center; gap: clamp(16px, 1.9vw, 32px); height: 42px; }
+  .linkbar .wrap > a, .linkbar .dd > a { padding: .3em 0; font-size: .97rem; font-weight: 600; white-space: nowrap; }
+  .linkbar .wrap > a.info { font-weight: 500; }
+  .linkbar .catlink { display: block; }
+  .linkbar .catlink + .info { margin-left: auto; } /* what we sell on the left, about the shop on the right */
+  .linkbar .dd > a { padding-right: 6px; }
+}
+/* Smaller windows: the last shortcuts drop out of the links row first (they are all in the Shop menu). */
+@media (max-width: 1270px) { .linkbar .catlink:is([data-s="Sea Moss"], [data-c^="Books"]) { display: none; } }
+@media (max-width: 1060px) { .linkbar .catlink[data-c^="Bitters"] { display: none; } }
+
+/* Home rows on the wider page: five across (shea: photo + 3 by 2), so cards keep their size instead of stretching.
+   Smaller windows show the first four; phones swipe through them all. */
+@media (min-width: 1340px) {
+  .catrow:not(.feature, .oilfeat) .grid:has(> :nth-child(5)) { grid-template-columns: repeat(5, 1fr); }
+  .catrow.feature .featgrid:has(.grid > :nth-child(6)) { grid-template-columns: 1.15fr 1.6fr; }
+  .catrow.feature .grid:has(> :nth-child(6)) { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 561px) and (max-width: 1339px) { .catrow .grid > :nth-child(n+5) { display: none; } }
+/* A card with both tags stacks them in the corner, so "Best seller" and the deal never overlap on narrow cards. */
+html[data-cs="4"] .card:has(> .bsbadge) .tags { top: 37px; left: 10px; right: auto; align-items: flex-start; }
+/* ...but a lone "Pickup only" is short enough to sit across from it when the card has room, clear of the jar. */
+.card { container: card / inline-size; }
+@container card (min-width: 200px) { html[data-cs="4"] .card:has(> .bsbadge) .tags:not(:has(.deal)) { top: 10px; left: auto; right: 10px; } }

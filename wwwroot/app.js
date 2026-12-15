@@ -115,6 +115,24 @@ const Store = {
   },
 };
 
+// The biggest shop sections, one click away in the links row on computers: [label, section, smaller group in it].
+// Phones and narrow windows have them inside the Shop menu instead.
+const NAV_SECTIONS = [
+  ['Soap', 'Soap', ''],
+  ['Shea Butter', 'Shea Butter & Body Care', 'Shea Butter'],
+  ['Hair Care', 'Hair Care', ''],
+  ['Bitters', 'Bitters & Herbal Remedies', ''],
+  ['Sea Moss', 'Bitters & Herbal Remedies', 'Sea Moss'],
+  ['Prayer Items', 'Books & Prayer Items', ''],
+];
+// Underlines the open section in the links row (the shop page calls this each time the section changes).
+function markSection(cat, sub) {
+  const links = $$('.catlink'), on = links.find(a => sub && a.dataset.c === cat && a.dataset.s === sub) || links.find(a => a.dataset.c === cat && !a.dataset.s);
+  links.forEach(a => a === on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const shop = $('nav.main .dd > a[href="/shop.html"]');
+  on ? shop?.removeAttribute('aria-current') : shop?.setAttribute('aria-current', 'page');
+}
+
 // Dropdowns under Shop and Oil Library. Fills each one the first time it's opened, from the live categories and oil sections,
 // so empty categories never show. Desktop opens on hover; the arrow button (and phones) toggle it.
 function navMenus() {
@@ -244,18 +262,28 @@ async function mountChrome(active) {
       <nav class="main" id="nav">
         <div class="dd" data-dd="shop"><a href="/shop.html" ${cur('shop')}>Shop</a><button class="ddbtn" aria-expanded="false" aria-label="Shop categories"></button><div class="ddpanel"></div></div>
         <div class="dd" data-dd="oils"><a href="/oils.html" ${cur('oils')}>Oil Library</a><button class="ddbtn" aria-expanded="false" aria-label="Oil Library sections"></button><div class="ddpanel"></div></div>
-        <a href="/wholesale.html" ${cur('wholesale')}>${cust ? 'My Wholesale Account' : 'Wholesale'}</a>
-        <a href="/about.html" ${cur('about')}>Our Story</a>
-        <a href="/contact.html" ${cur('contact')}>Visit &amp; Contact</a>
+        ${NAV_SECTIONS.map(([label, c, s]) => `<a class="catlink" href="/shop.html?cat=${encodeURIComponent(c)}${s ? '&sub=' + encodeURIComponent(s) : ''}" data-c="${esc(c)}" data-s="${esc(s)}">${esc(label)}</a>`).join('')}
+        <a class="info" href="/wholesale.html" ${cur('wholesale')}>${cust ? 'My Wholesale Account' : 'Wholesale'}</a>
+        <a class="info" href="/about.html" ${cur('about')}>Our Story</a>
+        <a class="info" href="/contact.html" ${cur('contact')}>Visit &amp; Contact</a>
         <a class="acct" href="/account.html" aria-label="${mem ? 'Your account' : 'Sign in'}" title="${mem ? 'Your account' : 'Sign in or create an account'}" ${cur('account')}>${icon('user')}<span>${mem ? 'Hi, ' + esc(mem.name.split(' ')[0]) : 'Sign in'}</span></a>
         <a class="hicon" href="/saved.html" aria-label="Saved items" ${cur('saved')}>${icon('heart')}<span class="n savedn" hidden></span></a>
         <button class="cartbtn" id="cartbtn" aria-label="Open cart">${icon('cart')}<span class="tot" id="carttot">$0.00</span><span class="cnt">(<span class="n" id="cartn">0</span>)</span></button>
       </nav></div></header>
+    <nav class="main linkbar" aria-label="Pages"><div class="wrap"></div></nav>
     <div class="scrim" id="scrim"></div>
     <aside class="drawer" id="drawer" aria-label="Shopping cart" aria-hidden="true">
       <header><h2>Your cart</h2><button class="iconbtn" id="closecart" aria-label="Close cart">&times;</button></header>
       <div class="items" id="cartitems"></div>
       <footer id="cartfoot"></footer></aside>`);
+  // Computers: the page links sit in their own row under the header (the header stays on screen, the links scroll away).
+  // Phones: the same links live in the header's menu. One set of links, moved between the two.
+  {
+    const bar = $('nav.linkbar'), nav = $('#nav'), links = [...nav.children].filter(e => e.matches('.dd, .catlink, .info')), wide = matchMedia('(min-width: 961px)');
+    const place = () => wide.matches ? bar.firstElementChild.append(...links) : nav.prepend(...links);
+    place(); wide.addEventListener('change', place);
+    new IntersectionObserver(([e]) => $('header.site').classList.toggle('stuck', !e.isIntersecting), { rootMargin: '-62px 0px 0px' }).observe(bar);
+  }
   const goog = cfg?.google;
   if (goog?.url) window.GOOGLE_URL = goog.url;
   document.body.insertAdjacentHTML('beforeend', `
@@ -431,7 +459,7 @@ function toast(msg) {
 // what the section is named for (a bitters bottle for "Bitters & Herbal Remedies"); sections with no photo are left out.
 function sectionTiles(items) {
   const cats = [...new Set(items.map(p => p.category))];
-  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-sections/all-oils-wide.jpg" alt=""><span class="tbadge">1,500+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
+  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-sections/all-oils-880.jpg?v=2" srcset="/img/oil-sections/all-oils-440.png?v=2 440w, /img/oil-sections/all-oils-492.png?v=2 492w, /img/oil-sections/all-oils-660.jpg?v=2 660w, /img/oil-sections/all-oils-880.jpg?v=2 880w, /img/oil-sections/all-oils-1760.jpg?v=2 1760w" sizes="440px" alt=""><span class="tbadge">1,500+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
     const word = c.split(/[\s&]+/)[0].toLowerCase(), all = items.filter(p => p.category === c && p.image);
     const first = all.find(p => p.name.toLowerCase().includes(word)) || all[0];
     return first ? `<a class="tile" href="/shop.html?cat=${encodeURIComponent(c)}"><img loading="lazy" src="${esc(first.image)}" alt=""><div><span>${esc(c)}</span><span aria-hidden="true">&rarr;</span></div></a>` : '';

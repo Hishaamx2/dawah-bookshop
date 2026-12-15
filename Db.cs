@@ -200,6 +200,20 @@ public static class Db
             c.Exec("INSERT INTO settings(key,value) VALUES('slides_2026','1')");
         }
 
+        // Once: put the oils slide first on the home banner, ahead of whatever slides are there (soaps, shea, bitters).
+        if (c.Row("SELECT value FROM settings WHERE key='oil_slide_2026b'") is null)
+        {
+            if (c.Row("SELECT value FROM settings WHERE key='home_slides'")?["value"] is string cur)
+            {
+                var oils = JsonSerializer.Deserialize<List<JsonElement>>(Settings.Defaults["home_slides"])![0];
+                var slides = JsonSerializer.Deserialize<List<JsonElement>>(cur)!;
+                slides.RemoveAll(x => x.GetProperty("image").GetString() == "/img/banners/oils-studio.jpg");
+                slides.Insert(0, oils);
+                c.Exec("UPDATE settings SET value=$v WHERE key='home_slides'", ("$v", JsonSerializer.Serialize(slides.Take(6))));
+            }
+            c.Exec("INSERT INTO settings(key,value) VALUES('oil_slide_2026b','1')");
+        }
+
         // Once: load the box list with sizes and checkout prices (USPS Oct 2026 flat rates, the UPS boxes on the shelf).
         if (c.Row("SELECT value FROM settings WHERE key='ship_boxes_2026b'") is null)
         {
@@ -225,6 +239,26 @@ public static class Db
         }
         // Once: flavors that were one product with a dropdown become products of their own (see the note in Catalog).
         Catalog.SplitFamilies2026(c);
+
+        // Once: tasbih prayer beads (four colors, $10 each) and the mini Quran with its pouch ($20), right after Zamzam Water.
+        // Weights are estimates for shipping; staff can change them in Products.
+        if (c.Row("SELECT value FROM settings WHERE key='tasbih_quran_2026'") is null)
+        {
+            c.Exec("BEGIN");
+            var sort = c.Row("SELECT COALESCE((SELECT MIN(sort) FROM products WHERE library='' AND name='Zamzam Water'), (SELECT MAX(sort)+1 FROM products), 0) s")!.Long("s");
+            void Add(string name, string desc, int cents, int oz, string img, string family, string variant, int order) => c.Exec("""
+                INSERT INTO products(name,category,description,price_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note,family,variant)
+                VALUES($n,'Books & Prayer Items',$d,$p,$w,$i,1,1,0,$s,'','',$os,'','',$f,$v)
+                """, ("$n", name), ("$d", desc), ("$p", cents), ("$w", oz), ("$i", $"/img/shop/{img}.jpg"), ("$s", sort), ("$os", order), ("$f", family), ("$v", variant));
+            const string beads = "Tasbih Prayer Beads";
+            Add($"{beads} (Honey)", "Tasbih prayer beads in a clear honey color.", 1000, 2, "tasbih-honey", beads, "Honey", 1);
+            Add($"{beads} (Yellow)", "Tasbih prayer beads in solid yellow.", 1000, 2, "tasbih-yellow", beads, "Yellow", 2);
+            Add($"{beads} (Brown & Gold)", "Tasbih prayer beads in swirled brown and gold.", 1000, 2, "tasbih-brown-gold", beads, "Brown & Gold", 3);
+            Add($"{beads} (Light Green)", "Tasbih prayer beads in light green with a silver-gray tassel.", 1000, 2, "tasbih-light-green", beads, "Light Green", 4);
+            Add("Mini Quran with Carry Pouch", "Mini Quran with a black carry pouch on a gold-colored cord.", 2000, 6, "mini-quran-pouch", "", "", 5);
+            c.Exec("INSERT INTO settings(key,value) VALUES('tasbih_quran_2026','1')");
+            c.Exec("COMMIT");
+        }
     }
 
     static void AddColumn(SqliteConnection c, string table, string col, string def)
@@ -320,6 +354,7 @@ public static class Settings
         // Home page banner slides (JSON list, shown in order): image, tag, title, text, button, link.
         ["home_slides"] = JsonSerializer.Serialize(new[]
         {
+            new { image = "/img/banners/oils-studio.jpg", tag = "1,500+ to choose from", title = "Oils & Scents", text = "Alcohol-free body oils, incense oils, amla, myrrh and more. From $3.", button = "Shop oils", link = "/oils.html" },
             new { image = "/img/banners/soaps-closeup.webp", tag = "Customer favorite", title = "Herbal Soaps", text = "Camel milk, oatmeal & honey, turmeric and more. $3.50 a bar, or 2 for $6.", button = "Shop soaps", link = "/shop.html?cat=Soap" },
             new { image = "/img/banners/shea-closeup.webp", tag = "1 lb tubs", title = "Shea Butter", text = "Black seed, lavender, lemongrass, African yellow and more. $12 a pound.", button = "Shop shea butter", link = "/shop.html?cat=Shea%20Butter%20%26%20Body%20Care" },
             new { image = "/img/banners/bitters-closeup.webp", tag = "Straight from Crenshaw", title = "Herbal Bitters", text = "Soursop+, Attote+, ginger, sea moss and 18 more. $35 a bottle.", button = "Shop bitters", link = "/shop.html?cat=Bitters%20%26%20Herbal%20Remedies" },
