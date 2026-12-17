@@ -303,7 +303,7 @@ section.block.catrow + section.block.catrow > .wrap { border-top: 1px solid var(
 .side-list a { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 10px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .95rem; line-height: 1.3; }
 .side-list a span { color: var(--muted); font-weight: 400; font-size: .85rem; }
 .side-list a:hover { color: var(--green); }
-.side-list a[aria-current="true"] { background: var(--green-l); color: var(--green-d); box-shadow: inset 3px 0 var(--green); }
+.side-list a[aria-current="true"] { color: var(--green-d); font-weight: 700; box-shadow: inset 0 -2px var(--gold); } /* the gold line, like the open page in the menu */
 .side-list ul { list-style: none; margin: 0 0 8px; padding: 0 0 0 12px; }
 .side-list ul a { font-weight: 400; font-size: .9rem; padding: 6px 10px; }
 .shopbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -631,7 +631,6 @@ footer.site .paymarks { margin: 0; justify-content: flex-start; color: inherit; 
 @media (prefers-reduced-motion: no-preference) {
   .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
   .reveal.in { opacity: 1; transform: none; }
-  .cartbtn .n.pop { animation: pop .4s ease; }
   .tile img { transition: filter .2s; }
 }
 
@@ -905,3 +904,41 @@ html[data-cs="4"] .card:has(> .bsbadge) .tags { top: 37px; left: 10px; right: au
 /* ...but a lone "Pickup only" is short enough to sit across from it when the card has room, clear of the jar. */
 .card { container: card / inline-size; }
 @container card (min-width: 200px) { html[data-cs="4"] .card:has(> .bsbadge) .tags:not(:has(.deal)) { top: 10px; left: auto; right: 10px; } }
+
+/* Oils use the shop's product card: a small line under the name ("Inspired by ..."), and two across on phones, since the
+   oil shelves and search results are long. */
+.card .onote { font-size: .8rem; line-height: 1.35; color: var(--muted); }
+@media (max-width: 600px) {
+  .grid.snug { grid-template-columns: 1fr 1fr; gap: 10px; }
+  html[data-cs="4"] .grid.snug .card { padding: 7px; }
+  html[data-cs] .grid.snug .card h3 { font-size: .92rem; }
+  .grid.snug .card .cat { font-size: .64rem; letter-spacing: .06em; }
+  html[data-cs] .grid.snug .card .optsel { font-size: .82rem; padding: 0 .4em; }
+  /* Room for a gallon price ("$240.00") beside the heart and cart. */
+  html[data-bs="e"] .grid.snug .card .bprice { font-size: 1rem; }
+  html[data-bs="e"] .grid.snug .card .buy { column-gap: 2px; }
+  html[data-bs="e"] .grid.snug .card .buy .heart { width: 30px; }
+}
+
+/* Notes and choices without the shaded bars (Dec 15, 2026). A note is just a line of text: green for good news, red for a
+   problem. The staff pages keep their colored boxes. */
+html[data-store] .alert { padding: 0; border: 0; background: none; font-weight: 600; }
+html[data-store] .alert.info { color: var(--ink); font-weight: 500; }
+html[data-store] .alert.ok { color: var(--green-d); } html[data-store] .alert.err { color: var(--red); }
+html[data-store] .alert.thanks { margin-bottom: 22px; color: var(--ink); font-weight: 500; font-size: 1.05rem; }
+.alert.thanks strong { display: block; margin-bottom: 4px; font: 600 clamp(1.8rem, 3.4vw, 2.4rem)/1.15 var(--head); color: var(--green-d); }
+/* Choices (delivery, shipping, payment): a plain list with a thin line between, the green dot shows what's picked. */
+html[data-store] .choice { gap: 12px; margin: 0; padding: 13px 0; border: 0; background: none; }
+html[data-store] .choice + .choice { border-top: 1px solid var(--line); }
+.choice input { flex: none; width: 18px; height: 18px; margin: .2em 0 0; padding: 0; accent-color: var(--green); }
+.choice span.small { font-weight: 400; }
+.choice.off { cursor: default; } .choice.off strong { color: var(--muted); }
+.choice.only { cursor: default; } .choice.only input { display: none; }
+html[data-store] .choice:first-child, html[data-store] h2 + .choice { padding-top: 0; }
+html[data-store] .tophint { padding: 0; background: none; color: var(--muted); }
+html[data-store] .review .reply { padding: 10px 0 0; background: none; border-top: 1px solid var(--line); }
+
+/* Red dot on the cart icon (computers) while there's something in the cart. It fades in and stays still. Phones already show
+   the number there. Round on purpose, like the cart button's hover circle. */
+#cartbtn::after { content: ""; position: absolute; left: 16px; top: 5px; width: 11px; height: 11px; border-radius: 50% !important; background: #d3222a; box-shadow: 0 0 0 2px var(--cream); pointer-events: none; opacity: 0; transition: opacity .25s; }
+#cartbtn.has::after { opacity: 1; }

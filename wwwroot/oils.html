@@ -9,36 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <style>
-  .sec-title { margin: 0 0 6px; font-size: clamp(1.5rem, 2.4vw, 1.9rem); }
-  .lib-tools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
-  .lib-tools .search { flex: 1; min-width: 220px; max-width: 380px; }
-  .lib-tools #count { margin-left: auto; }
-  .scents { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
-  .scent { display: grid; grid-template-columns: 1fr 190px auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-  .scent:last-child { border-bottom: 0; }
-  .scent:hover { background: #fefaef; }
-  .scent .sn { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .scent .sn img { width: 60px; height: 60px; flex: none; border-radius: var(--radius); border: 1px solid var(--line); background: #fef8ea; }
-  .saletag { display: inline-block; margin-left: 6px; padding: .1em .5em; border-radius: var(--radius); background: var(--gold); color: var(--ink); font: 800 .68rem var(--sans); letter-spacing: .05em; text-transform: uppercase; vertical-align: middle; }
-  .scent .nm { font-weight: 600; line-height: 1.3; } .scent .nt { font-size: .8rem; color: var(--muted); }
-  .scent select { padding: .45em .6em; font-size: .9rem; }
-  .scent .btn { padding: .5em .8em; min-width: 76px; }
-  .scent .btn.added { background: var(--green-d); border-color: var(--green-d); }
-  .more { display: block; margin: 16px auto 0; }
-  /* Oils as picture cards (photos in img/burning-oils/ and img/body-oils/, one per oil color). */
-  .ogrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 18px; }
-  .ocard { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; transition: border-color .15s, box-shadow .15s; }
-  .ocard:hover { border-color: var(--green); box-shadow: 0 6px 18px rgba(13, 64, 34, .1); }
-  .ocard .oimg { display: block; position: relative; aspect-ratio: 1; background: #fef8ea; border-bottom: 1px solid var(--line); }
-  .ocard .oimg img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .ocard .oimg .saletag { position: absolute; top: 8px; left: 8px; margin: 0; }
-  .ocard .ob { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; flex: 1; }
-  .ocard .nm { margin: 0; font-size: 1.02rem; line-height: 1.25; }
-  .ocard .nm a { color: inherit; text-decoration: none; } .ocard .nm a:hover { color: var(--green); text-decoration: underline; }
-  .ocard .nt { font-size: .8rem; color: var(--muted); margin-top: -4px; }
-  .ocard select { width: 100%; padding: .45em .6em; font-size: .9rem; margin-top: auto; }
-  .ocard .btn { width: 100%; }
-  .ocard .btn.added { background: var(--green-d); border-color: var(--green-d); }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; margin: 0 0 6px; }
+  .sec-head h1 { margin: 0; font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+  .more { display: block; margin: 16px auto 0; } .more[hidden] { display: none; }
   .colornote { margin: -10px 0 14px; font-size: .82rem; color: var(--muted); }
   .finenote { margin: 22px 0 0; font-size: .78rem; color: var(--muted); text-align: center; }
   /* Left bar: filters for the open oil type. */
@@ -57,10 +30,10 @@
   .chip:hover { background: #fff; }
   /* Banner on the landing page: the home banner's slanted panel and stripe, shorter, with the oil lineup. */
   .banner.oilhead { --panel: var(--green-d); overflow: hidden; }
-  .oilhead .slide { grid-template-columns: minmax(0, 1fr) min(54vw, 860px); min-height: clamp(250px, 24.5vw, 380px); }
-  .oilhead .stext { padding-top: 32px; padding-bottom: 32px; padding-right: 0; }
+  .oilhead .slide { grid-template-columns: minmax(0, 1fr) min(54vw, 860px); min-height: clamp(190px, 25vh, 300px); } /* short on purpose: all three oil types fit on the first screen */
+  .oilhead .stext { padding-top: 18px; padding-bottom: 18px; padding-right: 0; }
   .oilhead h1 { margin: 0; color: #fff; font-size: clamp(2rem, 3.7vw, 3.3rem); line-height: 1.08; max-width: 12ch; }
-  .oilhead .stext p { margin: .8em 0 0; max-width: 34ch; font-size: 1.1rem; }
+  .oilhead .stext p { margin: .6em 0 0; max-width: none; font-size: 1.1rem; }
   .oilhead .simg { background: #fef8ea; } .oilhead .simg img { inset: 11px 0 0 60px; width: calc(100% - 60px); height: calc(100% - 11px); object-fit: contain; object-position: center bottom; }
   /* Landing: one picture card per oil type (photos in img/oil-sections/<key>.jpg, 4:3), in the same look as the product cards. */
   .oiltypes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; }
@@ -77,11 +50,13 @@
   .oiltype:hover .go i { text-decoration: underline; text-underline-offset: 4px; }
   .backtypes { display: inline-block; margin: 0 0 10px; font-weight: 600; font-size: .92rem; }
   @media (min-width: 861px) { #lib .shopbar { display: none; } }
+  /* Computers: the photos get shorter on short screens, so the cards' names and prices stay in view. */
+  @media (min-width: 761px) { .oiltype img { height: clamp(180px, 29vh, 340px); aspect-ratio: auto; object-fit: contain; } }
   @media (max-width: 760px) { /* the photo sits on top, as on the home banner */
-    .oilhead .slide { grid-template-columns: 1fr; grid-template-rows: 185px auto; min-height: 0; }
-    .oilhead .simg img { inset: 4px 0 46px; width: 100%; height: calc(100% - 50px); }
-    .oilhead .stext { padding: 18px 20px 26px; }
-    .oilhead h1 { max-width: none; }
+    .oilhead .slide { grid-template-columns: 1fr; grid-template-rows: 150px auto; min-height: 0; }
+    .oilhead .simg img { inset: 4px 0 40px; width: 100%; height: calc(100% - 42px); }
+    .oilhead .stext { padding: 8px 20px 18px; }
+    .oilhead h1 { max-width: none; font-size: 1.65rem; } .oilhead h1 br { display: none; } .oilhead .stext p { font-size: 1rem; }
   }
   @media (max-width: 600px) {
     /* Phones: photo on the left, text on the right, so all six types fit in a couple of screens. */
@@ -94,25 +69,18 @@
     .oiltype .meta { font-size: .84rem; line-height: 1.4; }
     .oiltype .meta.sz { display: none; }
     .oiltype .go { padding-top: 6px; font-size: .86rem; flex-wrap: wrap; gap: 0 10px; }
-    .ogrid { grid-template-columns: 1fr 1fr; gap: 10px; }
-    .ocard .ob { padding: 8px 9px 10px; gap: 7px; }
-    .ocard .nm { font-size: .92rem; }
-    .ocard select { font-size: .85rem; padding: .4em .45em; }
-    .scent { grid-template-columns: 1fr auto; }
-    .scent > div:first-child { grid-column: 1 / -1; }
-    .lib-tools #count { margin-left: 0; }
   }
 </style>
 </head>
 <body>
 <main id="main">
 <section class="banner diag diag-green oilhead" id="oilhead"><div class="slide">
-  <div class="stext"><h1>1,500+ oils,<br>by the scent</h1>
+  <div class="stext"><h1>1,500+ oils, <br>by the scent</h1>
     <p>Every fragrance is alcohol-free. Pick a type to see all the scents.</p></div>
   <div class="simg"><img src="/img/oil-sections/all-oils-880.jpg?v=2" srcset="/img/oil-sections/all-oils-440.png?v=2 440w, /img/oil-sections/all-oils-492.png?v=2 492w, /img/oil-sections/all-oils-660.jpg?v=2 660w, /img/oil-sections/all-oils-880.jpg?v=2 880w, /img/oil-sections/all-oils-1760.jpg?v=2 1760w" sizes="(max-width: 760px) 180px, min(492px, calc(32.7vw - 15px))" width="880" height="660" alt="Dawah oils in every size, from roll-ons to one-pound bottles"></div>
 </div></section>
 <script>/* Inside an oil type there is no page banner: hide it before it paints. */ if (/[?&](section|q)=[^&]/.test(location.search)) document.getElementById('oilhead').hidden = true;</script>
-<section class="block" style="padding-top:32px" id="types" hidden><div class="wrap">
+<section class="block" style="padding-top:24px" id="types" hidden><div class="wrap">
   <div class="oiltypes" id="typelist"></div>
 </div></section>
 <section class="block" style="padding-top:32px" id="lib" hidden><div class="wrap">
@@ -121,10 +89,8 @@
     <div class="shopmain">
       <div class="shopbar"><button class="btn ghost sm filterbtn" id="filterbtn" aria-expanded="false" aria-controls="side">Filter</button></div>
       <div id="about"></div>
-      <div class="lib-tools"><div class="search"><label for="q" class="sr">Search scents</label><input id="q" type="search" placeholder="Search scents, e.g. musk, vanilla, oud&hellip;"></div>
-        <span class="muted small" id="count"></span></div>
-      <div class="scents" id="list"><p class="empty">Loading&hellip;</p></div>
-      <button class="btn ghost more" id="more" hidden>Show more scents</button>
+      <div class="grid snug" id="list"><p class="empty">Loading&hellip;</p></div>
+      <button class="btn ghost more" id="more" hidden>Show more</button>
       <p class="finenote" id="finenote" hidden></p>
     </div>
   </div>
@@ -133,13 +99,15 @@
 <script src="/app.js"></script>
 <script>
 (async () => {
-  await mountChrome('oils');
   const params = new URLSearchParams(location.search);
-  // With no section or search in the address, open on a picture card per oil type instead of a long list.
-  if (!params.get('section') && !params.get('q')) return showTypes();
+  // Searching lives in the header box. Old links that searched this page go to the search results.
+  if (params.get('q')) { location.replace('/search.html?q=' + encodeURIComponent(params.get('q'))); return; }
+  await mountChrome('oils');
+  // With no section in the address, open on a picture card per oil type instead of a long list.
+  if (!params.get('section')) return showTypes();
   // Inside an oil type the page is just that type: its title, the filters and the oils (no page banner).
   $('#lib').hidden = false; $('#oilhead').hidden = true; $('#lib').style.paddingTop = '24px';
-  let section = params.get('section') || 'incense', data = null, shown = 150, groups = [];
+  let section = params.get('section') || 'incense', data = null, shown = 48, groups = [];
   // Filters picked in the left bar: group key -> set of option keys. In the address as f=type:designer,who:men.
   let sel = {};
   (params.get('f') || '').split(',').filter(Boolean).forEach(p => { const [g, k] = p.split(':'); if (g && k) (sel[g] ||= new Set()).add(k); });
@@ -148,7 +116,6 @@
   if (oldFor === 'sale') (sel.price ||= new Set()).add('sale'); else if (oldFor) (sel.who ||= new Set()).add(oldFor);
   if (section === 'designer') { section = 'body'; (sel.type ||= new Set()).add('designer'); }
   if (section === 'sale') { section = 'incense'; (sel.price ||= new Set()).add('sale'); }
-  $('#q').value = params.get('q') || '';
   if (params.get('section') !== section || oldFor) sync();
 
   async function showTypes() {
@@ -186,8 +153,6 @@
     ['sweet', 'Sweet', /candy|sugar|cake|chocolate|caramel|honey|coffee|cookie|cream|praline|toffee/i],
     ['powder', 'Powdery', /powder|baby/i], ['champa', 'Nag champa', /champa/i],
   ].map(([k, label, re]) => [k, label, nameHas(re)]);
-  const CARRIER = ['abyssinian', 'aloe vera', 'amla', 'apricot', 'arnica', 'avocado', 'black seed', 'borage', 'calendula', 'camellia', 'castor', 'cbd', 'carrot', 'coconut', 'cranberry', 'emu', 'evening primrose', 'flax', 'grape seed', 'hemp', 'jojoba', 'argan', 'neem', 'olive', 'pomegranate', 'pumpkin', 'raspberry', 'rosehip', 'safflower', 'sesame', 'sunflower', 'sweet almond', 'vitamin e'];
-  const isCarrier = s => CARRIER.some(w => s.name.toLowerCase().includes(w));
   const FAMILY = [
     ['citrus', 'Citrus', /lemon|orange|grapefruit|bergamot|mandarin|tangerine|\blime\b|citronella/i],
     ['floral', 'Floral', /^rose$|jasmine|lavender|geranium|ylang|neroli|lilac|lotus|hyacinth|frangipani|chamomile|palmarosa|helichrysum/i],
@@ -217,7 +182,6 @@
     ];
     return [];
   }
-  const searchHit = (s, q) => !q || (s.name + ' ' + s.note).toLowerCase().includes(q);
   // Passes every ticked group except `skip` (used for the counts next to each option).
   const passes = (s, skip) => groups.every(g => g.k === skip || !sel[g.k]?.size || g.opts.some(([k, , test]) => sel[g.k].has(k) && test(s)));
   const activeCount = () => Object.values(sel).reduce((a, set) => a + set.size, 0);
@@ -225,26 +189,23 @@
   const whoOf = s => /men's\)|\(m\)/i.test(s.name) && !/women's/i.test(s.name) ? 'men' : /women's\)|\(w\)/i.test(s.name) ? 'women' : 'unisex';
 
   async function load() {
-    $('#list').innerHTML = '<p class="empty">Loading&hellip;</p>';
-    data = await api('/api/library?section=' + encodeURIComponent(section)); shown = page();
+    data = await api('/api/library?section=' + encodeURIComponent(section)); shown = 48;
     if (!data.section) { section = data.sections[0]?.key; if (section) return load(); }
     data.scents.forEach(s => { s.who = whoOf(s); });
     groups = groupsFor(section, data.scents);
     // Drop filters from the address that this type doesn't have.
     Object.keys(sel).forEach(g => { const grp = groups.find(x => x.k === g); if (!grp) delete sel[g]; else sel[g] = new Set([...sel[g]].filter(k => grp.opts.some(([ok]) => ok === k))); });
     const sec = data.sections.find(s => s.key === section);
-    $('#q').placeholder = section === 'essential' ? 'Search oils, e.g. castor, lavender, tea tree…' : section === 'body' ? 'Search scents, e.g. musk, vanilla, oud…' : 'Search scents, e.g. musk, vanilla, frankincense…';
-    $('#about').innerHTML = `<a class="backtypes" href="/oils.html">&larr; All oil types</a><h2 class="sec-title">${esc(sec.label)}</h2>` + `<p class="muted" style="margin:0 0 14px">${esc(sec.description)}</p>` + (section === 'essential' ? '' : `<p class="colornote">${section === 'body' ? 'Bottles and oil colors' : 'Bottle colors'} in the pictures are approximate.</p>`);
+    $('#about').innerHTML = `<a class="backtypes" href="/oils.html">&larr; All oil types</a><div class="sec-head"><h1>${esc(sec.label)}</h1><span class="muted small" id="count"></span></div>` + `<p class="muted" style="margin:0 0 14px">${esc(sec.description)}</p>` + (section === 'essential' ? '' : `<p class="colornote">${section === 'body' ? 'Bottles and oil colors' : 'Bottle colors'} in the pictures are approximate.</p>`);
     $('#finenote').textContent = section === 'body' ? disclaimer : ''; $('#finenote').hidden = section !== 'body';
     side(); draw();
   }
 
   // The left bar: only ways to narrow down this oil type (like a store's "Refine by"), with a count next to each option.
   function side() {
-    const q = $('#q').value.trim().toLowerCase();
     const chips = groups.flatMap(g => g.opts.filter(([k]) => sel[g.k]?.has(k)).map(([k, label]) => `<button class="chip" data-g="${g.k}" data-k="${esc(k)}" aria-label="Remove ${esc(label)}">${esc(label)} <span aria-hidden="true">&times;</span></button>`));
     const html = groups.map(g => {
-      const base = data.scents.filter(s => searchHit(s, q) && passes(s, g.k));
+      const base = data.scents.filter(s => passes(s, g.k));
       const opts = g.opts.map(([k, label, test]) => [k, label, base.filter(test).length]).filter(([k, , n]) => n || sel[g.k]?.has(k));
       if (!opts.length) return '';
       const limit = g.more && !openMore.has(g.k) ? g.more : opts.length;
@@ -253,7 +214,7 @@
         + (opts.length > limit ? `<button class="fmore" data-more="${g.k}">Show ${opts.length - limit} more</button>` : '') + '</div>';
     }).join('');
     $('#side').innerHTML = `<h2>Refine by</h2>` + (chips.length ? `<div class="chips">${chips.join('')}</div><button class="clearall" id="clearall">Clear all</button>` : '<p class="fnote">Tick any of these to narrow the list.</p>') + html;
-    const changed = () => { shown = page(); sync(); side(); draw(); };
+    const changed = () => { shown = 48; sync(); side(); draw(); };
     $$('#side input[data-g]').forEach(i => i.onchange = () => { const set = (sel[i.dataset.g] ||= new Set()); i.checked ? set.add(i.dataset.k) : set.delete(i.dataset.k); changed(); });
     $$('#side .chip').forEach(b => b.onclick = () => { sel[b.dataset.g]?.delete(b.dataset.k); changed(); });
     $$('#side [data-more]').forEach(b => b.onclick = () => { openMore.add(b.dataset.more); side(); });
@@ -266,43 +227,22 @@
 
   function sync() {
     const u = new URL(location); u.searchParams.set('section', section);
-    $('#q').value ? u.searchParams.set('q', $('#q').value) : u.searchParams.delete('q');
     const f = Object.entries(sel).flatMap(([g, set]) => [...set].map(k => g + ':' + k)).join(',');
     f ? u.searchParams.set('f', f) : u.searchParams.delete('f');
     u.searchParams.delete('for'); u.searchParams.delete('on'); u.searchParams.delete('sort');
     history.replaceState(null, '', u);
   }
 
-  // Every oil type shows as picture cards (each oil has a bottle photo).
-  function grid() { return ['incense', 'essential', 'body'].includes(section); }
-  function page() { return grid() ? 48 : 150; }
-
   function draw() {
-    const q = $('#q').value.trim().toLowerCase();
-    const list = data.scents.filter(s => searchHit(s, q) && passes(s));
-    $('#count').textContent = `${list.length} scent${list.length === 1 ? '' : 's'}`;
-    $('#list').className = grid() ? 'ogrid' : 'scents';
-    const sizes = (s, id, first) => `<label class="sr" for="${id}">Size for ${esc(s.name)}</label><select id="${id}">${s.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'} ${o === first ? 'selected' : ''}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : ' (out)'}</option>`).join('')}</select>`;
-    $('#list').innerHTML = list.length ? list.slice(0, shown).map(s => {
-      const id = 'sz' + s.options[0].id, first = s.options.find(o => o.in_stock);
-      // A card with the bottle picture, like a shop shelf.
-      if (grid()) return `<article class="ocard"><a class="oimg" href="/product.html?id=${s.options[0].id}" tabindex="-1" aria-hidden="true">${s.image ? `<img loading="lazy" src="${esc(s.image)}" width="640" height="640" alt="">` : ''}${s.part === 'sale' ? '<span class="saletag">Sale</span>' : ''}</a>
-        <div class="ob"><h3 class="nm"><a href="/product.html?id=${s.options[0].id}">${esc(s.name)}</a></h3>${s.note ? `<div class="nt">${esc(s.note)}</div>` : ''}${sizes(s, id, first)}
-        <button class="btn sm add" data-for="${id}" ${first ? '' : 'disabled'}>${first ? 'Add to cart' : 'Out of stock'}</button></div></article>`;
-      return `<div class="scent"><div class="sn">${s.image ? `<img loading="lazy" src="${esc(s.image)}" width="60" height="60" alt="${esc(s.name)}, 4 oz bottle">` : ''}<div><div class="nm">${esc(s.name)}${s.part === 'sale' ? ' <span class="saletag">Sale</span>' : ''}</div>${s.note ? `<div class="nt">${esc(s.note)}</div>` : ''}</div></div>
-        <div>${sizes(s, id, first)}</div>
-        <button class="btn sm add" data-for="${id}" ${first ? '' : 'disabled'}>${first ? 'Add' : 'Out'}</button></div>`;
-    }).join('') : `<p class="empty">No scents match${activeCount() ? ' these filters' : ' your search'}. ${activeCount() ? 'Try removing one, or call us.' : 'Call us. We may have it in the shop.'}</p>`;
+    const list = data.scents.filter(s => passes(s));
+    $('#count').textContent = `${list.length.toLocaleString()} ${section === 'essential' ? 'oil' : 'scent'}${list.length === 1 ? '' : 's'}`;
+    const items = list.slice(0, shown).map(oilItem);
+    $('#list').innerHTML = items.length ? items.map(productCard).join('') : '<p class="empty" style="grid-column:1/-1">No oils match these filters. Try removing one, or call us.</p>';
+    wireProducts($('#list'), items.flatMap(it => it.options));
     $('#more').hidden = list.length <= shown;
-    $$('#list .add').forEach(b => b.onclick = () => {
-      const id = +$('#' + b.dataset.for).value;
-      const s = data.scents.find(x => x.options.some(o => o.id === id)), o = s.options.find(o => o.id === id);
-      Cart.add(o.id); b.classList.add('added'); b.textContent = 'Added'; toast(`Added ${s.name} (${o.opt})`);
-    });
   }
 
-  let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(() => { shown = page(); sync(); side(); draw(); }, 150); };
-  $('#more').onclick = () => { shown += page() * 2; draw(); };
+  $('#more').onclick = () => { shown += 96; draw(); };
   load();
 })();
 </script>

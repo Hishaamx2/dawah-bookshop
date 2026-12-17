@@ -219,7 +219,7 @@ app.MapGet("/api/products", (HttpContext ctx, string? ids, string? oil) =>
     else if (oil is not null)
     {
         rows = new();
-        foreach (var key in oil.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(12))
+        foreach (var key in oil.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(200))
         {
             string lib, grp;
             if (long.TryParse(key, out var oilId))
@@ -315,7 +315,7 @@ app.MapGet("/api/search", (HttpContext ctx, string? q, int? limit) =>
 {
     var words = Search.Words(q ?? "");
     if (words.Length == 0) return Results.Json(new { products = Array.Empty<object>(), scents = Array.Empty<object>(), total_products = 0, total_scents = 0 });
-    var max = Math.Clamp(limit ?? 6, 1, 400);
+    var max = Math.Clamp(limit ?? 6, 1, 2000);
     var phrase = Search.Norm(q!);
     using var c = Db.Open();
     var cust = Auth.Customer(ctx, c);
@@ -326,7 +326,10 @@ app.MapGet("/api/search", (HttpContext ctx, string? q, int? limit) =>
         .GroupBy(p => p.Str("grp") == "" ? "p" + p.Long("id") : "g" + p.Str("grp"))
         .Select(g => (Rows: g.ToList(), Name: g.Key[0] == 'g' ? g.First().Str("grp") : g.First().Str("name")))
         .Select(x => (x.Rows, x.Name, Score: Search.Score(x.Name, $"{x.Name} {x.Rows[0].Str("category")} {x.Rows[0].Str("description")}", words, phrase)))
-        .Where(x => x.Score > 0).OrderByDescending(x => x.Score).ToList();
+        .Where(x => x.Score > 0)
+        // Searching for a whole section ("shea butter", "soap") puts that section ahead of oils that share the word.
+        .Select(x => (x.Rows, x.Name, Score: x.Score + ((" " + Search.Norm(x.Rows[0].Str("category")) + " ").Contains(" " + phrase + " ") ? 10 : 0)))
+        .OrderByDescending(x => x.Score).ToList();
     var scents = c.Rows("SELECT * FROM products WHERE active=1 AND library!='' AND " + Catalog.OilShown + " ORDER BY grp COLLATE NOCASE, opt_sort")
         .Where(p => Catalog.ShownSections.Contains(p.Str("library")))
         .GroupBy(p => (p.Str("library"), p.Str("grp")))
@@ -339,11 +342,12 @@ app.MapGet("/api/search", (HttpContext ctx, string? q, int? limit) =>
         products = products.Take(max).Select(x => new
         {
             id = x.Rows[0]["id"], name = x.Name, category = x.Rows[0]["category"], image = x.Rows.Select(r => r.Str("image")).FirstOrDefault(i => i != "") ?? "",
-            price_cents = x.Rows.Min(r => Pricing.UnitCents(r, cust is not null, disc)), sizes = x.Rows.Count,
+            price_cents = x.Rows.Min(r => Pricing.UnitCents(r, cust is not null, disc)), sizes = x.Rows.Count, score = x.Score,
         }),
         scents = scents.Take(max).Select(x => new
         {
-            name = x.Rows[0]["grp"], note = x.Rows[0]["note"], section = x.Rows[0]["library"], label = labels.GetValueOrDefault(x.Rows[0].Str("library")),
+            name = x.Rows[0]["grp"], note = x.Rows[0]["note"], section = x.Rows[0]["library"], label = labels.GetValueOrDefault(x.Rows[0].Str("library")), score = x.Score,
+            image = x.Rows.Select(r => r.Str("image")).FirstOrDefault(i => i != "") ?? Catalog.OilColorImage(x.Rows[0].Str("library"), x.Rows[0].Str("grp")),
             options = x.Rows.Select(p => new { id = p["id"], opt = p["opt"], price_cents = Pricing.UnitCents(p, cust is not null, disc), in_stock = p.Long("in_stock") == 1 }),
         }),
     });

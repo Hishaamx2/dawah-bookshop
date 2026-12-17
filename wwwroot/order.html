@@ -27,7 +27,7 @@
   let banner = '';
   if (o.status === 'pending_payment') banner = p.get('cancelled') ? '<div class="alert info">Payment was cancelled, so your order has not been placed yet. If you were charged, call us at ' + esc(cfg.shop.phone) + '.</div>' : '<div class="alert info">We\'re confirming your payment&hellip; refresh this page in a moment.</div>';
   else if (o.status === 'cancelled') banner = '<div class="alert err">This order was cancelled.</div>';
-  else if (p.get('new') || p.get('paid')) banner = `<div class="alert ok"><strong>Thank you, ${esc(o.name.split(' ')[0])}!</strong> Your order is in and our team has been notified. ${o.payment_status === 'paid' ? 'Payment received.' : o.payment_method === 'invoice' ? 'We\'ll bill you on your account terms.' : 'We\'ll reach out shortly to take payment.'}</div>`;
+  else if (p.get('new') || p.get('paid')) banner = `<div class="alert ok thanks"><strong>Thank you, ${esc(o.name.split(' ')[0])}!</strong> Your order is in and our team has been notified. ${o.payment_status === 'paid' ? 'Payment received.' : o.payment_method === 'invoice' ? 'We\'ll bill you on your account terms.' : 'We\'ll reach out shortly to take payment.'}</div>`;
   const dest = pickup ? `<p><strong>Pick up at</strong><br>${esc(cfg.shop.address)}</p>` : `<p><strong>Shipping to</strong><br>${esc(o.name)}<br>${esc(o.addr1)} ${esc(o.addr2)}<br>${esc(o.city)}, ${esc(o.state)} ${esc(o.zip)}</p>`;
   const track = o.tracking ? `<div class="alert ok"><strong>${esc(o.carrier)} tracking:</strong> <a href="${esc(o.track_url)}" target="_blank" rel="noopener">${esc(o.tracking)}</a></div>` : '';
   main.innerHTML = `${banner}<div class="panel">

@@ -184,9 +184,12 @@ function searchSuggest() {
       const r = await api('/api/search?limit=5&q=' + encodeURIComponent(q)).catch(() => null);
       if (!r || mine !== seq || input.value.trim() !== q) return;
       const prod = r.products.map(p => `<a role="option" href="/product.html?id=${p.id}">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<span class="ph"></span>'}<span><b>${esc(p.name)}</b><small>${esc(p.category)}</small></span><em>${p.sizes > 1 ? 'from ' : ''}${money(p.price_cents)}</em></a>`).join('');
-      const oils = r.scents.map(s => `<a role="option" href="/product.html?id=${s.options[0].id}"><span class="ph oil"></span><span><b>${esc(s.name)}</b><small>${esc(s.label)}</small></span><em>from ${money(Math.min(...s.options.map(o => o.price_cents)))}</em></a>`).join('');
+      const oils = r.scents.map(s => `<a role="option" href="/product.html?id=${s.options[0].id}">${s.image ? `<img src="${esc(s.image)}" alt="">` : '<span class="ph oil"></span>'}<span><b>${esc(s.name)}</b><small>${esc(s.label)}</small></span><em>from ${money(Math.min(...s.options.map(o => o.price_cents)))}</em></a>`).join('');
       const total = r.total_products + r.total_scents;
-      box.innerHTML = total ? (prod ? `<div class="sg-h">Shop</div>${prod}` : '') + (oils ? `<div class="sg-h">Oil Library</div>${oils}` : '')
+      // The better match goes first: "aloe vera" opens with the oil, not a soap that has aloe in it.
+      const groups = [prod && `<div class="sg-h">Shop</div>${prod}`, oils && `<div class="sg-h">Oil Library</div>${oils}`];
+      if (oils && prod && r.scents[0].score > r.products[0].score) groups.reverse();
+      box.innerHTML = total ? groups.filter(Boolean).join('')
           + `<a class="sg-all" role="option" href="/search.html?q=${encodeURIComponent(q)}">See all ${total} result${total === 1 ? '' : 's'} for &ldquo;${esc(q)}&rdquo; &rarr;</a>`
         : `<p class="sg-none">Nothing found for &ldquo;${esc(q)}&rdquo;. Call us, we may still have it.</p>`;
       box.hidden = false; input.setAttribute('aria-expanded', 'true');
@@ -221,6 +224,16 @@ function groupProducts(prods) {
   }
   items.forEach(it => it.options.sort((a, b) => a.opt_sort - b.opt_sort));
   return items;
+}
+// Oils from /api/library and /api/search as shop items, so they use the same product card as everything else.
+// Carrier oils are told apart by name (they also drive the Type filter in the Oil Library).
+const CARRIER = ['abyssinian', 'aloe vera', 'amla', 'apricot', 'arnica', 'avocado', 'black seed', 'borage', 'calendula', 'camellia', 'castor', 'cbd', 'carrot', 'coconut', 'cranberry', 'emu', 'evening primrose', 'flax', 'grape seed', 'hemp', 'jojoba', 'argan', 'neem', 'olive', 'pomegranate', 'pumpkin', 'raspberry', 'rosehip', 'safflower', 'sesame', 'sunflower', 'sweet almond', 'vitamin e'];
+const isCarrier = s => CARRIER.some(w => s.name.toLowerCase().includes(w));
+const OIL_KIND = { incense: 'Burning oil', sale: 'Burning oil', body: 'Body oil', designer: 'Designer-inspired' };
+function oilItem(s) {
+  const part = s.part || s.section, kind = OIL_KIND[part] || (isCarrier(s) ? 'Carrier oil' : 'Essential oil');
+  return { name: s.name, category: kind, note: s.note === kind ? '' : s.note, sale: part === 'sale', image: s.image,
+    options: s.options.map(o => ({ ...o, name: s.name, retail_cents: o.price_cents, no_price: o.price_cents <= 0, in_stock: o.in_stock && o.price_cents > 0 })) };
 }
 const fullName = p => p.opt ? `${p.name} (${p.opt})` : p.name;
 
@@ -354,13 +367,16 @@ function fillHours() {
 function updateBadge() {
   const now = Cart.count();
   for (const n of $$('#cartn, #cartn-m')) {
-    const was = +n.textContent, first = !n.dataset.ready;
-    n.textContent = now; n.dataset.ready = 1;
-    if (now > was && !first) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+    n.textContent = now;
   }
   // The phone cart shows only a count bubble, and only once something is in the cart.
   const m = $('#cartn-m'); if (m) m.hidden = !now;
-  const b = $('#cartbtn'); if (b) b.setAttribute('aria-label', now ? `Open cart, ${now} item${now === 1 ? '' : 's'}` : 'Open cart, empty');
+  const b = $('#cartbtn');
+  if (b) {
+    b.setAttribute('aria-label', now ? `Open cart, ${now} item${now === 1 ? '' : 's'}` : 'Open cart, empty');
+    // A red dot sits on the cart icon while there's something in it. It fades in with the first item and then stays still.
+    b.classList.toggle('has', now > 0);
+  }
   updateTotal();
 }
 // The running total beside the cart icon (desktop), worked out the same way as the cart drawer: deals and bundles
@@ -490,13 +506,19 @@ function productCard(it) {
   const inStock = it.options.some(o => o.in_stock);
   // No price yet: no "$0.00" on the card, and the button calls the shop instead of adding to the cart.
   const noPrice = it.options.every(o => o.no_price);
-  const pick = multi ? `<label class="sr" for="opt${p.id}">Size</label><select class="optsel" id="opt${p.id}">${it.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : o.no_price ? ' (call for price)' : ' (out)'}</option>`).join('')}</select>` : '';
-  return `<article class="card${it.image ? '' : ' nophoto'}">${it.best_seller ? '<span class="bsbadge">Best seller</span>' : ''}<a class="img" href="/product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${photo(it)}</a>
-    <div class="body"><div class="cat">${esc(it.category)}</div><h3><a href="/product.html?id=${p.id}">${esc(it.name)}</a></h3>${rating}
+  const pick = multi ? `<label class="sr" for="opt${p.id}">Size</label><select class="optsel" id="opt${p.id}">${it.options.map(o => `<option value="${o.id}" data-price="${o.no_price ? '' : money(o.price_cents)}" ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : o.no_price ? ' (call for price)' : ' (out)'}</option>`).join('')}</select>` : '';
+  return `<article class="card${it.image ? '' : ' nophoto'}">${it.best_seller || it.sale ? `<span class="bsbadge">${it.sale ? 'Sale' : 'Best seller'}</span>` : ''}<a class="img" href="/product.html?id=${p.id}" tabindex="-1" aria-hidden="true">${photo(it)}</a>
+    <div class="body"><div class="cat">${esc(it.category)}</div><h3><a href="/product.html?id=${p.id}">${esc(it.name)}</a></h3>${it.note ? `<div class="onote">${esc(it.note)}</div>` : ''}${rating}
     ${noPrice ? '' : `<div class="price">${price}</div>${deal ? `<div class="tags">${deal}</div>` : ''}`}
     <div class="buy">${noPrice ? '' : pick + `<span class="bprice">${price}</span>`}${heartBtn(it.options.map(o => o.id).join(','), it.name)}${inStock ? `<button class="btn sm" aria-label="Add ${esc(it.name)} to cart" title="Add to cart" data-add="${p.id}" data-multi="${multi ? 1 : ''}">${icon('cart')}${icon('check')}<span>Add to cart</span></button>`
       : noPrice ? `<a class="btn sm" href="tel:3232990335">Call for price</a>` : `<span class="badge grey">Out of stock</span>`}</div></div></article>`;
 }
+
+// Picking a size shows that size's price on the card ("from $3.00" becomes "$15.00").
+document.addEventListener('change', e => {
+  const price = e.target.matches?.('.card .optsel') && e.target.selectedOptions[0]?.dataset.price;
+  if (price) e.target.closest('.card').querySelector('.bprice').textContent = price;
+});
 
 // The product (size) a card's buttons act on: the chosen size when it has a dropdown.
 const buyId = buy => { const b = buy.querySelector('[data-add]'); return b.dataset.multi ? +buy.querySelector('.optsel').value : +b.dataset.add; };
@@ -565,6 +587,8 @@ function reviewForm(box, opts = {}) {
 // (Style 5, the all-cream card, is kept in Documents\Dawah-saves\save-5 if it's ever wanted.)
 document.documentElement.dataset.cs = '4';
 document.documentElement.dataset.bs = 'e';
+// Shop pages only: notes and choices are plain text there, while the staff pages keep their colored boxes.
+if (!location.pathname.startsWith('/admin')) document.documentElement.dataset.store = '';
 // Leftovers from the style trials on localhost.
 ['cardStyle', 'btnStyle', 'heartPlace', 'trialCorners', 'trialFont', 'trialPair'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
 

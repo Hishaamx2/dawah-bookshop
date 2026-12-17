@@ -9,63 +9,62 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <style>
-  .sform { display: flex; gap: 10px; max-width: 560px; margin-top: 14px; }
-  .sform .btn { flex: none; }
-  .rs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
-  .rs-head h2 { margin: 0; }
-  .scents { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
-  .scent { display: grid; grid-template-columns: 1fr 190px auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-  .scent:last-child { border-bottom: 0; }
-  .scent .nm { font-weight: 600; line-height: 1.3; } .scent .nt { font-size: .8rem; color: var(--muted); }
-  .scent .nt a { color: var(--muted); }
-  .scent select { padding: .45em .6em; font-size: .9rem; }
-  .scent .btn { padding: .5em .8em; min-width: 76px; }
-  .scent .btn.added { background: var(--green-d); border-color: var(--green-d); }
-  @media (max-width: 600px) { .scent { grid-template-columns: 1fr auto; } .scent > div:first-child { grid-column: 1 / -1; } }
+  #title { margin: 0 0 16px; font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+  /* All / Shop / Body oils ...: plain words with the gold line under the open one, like the header menu. */
+  .rtypes { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 18px; } .rtypes[hidden] { display: none; }
+  .rtypes button { padding: 5px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink); font: 600 .95rem var(--sans); cursor: pointer; }
+  .rtypes button:hover { color: var(--green); }
+  .rtypes button[aria-pressed="true"] { border-color: var(--gold); color: var(--green-d); }
+  .rtypes span { margin-left: 3px; color: var(--muted); font-weight: 400; font-size: .85rem; }
+  .more { display: block; margin: 20px auto 0; } .more[hidden] { display: none; }
 </style>
 </head>
 <body>
 <main id="main">
-<section class="pagehead"><div class="wrap">
+<section class="block" style="padding-top:32px"><div class="wrap">
   <h1 id="title">Search</h1>
-  <form class="sform" action="/search.html" role="search"><label for="sq" class="sr">Search the shop and Oil Library</label>
-    <input id="sq" name="q" type="search" placeholder="Search oils, shea, soap&hellip;"><button class="btn">Search</button></form>
+  <div class="rtypes" id="types" role="group" aria-label="Show" hidden></div>
+  <div class="grid snug" id="grid"></div>
+  <button class="btn ghost more" id="more" hidden>Show more</button>
+  <div id="note"></div>
 </div></section>
-<section class="block" style="padding-top:32px"><div class="wrap" id="results"></div></section>
 </main>
 <script src="/app.js"></script>
 <script>
 (async () => {
   await mountChrome('search');
   const q = (new URLSearchParams(location.search).get('q') || '').trim();
-  $('#sq').value = q;
-  if (!q) { $('#results').innerHTML = '<p class="empty">Type what you are looking for: a scent like <a href="/search.html?q=musk">musk</a>, or <a href="/search.html?q=shea%20butter">shea butter</a>, <a href="/search.html?q=black%20soap">black soap</a>, <a href="/search.html?q=sea%20moss">sea moss</a>.</p>'; return; }
+  if (!q) { $('#note').innerHTML = '<p class="empty">Type what you are looking for in the box at the top: a scent like <a href="/search.html?q=musk">musk</a>, or <a href="/search.html?q=shea%20butter">shea butter</a>, <a href="/search.html?q=black%20soap">black soap</a>, <a href="/search.html?q=sea%20moss">sea moss</a>.</p>'; return; }
   document.title = `${q} | Search | Dawah Bookshop`;
-  const [r, prods] = await Promise.all([api('/api/search?limit=300&q=' + encodeURIComponent(q)), Store.products()]);
-  const total = r.total_products + r.total_scents;
-  $('#title').textContent = total ? `${total} result${total === 1 ? '' : 's'} for “${q}”` : `No results for “${q}”`;
+  const [r, prods] = await Promise.all([api('/api/search?limit=2000&q=' + encodeURIComponent(q)), Store.products()]);
 
-  // Shop results as normal product cards, in the order the search ranked them.
-  const items = groupProducts(prods), byId = {};
-  items.forEach(it => it.options.forEach(o => byId[o.id] = it));
-  const shop = r.products.map(p => byId[p.id]).filter(Boolean);
-  let html = '';
-  if (shop.length) html += `<div class="rs-head"><h2>In the shop</h2><span class="muted small">${shop.length} product${shop.length === 1 ? '' : 's'}</span></div><div class="grid" id="grid">${shop.map(productCard).join('')}</div>`;
-  if (r.scents.length) html += `<div class="rs-head" style="margin-top:${shop.length ? '44px' : '0'}"><h2>In the Oil Library</h2><span class="muted small">${r.total_scents} scent${r.total_scents === 1 ? '' : 's'}${r.total_scents > r.scents.length ? `, showing the first ${r.scents.length}` : ''}</span></div>
-    <div class="scents" id="list">${r.scents.map(s => {
-      const id = 'sz' + s.options[0].id, first = s.options.find(o => o.in_stock);
-      return `<div class="scent"><div><div class="nm"><a href="/product.html?id=${s.options[0].id}" style="color:inherit">${esc(s.name)}</a></div><div class="nt"><a href="/oils.html?section=${esc(s.section)}">${esc(s.label)}</a>${s.note ? ' &middot; ' + esc(s.note) : ''}</div></div>
-        <div><label class="sr" for="${id}">Size for ${esc(s.name)}</label><select id="${id}">${s.options.map(o => `<option value="${o.id}" ${o.in_stock ? '' : 'disabled'} ${o === first ? 'selected' : ''}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : ' (out)'}</option>`).join('')}</select></div>
-        <button class="btn sm add" data-for="${id}" ${first ? '' : 'disabled'}>${first ? 'Add' : 'Out'}</button></div>`;
-    }).join('')}</div>`;
-  if (!total) html = `<div class="empty"><p>We couldn't find anything for “${esc(q)}” online. Try a shorter word, like one part of a scent name, or call the shop. We carry more in the store than we list here.</p>
+  // Shop products and oils together in one grid, best match first (on a tie the shop product goes first).
+  const byId = {};
+  groupProducts(prods).forEach(it => it.options.forEach(o => byId[o.id] = it));
+  const TYPE = { incense: 'Burning oils', sale: 'Burning oils', body: 'Body oils', designer: 'Body oils', essential: 'Essential & carrier oils' };
+  const items = [...r.products.filter(p => byId[p.id]).map(p => ({ ...byId[p.id], type: 'Shop', score: p.score })),
+    ...r.scents.map(s => ({ ...oilItem(s), type: TYPE[s.section], score: s.score }))].sort((a, b) => b.score - a.score);
+  $('#title').textContent = items.length ? `${items.length.toLocaleString()} result${items.length === 1 ? '' : 's'} for “${q}”` : `No results for “${q}”`;
+  if (!items.length) {
+    $('#note').innerHTML = `<div class="empty"><p>We couldn't find anything for “${esc(q)}” online. Try a shorter word, like one part of a scent name, or call the shop. We carry more in the store than we list here.</p>
     <p><a class="btn" href="/shop.html">Browse the shop</a> <a class="btn ghost" href="/oils.html">Browse the Oil Library</a></p></div>`;
-  $('#results').innerHTML = html;
-  if (shop.length) wireProducts($('#grid'), prods);
-  $$('#list .add').forEach(b => b.onclick = () => {
-    const id = +$('#' + b.dataset.for).value, s = r.scents.find(x => x.options.some(o => o.id === id)), o = s.options.find(o => o.id === id);
-    Cart.add(o.id); b.classList.add('added'); b.textContent = 'Added'; toast(`Added ${s.name} (${o.opt})`);
-  });
+    return;
+  }
+
+  let type = '', shown = 48;
+  const types = ['Shop', 'Body oils', 'Burning oils', 'Essential & carrier oils'].filter(t => items.some(it => it.type === t));
+  function draw() {
+    const list = items.filter(it => !type || it.type === type), now = list.slice(0, shown);
+    // A handful of results needs no sorting into kinds.
+    $('#types').hidden = types.length < 2 || items.length < 9;
+    $('#types').innerHTML = ['', ...types].map(t => `<button type="button" data-t="${esc(t)}" aria-pressed="${t === type}">${esc(t || 'All')} <span>${items.filter(it => !t || it.type === t).length.toLocaleString()}</span></button>`).join('');
+    $$('#types button').forEach(b => b.onclick = () => { type = b.dataset.t; shown = 48; draw(); $('#types [aria-pressed="true"]').focus(); });
+    $('#grid').innerHTML = now.map(productCard).join('');
+    wireProducts($('#grid'), now.flatMap(it => it.options));
+    $('#more').hidden = list.length <= shown;
+  }
+  $('#more').onclick = () => { shown += 96; draw(); };
+  draw();
 })();
 </script>
 </body>

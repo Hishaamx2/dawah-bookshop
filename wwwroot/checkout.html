@@ -10,12 +10,17 @@
 <style>.co { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: start; } .co aside { position: sticky; top: 90px; }
   /* Phones: one column, summary and Place order after the form, not stuck over it. */
   .coitem { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .coitem img, .coitem .noimg { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; background: var(--sand); }
-  .coitem .nm { font-weight: 600; line-height: 1.3; } .cohead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .coitem img, .coitem .noimg { width: 56px; height: 56px; object-fit: cover; background: var(--sand); }
+  .coitem .nm { display: block; font-weight: 600; line-height: 1.3; } .cohead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .cohead button { background: none; border: 0; padding: 0; color: var(--green); font-weight: 600; text-decoration: underline; cursor: pointer; }
+  /* The form sits straight on the page: a heading, the fields, and a thin line between the steps. Only the order summary is a box. */
+  .costep { padding: 0 0 26px; } .costep + .costep { padding-top: 26px; border-top: 1px solid var(--line); }
+  .costep h2, .co aside h2 { margin: 0 0 14px; font-size: 1.4rem; } .costep > .field:last-child { margin-bottom: 0; } #mitems .coitem:last-child { border-bottom: 0; padding-bottom: 0; }
+  .costep .cohead { margin-bottom: 14px; flex-wrap: wrap; gap: 4px 16px; } .costep .cohead h2 { margin: 0; } .cohead .small { margin: 0; color: var(--muted); }
+  .co aside { background: #fffdf8; box-shadow: none; }
   #mitems { display: none; }
   /* Phones: one column, summary and Place order after the form, not stuck over it. The items show at the top instead. */
-  @media (max-width: 880px) { .co { grid-template-columns: 1fr; } .co aside { position: static; } #mitems { display: block; } .co aside .colines { display: none; } }</style>
+  @media (max-width: 880px) { .co { grid-template-columns: 1fr; } .co aside { position: static; } #mitems { display: block; padding-top: 0; } #mitems + .costep { padding-top: 26px; border-top: 1px solid var(--line); } .co aside .colines { display: none; } }</style>
 </head>
 <body>
 <section class="block" style="padding-top:32px" id="main"><div class="wrap">
@@ -23,19 +28,18 @@
   <div id="empty" class="empty" hidden><p>Your cart is empty.</p><a class="btn" href="/shop.html">Browse the shop</a></div>
   <form id="f" class="co" novalidate hidden>
     <div>
-      <div class="panel" id="mitems" style="margin-bottom:20px"></div>
-      <div class="panel" style="margin-bottom:20px">
-        <div id="wsnote"></div>
-        <h2>Contact</h2>
+      <div class="costep" id="mitems"></div>
+      <div class="costep">
+        <div class="cohead"><h2>Contact</h2><p class="small" id="wsnote"></p></div>
         <div class="row"><div class="field"><label for="name">Full name</label><input id="name" autocomplete="name" required></div>
           <div class="field"><label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" required></div></div>
         <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
       </div>
-      <div class="panel" style="margin-bottom:20px">
+      <div class="costep">
         <h2>Delivery</h2>
         <label class="choice" id="shipChoice"><input type="radio" name="mode" value="ship" checked><span><strong>Ship it to me</strong><span class="small muted">USPS or UPS, anywhere in the U.S.</span></span></label>
         <label class="choice" id="pickupChoice"><input type="radio" name="mode" value="pickup"><span><strong>Pick up at the shop (free)</strong><span class="small muted">4801 Crenshaw Blvd, Los Angeles. We'll let you know when it's ready.</span></span></label>
-        <div id="addr" style="margin-top:14px">
+        <div id="addr" style="margin-top:18px">
           <div class="field"><label for="addr1">Street address</label><input id="addr1" autocomplete="address-line1"></div>
           <div class="field"><label for="addr2">Apt, suite, etc. (optional)</label><input id="addr2" autocomplete="address-line2"></div>
           <div class="row3"><div class="field"><label for="city">City</label><input id="city" autocomplete="address-level2"></div>
@@ -46,9 +50,9 @@
           <p class="small muted" id="zipfirst" style="margin:0 0 6px">Enter your ZIP code to see shipping prices.</p>
           <div id="shipchoices" hidden></div>
         </div>
-        <div class="field"><label for="notes">Order notes (optional)</label><textarea id="notes" rows="2" placeholder="Gate code, gift note, scent preferences&hellip;"></textarea></div>
+        <div class="field" style="margin-top:18px"><label for="notes">Order notes (optional)</label><textarea id="notes" rows="2" placeholder="Gate code, gift note, scent preferences&hellip;"></textarea></div>
       </div>
-      <div class="panel" id="paypanel">
+      <div class="costep" id="paypanel">
         <h2>Payment</h2><div id="paychoices"></div>
       </div>
     </div>
@@ -67,17 +71,17 @@
   f.hidden = false;
   const c = cfg.customer;
   if (c) {
-    $('#wsnote').innerHTML = `<div class="alert ok">Wholesale order for <strong>${esc(c.business_name)}</strong>.${c.tax_exempt ? ' Sales tax exempt (resale).' : ''}</div>`;
+    $('#wsnote').innerHTML = `Wholesale order for <strong>${esc(c.business_name)}</strong>.${c.tax_exempt ? ' Sales tax exempt (resale).' : ''}`;
     Object.entries({ name: c.contact_name, phone: c.phone, email: c.email, addr1: c.addr1, addr2: c.addr2, city: c.city, state: c.state, zip: c.zip }).forEach(([k, v]) => $('#' + k).value = v || '');
   } else if (cfg.member) {
     // A signed-in shopper: their saved details, and the order goes into their account's order history.
     const { member: m } = await api('/api/account').catch(() => ({}));
     if (m) {
-      $('#wsnote').innerHTML = `<div class="alert ok">Signed in as <strong>${esc(m.name)}</strong>. This order will show in <a href="/account.html">your account</a>.</div>`;
+      $('#wsnote').innerHTML = `Signed in as <strong>${esc(m.name)}</strong>. This order will show in <a href="/account.html">your account</a>.`;
       Object.entries({ name: m.name, phone: m.phone, email: m.email, addr1: m.addr1, addr2: m.addr2, city: m.city, state: m.state, zip: m.zip }).forEach(([k, v]) => { if (v && !$('#' + k).value) $('#' + k).value = v; });
     }
   } else {
-    $('#wsnote').innerHTML = `<div class="alert info">Have an account? <a href="/account.html?next=/checkout.html">Sign in</a> to fill in your details. Or just continue as a guest.</div>`;
+    $('#wsnote').innerHTML = `Have an account? <a href="/account.html?next=/checkout.html">Sign in</a>, or just continue as a guest.`;
   }
   const CARRIER_NOTE = { usps: 'We pack your order and send it with the U.S. Postal Service.', ups: 'We pack your order and send it with UPS, usually 1&ndash;5 business days.' };
   const carriers = cfg.ship_carriers || [];
@@ -93,13 +97,15 @@
   const fresh = Cart.items().map(i => inCart[i.id]).filter(p => p?.pickup_only);
   if (fresh.length && cfg.pickup_enabled) {
     $$('[name=mode]').forEach(r => { r.checked = r.value === 'pickup'; r.disabled = r.value !== 'pickup'; });
-    $('#shipChoice').insertAdjacentHTML('beforebegin', `<div class="alert info small">Your cart has fresh items that are pickup only (${fresh.map(p => esc(p.name + (p.opt ? ' (' + p.opt + ')' : ''))).join(', ')}), so this order is for pickup at the shop.</div>`);
+    const names = fresh.map(p => esc(p.name + (p.opt ? ' (' + p.opt + ')' : ''))), last = names.pop();
+    $('#shipChoice').classList.add('off');
+    $('#shipChoice .muted').innerHTML = `Not for this order. ${names.length ? names.join(', ') + ' and ' : ''}${last} ${names.length ? 'are' : 'is'} fresh, so it’s pickup only.`;
   }
   const pays = [];
   if (cfg.card_payments) pays.push(['card', 'Pay by card', 'You will be taken to our secure payment page (Stripe).']);
   else pays.push(['later', 'Pay when we confirm', 'We\'ll call or text you to take payment, or you can pay in person on pickup. Your order is saved right away.']);
   if (c?.net_terms) pays.push(['invoice', 'Invoice (net terms)', 'Billed on your approved wholesale terms.']);
-  $('#paychoices').innerHTML = pays.map(([v, t, d], i) => `<label class="choice"><input type="radio" name="pay" value="${v}" ${i === 0 ? 'checked' : ''}><span><strong>${t}</strong><span class="small muted">${d}</span></span></label>`).join('');
+  $('#paychoices').innerHTML = pays.map(([v, t, d], i) => `<label class="choice${pays.length === 1 ? ' only' : ''}"><input type="radio" name="pay" value="${v}" ${i === 0 ? 'checked' : ''}><span><strong>${t}</strong><span class="small muted">${d}</span></span></label>`).join('');
   $('#fine').textContent = cfg.card_payments ? 'Card details are handled by Stripe and never touch our server.' : '';
   $('#paymarks').innerHTML = payMarks(cfg);
 

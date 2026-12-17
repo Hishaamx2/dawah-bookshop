@@ -35,7 +35,7 @@
   if (!p) {
     // An oil we don't list any more: show what we have close to it.
     const extra = (await Store.lookup([id]))[id];
-    if (extra?.library) { location.replace(`/oils.html?section=${extra.library}&q=${encodeURIComponent(extra.grp)}`); return; }
+    if (extra?.library) { location.replace('/search.html?q=' + encodeURIComponent(extra.grp)); return; }
     $('#pdp').innerHTML = '<div class="empty"><p>This product isn’t available right now.</p><a class="btn" href="/shop.html">Back to the shop</a></div>'; return;
   }
   // All sizes of this product (just itself when it has none).
