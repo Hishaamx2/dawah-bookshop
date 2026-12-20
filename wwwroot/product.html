@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Product | Dawah Bookshop</title>
-<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#103f30">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
@@ -59,49 +59,49 @@
     `<a class="famchip" href="/product.html?id=${x.id}"${x.id === p.id ? ' aria-current="page"' : ''}>${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : ''}<span>${esc(x.variant || x.name)}</span></a>`).join('')}</div></div>` : '';
   let qty = 1;
   // Save for later (the heart): covers every size of this product.
-  const saveBtn = `<button type="button" class="btn ghost heartbtn" data-heart="${opts.map(o => o.id).join(',')}" aria-pressed="false">${icon('heart')}<span class="lbl">Save</span></button>`;
+  const saveBtn = `<button type="button" class="heartbtn" data-heart="${opts.map(o => o.id).join(',')}" aria-pressed="false">${icon('heart')}<span class="lbl">Save</span></button>`;
+  // The magnifying glass (or a tap on the photo) opens the photo big; a tap anywhere or Esc closes it.
+  const zoom = document.createElement('dialog');
+  zoom.className = 'zoom'; zoom.setAttribute('aria-label', name);
+  zoom.innerHTML = `<button type="button" aria-label="Close photo">&times;</button><img alt="">`;
+  zoom.onclick = () => zoom.close();
+  document.body.append(zoom);
   const render = () => {
     const wholesale = p.retail_cents !== p.price_cents;
     $('#pdp').innerHTML = `
     <nav class="crumbs" aria-label="Breadcrumb"><a href="${root[0]}">${root[1]}</a> / <a href="${catUrl}">${esc(p.category)}</a> / ${esc(name)}</nav>
-    <div class="pdp"><div class="photo">${p.image ? `<img src="${esc(p.image)}" alt="${esc(name)}">` : photo(p)}</div>
-    <div><div class="eyebrow">${esc(p.category)}${p.best_seller ? ' <span class="badge red">Best seller</span>' : ''}</div><h1 style="font-size:clamp(1.9rem,4vw,2.6rem)">${esc(name)}</h1>${isOil && p.note ? `<p class="muted" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}
-      ${p.rating_count ? `<a href="#reviews" class="rating" style="text-decoration:none">${stars(p.rating_avg)} <span>${p.rating_avg} &middot; ${p.rating_count} review${p.rating_count > 1 ? 's' : ''}</span></a>` : '<a href="#reviews" class="small">Be the first to review this</a>'}
-      <p class="price" style="font-size:1.7rem;margin:14px 0 4px">${money(p.price_cents)}${wholesale ? `<s>${money(p.retail_cents)}</s> <span class="badge gold">Wholesale price</span>` : ''}</p>
-      ${p.bundle_qty > 1 ? `<p class="deal" style="font-size:.95rem">Deal: ${p.bundle_qty} for ${money(p.bundle_cents)}, applied automatically in your cart</p>` : ''}
-      ${p.tier_qty > 1 && p.tier_cents ? `<p class="deal" style="font-size:.95rem">Buy ${p.tier_qty} or more, mix and match: ${money(p.tier_cents)} each, applied automatically in your cart</p>` : ''}
+    <div class="pdp"><div class="photo">${p.image ? `<button type="button" id="zoom" aria-label="See the photo bigger"><img src="${esc(p.image)}" alt="${esc(name)}"><span>${icon('search')}</span></button>` : photo(p)}</div>
+    <div><div class="eyebrow">${esc(p.category)}${p.best_seller ? ' <span class="best">Best seller</span>' : ''}</div><h1 style="font-size:clamp(1.9rem,4vw,2.6rem)">${esc(name)}</h1>${isOil && p.note ? `<p class="muted" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}
+      ${p.rating_count ? `<a href="#reviews" class="rating" style="text-decoration:none">${stars(p.rating_avg)} <span>${p.rating_avg} &middot; ${p.rating_count} review${p.rating_count > 1 ? 's' : ''}</span></a>` : ''}
+      <p class="price">${p.no_price ? 'Call for price' : money(p.price_cents)}${wholesale ? `<s>${money(p.retail_cents)}</s> <span class="badge gold">Wholesale price</span>` : ''}</p>
+      ${p.bundle_qty > 1 ? `<p class="deal">${p.bundle_qty} for ${money(p.bundle_cents)}, applied in your cart</p>` : ''}
+      ${p.tier_qty > 1 && p.tier_cents ? `<p class="deal">${money(p.tier_cents)} each when you buy ${p.tier_qty} or more. Mix and match.</p>` : ''}
       ${famHtml()}
-      ${opts.length > 1 ? `<div class="sizes" role="group" aria-label="Size">${opts.map(o => `<button class="chip" data-opt="${o.id}" aria-pressed="${o.id === p.id}" ${o.in_stock || o.no_price ? '' : 'disabled'}>${esc(o.opt)}<small>${money(o.price_cents)}</small></button>`).join('')}</div>` : ''}
+      ${opts.length > 1 ? `<div class="sizehead">Choose a size</div><div class="sizes" role="group" aria-label="Size">${opts.map(o => `<button class="chip" data-opt="${o.id}" aria-pressed="${o.id === p.id}" ${o.in_stock || o.no_price ? '' : 'disabled'}>${esc(o.opt)}<small>${o.no_price ? 'Call' : money(o.price_cents)}</small></button>`).join('')}</div>` : ''}
       ${p.in_stock ? `<div class="qtyrow"><div class="stepper" aria-label="Quantity"><button id="qm" aria-label="Fewer">&minus;</button><input class="qin" id="qv" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="${qty}" aria-label="Quantity"><button id="qp" aria-label="More">+</button></div>
-        <button class="btn" id="add">Add to cart</button><button class="btn ghost" id="buy">Buy now</button>${saveBtn}</div>` : (p.no_price ? '<p><span class="badge grey">Call for price</span> <a href="tel:3232990335">(323) 299-0335</a></p>' : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>') + saveBtn}
+        <button class="btn" id="add">Add to cart</button><button class="btn" id="buy">Buy now</button>${saveBtn}</div>` : (p.no_price ? `<p><a class="btn" id="call" href="tel:${esc(tel(phone))}">Call ${esc(phone)}</a></p>` : '<p><span class="badge grey">Out of stock</span> <a href="/contact.html">Ask us when it’s back</a></p>') + saveBtn}
       ${paras(p.description)}
       ${isOil && p.library !== 'essential' ? '<p class="small muted">The picture shows our bottle styles. You get one bottle in the size you pick, and the oil color may vary.</p>' : ''}
       <ul class="perks">
         ${p.pickup_only ? `<li>${icon('store')}<span><strong>Pickup only.</strong> This is a fresh item, so we don't ship it. Choose pickup at checkout.</span></li>`
           : `<li>${icon('truck')}<span><strong>Ships with USPS or UPS</strong>, packed by our team in Los Angeles.</span></li>`}
-        <li>${icon('store')}<span><strong>Free pickup</strong> at 4801 Crenshaw Blvd during store hours.</span></li>
+        <li>${icon('store')}<span><strong>Free pickup</strong> at 4801 Crenshaw Blvd. <a href="/contact.html">See hours</a></span></li>
         <li>${icon('box')}<span><strong>Buying for a shop?</strong> <a href="/wholesale.html">Wholesale pricing</a> for approved accounts.</span></li>
-      </ul>
-      <h2 class="dtitle">Details</h2>
-      <dl class="details">
-        <dt>Section</dt><dd><a href="${catUrl}">${esc(p.category)}</a></dd>
-        ${opts.length > 1 ? `<dt>Sizes</dt><dd>${opts.map(o => `${esc(o.opt)} (${money(o.price_cents)})`).join(', ')}</dd>` : p.opt ? `<dt>Size</dt><dd>${esc(p.opt)}</dd>` : ''}
-        ${p.tier_qty > 1 && p.tier_cents ? `<dt>Deal</dt><dd>${money(p.tier_cents)} each when you buy ${p.tier_qty} or more. Mix with others at the same price.</dd>` : ''}
-        <dt>Delivery</dt><dd>${p.pickup_only ? 'Store pickup only' : 'Ships nationwide, or free store pickup'}</dd>
-        <dt>Questions</dt><dd>Call <a href="tel:${esc(tel(phone))}">${esc(phone)}</a> or <a href="/contact.html">send us a message</a></dd>
-        <dt>Item no.</dt><dd>${p.id}</dd>
-      </dl></div></div>`;
+        <li>${icon('phone')}<span><strong>Questions?</strong> Call <a href="tel:${esc(tel(phone))}">${esc(phone)}</a> or <a href="/contact.html">send us a message</a>.</span></li>
+      </ul></div></div>`;
     syncHearts();
+    if ($('#zoom')) $('#zoom').onclick = () => { const i = $('img', zoom); i.src = p.image; i.alt = name; zoom.showModal(); };
     $$('[data-opt]').forEach(b => b.onclick = () => { p = opts.find(o => o.id === +b.dataset.opt); history.replaceState(null, '', '?id=' + p.id); render(); });
     if (p.in_stock) {
-      const show = () => $('#qv').value = qty;
+      const show = () => { $('#qv').value = qty; $('#qm').disabled = qty < 2; };
+      show();
       $('#qm').onclick = () => { qty = Math.max(1, qty - 1); show(); };
       $('#qp').onclick = () => { if (qty >= Cart.max) return maxNote(); qty++; show(); };
       // The number can be typed too (handy for wholesale orders of 24 or 48).
       const qv = $('#qv');
       qv.onfocus = () => qv.select();
       qv.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); qv.blur(); } };
-      qv.onchange = () => { const n = readQty(qv, qty, 1); if (n !== null) qty = n; };
+      qv.onchange = () => { const n = readQty(qv, qty, 1); if (n !== null) qty = n; $('#qm').disabled = qty < 2; };
       $('#add').onclick = () => { Cart.add(p.id, qty); toast(`Added ${qty} × ${fullName(p)}`); };
       $('#buy').onclick = () => { Cart.add(p.id, qty); location.href = '/checkout.html'; };
     }
@@ -111,17 +111,21 @@
   // reviews (shown for the size first opened; reviews are left per item bought)
   const r = await api('/api/reviews?product_id=' + p.id);
   $('#reviews').hidden = false;
-  $('#rsum').innerHTML = r.count ? `<span class="big">${r.avg}</span><span>${stars(r.avg)}<br><span class="small muted">${r.count} review${r.count > 1 ? 's' : ''}</span></span>` : '<span class="muted">No reviews yet. Bought this from us? Tell other customers what you think.</span>';
+  // No reviews yet: one quiet line at the bottom of the page instead of a big empty section.
+  if (!r.count) { $('#reviews').className = 'block noreviews'; $('#main').append($('#reviews')); $('#writebtn').className = 'linkbtn'; }
+  $('#rsum').innerHTML = r.count ? `<span class="big">${r.avg}</span><span>${stars(r.avg)}<br><span class="small muted">${r.count} review${r.count > 1 ? 's' : ''}</span></span>` : '<span class="muted">No reviews yet. Bought this from us?</span>';
   $('#rlist').innerHTML = r.reviews.map(reviewCard).join('');
   $('#writebtn').onclick = () => { const b = $('#rformbox'); b.hidden = false; reviewForm(b, { product_id: p.id, title: `Review ${name}` }); $('#writebtn').hidden = true; b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 
   // related: other items in the same category
   // (one per line, and none from this product's own line: those are in the chips above)
-  const rel = isOil ? [] : groupProducts(prods).filter(x => x.category === p.category && !x.options.some(o => o.id === p.id) && !(p.family && x.family === p.family))
-    .filter((x, i, a) => !x.family || a.findIndex(y => y.family === x.family) === i).slice(0, 4);
+  // Oils get other oils of the same type, closest scent first; the server picks them (Catalog.Like).
+  const relOils = isOil ? await api('/api/products?like=' + p.id).catch(() => []) : [];
+  const rel = isOil ? groupProducts(relOils) : groupProducts(prods).filter(x => x.category === p.category && !x.options.some(o => o.id === p.id) && !(p.family && x.family === p.family))
+    .filter((x, i, a) => !x.family || a.findIndex(y => y.family === x.family) === i).slice(0, 5);
   if (rel.length) {
-    $('#related').hidden = false; $('#catlink').href = '/shop.html?cat=' + encodeURIComponent(p.category);
-    $('#rel').innerHTML = rel.map(productCard).join(''); wireProducts($('#rel'), prods);
+    $('#related').hidden = false; $('#catlink').href = catUrl;
+    $('#rel').innerHTML = rel.map(productCard).join(''); wireProducts($('#rel'), isOil ? relOils : prods);
   }
 
   // structured data for search engines (only our own reviews count toward the rating)

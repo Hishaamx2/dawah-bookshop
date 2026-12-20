@@ -205,9 +205,11 @@ app.MapGet("/api/config", (HttpContext ctx) =>
 
 // Main shop products (not the Oil Library), or specific ids (any kind) for the cart: ?ids=1,2,3
 // or every size of some oils, given as any size's id or section:name, split by "|": ?oil=1548  ?oil=body:Egyptian Musk|incense:Nag Champa
-app.MapGet("/api/products", (HttpContext ctx, string? ids, string? oil) =>
+// or the oils to show under an oil's page ("You may also like"), by its id: ?like=1548
+app.MapGet("/api/products", (HttpContext ctx, string? ids, string? oil, long? like) =>
 {
     using var c = Db.Open();
+    if (like is { } oilPage) oil = string.Join('|', Catalog.Like(c, oilPage));
     var cust = Auth.Customer(ctx, c);
     var disc = Pricing.Discount(Settings.All(c));
     List<Dictionary<string, object?>> rows;
@@ -1255,7 +1257,7 @@ static class Orders
             EmailHtml.P($"Good news, {o.Str("name").Split(' ')[0]}. Order DB-{1000 + id} shipped with {o.Str("carrier")}.")
             + EmailHtml.Table(new[] { ("Carrier", o.Str("carrier"), false), ("Tracking number", o.Str("tracking"), true) })
             + EmailHtml.Button("Track your package", TrackUrl(o))
-            + (link == "" ? "" : $"<p style=\"margin:0 0 12px\"><a href=\"{System.Net.WebUtility.HtmlEncode(link)}\" style=\"color:#156b35\">View your order</a></p>")
+            + (link == "" ? "" : $"<p style=\"margin:0 0 12px\"><a href=\"{System.Net.WebUtility.HtmlEncode(link)}\" style=\"color:#103f30\">View your order</a></p>")
             + EmailHtml.P($"Thank you for shopping with us. Questions? Call {s["shop_phone"]}."));
         Mail.Send(o.Str("email"), $"Your order DB-{1000 + id} has shipped",
             $"Good news, {o.Str("name")}. Your order shipped with {o.Str("carrier")}.\n\nTracking number: {o.Str("tracking")}\nTrack it: {TrackUrl(o)}\n" + (link == "" ? "" : $"Your order: {link}\n") + "\nDawah Bookshop", html);
@@ -1271,7 +1273,7 @@ static class Orders
         if (which != "shipped") return CustomerOrderHtml(c, o, s, $"DB-{1000 + o.Long("id")}", link);
         return EmailHtml.Page(s, "Your order is on its way", EmailHtml.P($"Good news, {o.Str("name").Split(' ')[0]}. Order DB-{1000 + o.Long("id")} shipped with UPS.")
             + EmailHtml.Table(new[] { ("Carrier", "UPS", false), ("Tracking number", "1Z999AA10123456784", true) }) + EmailHtml.Button("Track your package", "https://www.ups.com/track?tracknum=1Z999AA10123456784")
-            + $"<p style=\"margin:0 0 12px\"><a href=\"{System.Net.WebUtility.HtmlEncode(link)}\" style=\"color:#156b35\">View your order</a></p>");
+            + $"<p style=\"margin:0 0 12px\"><a href=\"{System.Net.WebUtility.HtmlEncode(link)}\" style=\"color:#103f30\">View your order</a></p>");
     }
 
     public static string TrackUrl(Dictionary<string, object?> o)

@@ -118,7 +118,7 @@ public static class EmailHtml
     public const string Hours = "Mon–Thu 10–6 · Fri 10–1, 2:15–6 · Sat 10–3";
 
     public static string Button(string text, string url) =>
-        $"""<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:#156b35;border-radius:4px"><a href="{E(url)}" style="display:inline-block;padding:12px 22px;color:#ffffff;font-weight:700;text-decoration:none;font-family:Arial,sans-serif;font-size:15px">{E(text)}</a></td></tr></table>""";
+        $"""<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:#103f30;border-radius:4px"><a href="{E(url)}" style="display:inline-block;padding:12px 22px;color:#ffffff;font-weight:700;text-decoration:none;font-family:Arial,sans-serif;font-size:15px">{E(text)}</a></td></tr></table>""";
 
     // rows: (left, right, bold)
     public static string Table(IEnumerable<(string Left, string Right, bool Bold)> rows) =>
@@ -135,13 +135,13 @@ public static class EmailHtml
             <!doctype html><html><body style="margin:0;padding:0;background:#faf7f0">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf7f0"><tr><td align="center" style="padding:24px 12px">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #e2d8c2;border-radius:4px">
-              <tr><td style="padding:18px 24px;border-bottom:3px solid #f2bd1d">{logo}<span style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:#0d4022;vertical-align:middle">{E(s["shop_name"])}</span></td></tr>
+              <tr><td style="padding:18px 24px;border-bottom:3px solid #f2bd1d">{logo}<span style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:#103f30;vertical-align:middle">{E(s["shop_name"])}</span></td></tr>
               <tr><td style="padding:26px 24px 8px;font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#1c1a15">
                 <h1 style="font-family:Georgia,serif;font-size:24px;font-weight:600;margin:0 0 12px;color:#1c1a15">{E(heading)}</h1>
                 {bodyHtml}
               </td></tr>
               <tr><td style="padding:18px 24px 22px;border-top:1px solid #e2d8c2;font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a6555">
-                <strong style="color:#1c1a15">{E(s["shop_name"])}</strong><br>{E(s["shop_address"])}<br>{E(s["shop_phone"])}{(url == "" ? "" : $" · <a href=\"{E(url)}\" style=\"color:#156b35\">{E(url.Replace("https://", "").Replace("http://", ""))}</a>")}<br>{Hours}
+                <strong style="color:#1c1a15">{E(s["shop_name"])}</strong><br>{E(s["shop_address"])}<br>{E(s["shop_phone"])}{(url == "" ? "" : $" · <a href=\"{E(url)}\" style=\"color:#103f30\">{E(url.Replace("https://", "").Replace("http://", ""))}</a>")}<br>{Hours}
               </td></tr>
             </table></td></tr></table></body></html>
             """;
@@ -248,7 +248,7 @@ public static class Pricing
             var label = p.Str("opt") == "" ? p.Str("name") : $"{p.Str("name")} ({p.Str("opt")})";
             if (p.Long("pickup_only") == 1) pickupOnly.Add(label);
             var (sl, sw, sh) = Shipping.Size(p); pack.Add(new(sl, sw, sh, qty));
-            lines.Add(new() { ["id"] = p["id"], ["name"] = label, ["image"] = p["image"], ["qty"] = qty, ["line_cents"] = total, ["weight_oz"] = p["weight_oz"] });
+            lines.Add(new() { ["id"] = p["id"], ["name"] = label, ["image"] = p.Str("image") != "" ? p.Str("image") : Catalog.OilColorImage(p.Str("library"), p.Str("grp")), ["qty"] = qty, ["line_cents"] = total, ["weight_oz"] = p["weight_oz"] });
         }
         if (lines.Count == 0) return Err("Your cart is empty.");
         if (wholesale && sub < long.Parse(s["wholesale_min_cents"]))

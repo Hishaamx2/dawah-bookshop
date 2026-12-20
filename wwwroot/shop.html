@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shop | Dawah Bookshop</title>
 <meta name="description" content="Shop shea butter, black soap, bitters, sea moss, honey, body care, incense and more from Dawah Bookshop on Crenshaw Blvd in Los Angeles. Ships nationwide, with free store pickup.">
-<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#103f30">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
@@ -13,11 +13,7 @@
 <section class="block" style="padding-top:32px" id="main"><div class="wrap">
   <div id="wsbanner"></div>
   <div class="section-head"><h1 id="title" style="font-size:2.2rem;margin:0">Shop</h1></div>
-  <div class="oilstrip">
-    <a class="oils-pic" href="/oils.html" tabindex="-1" aria-hidden="true"><img src="/img/oil-sections/oils-row-120.png" srcset="/img/oil-sections/oils-row-120.png 1x, /img/oil-sections/oils-row-240.png 2x, /img/oil-sections/oils-row-360.png 3x" alt=""></a>
-    <div class="oils-txt"><h2><a href="/oils.html">Looking for oils?</a></h2><p>Over 1,500 scents, all in the <a href="/oils.html">Oil Library</a>.</p></div>
-    <nav aria-label="Oil types"><a href="/oils.html?section=body">Body oils</a><a href="/oils.html?section=incense">Burning oils</a><a href="/oils.html?section=essential">Essential oils</a></nav>
-  </div>
+  <nav class="subtabs" id="tabs" aria-label="In this section" hidden></nav>
   <div class="shoplayout">
     <aside class="shopside" id="side" aria-label="Shop sections"></aside>
     <div class="shopmain">
@@ -29,7 +25,7 @@
         </select></label>
       </div>
       <div class="grid" id="grid"></div>
-      <p class="empty" id="none" hidden>No products in this section yet.</p>
+      <div class="empty" id="none" hidden><p>No products in this section yet.</p></div>
     </div>
   </div>
 </div></section>
@@ -46,16 +42,7 @@
   const prods = await Store.products();
   const items = groupProducts(prods);
   const cats = [...new Set(items.map(p => p.category))];
-  // Smaller groups inside the bigger sections, matched by product name in order (the last one catches the rest).
-  // Sections not listed here, or with a single group, show without groups.
-  const SUBS = {
-    'Bitters & Herbal Remedies': [['Bitters & Tonics', /bitters|tonic|detox|formula/i], ['Sea Moss', /sea moss/i], ['Honey', /honey/i], ['Teas', /\btea\b/i], ['Herbs & Seeds', /./]],
-    'Shea Butter & Body Care': [['Shea Butter', /shea butter/i], ['Other Butters', /butter/i], ['Body Care', /./]],
-    'Soap': [['Black Soap', /black soap/i], ['Herbal Soap', /./]],
-  };
-  const subOf = it => (SUBS[it.category] || []).find(([, re]) => re.test(it.name))?.[0] || '';
-  items.forEach(it => it.sub = subOf(it));
-  const hasDeal = it => it.options.some(o => o.tier_qty > 1 && o.tier_cents > 0 || o.bundle_qty > 1 && o.bundle_cents > 0);
+  items.forEach(it => it.sub = shopSub(it)); // the smaller groups (SHOP_SUBS in app.js): the tabs under the title and the indented lines in the side list
   const lowPrice = it => Math.min(...it.options.map(o => o.price_cents));
 
   const params = new URLSearchParams(location.search);
@@ -71,23 +58,30 @@
   if (!items.some(i => i.category === cat && i.sub === sub)) sub = '';
   if (cfg?.customer) $('#wsbanner').innerHTML = `<div class="alert ok">Wholesale pricing for <strong>${esc(cfg.customer.business_name)}</strong>. Minimum order ${money(cfg.wholesale_min_cents)}.</div>`;
 
-  const href = (c, s, d) => { const u = new URLSearchParams(); if (c) u.set('cat', c); if (s) u.set('sub', s); if (d) u.set('deals', '1'); const qs = u.toString(); return '/shop.html' + (qs ? '?' + qs : ''); };
+  const href = (c, s, d) => { const u = new URLSearchParams(); if (c) u.set('cat', c); if (s) u.set('sub', s); if (d) u.set('deals', '1');
+    const qs = u.toString(); return '/shop.html' + (qs ? '?' + qs : ''); };
   const link = (label, n, c, s, d, on) => `<a href="${href(c, s, d)}" data-c="${esc(c)}" data-s="${esc(s)}" data-d="${d ? 1 : ''}"${on ? ' aria-current="true"' : ''}>${esc(label)} <span>${n}</span></a>`;
+  const count = f => items.filter(f).length;
+  const subsOf = c => { const subs = (SHOP_SUBS[c] || []).map(([s]) => s).filter(s => items.some(i => i.category === c && i.sub === s)); return subs.length > 1 ? subs : []; };
+  function go(a) { cat = a.dataset.c; sub = a.dataset.s; deals = !!a.dataset.d; history.replaceState(null, '', href(cat, sub, deals)); toggleSide(false); draw(); }
+  // "All, Black Soap, Herbal Soap" under the title. The whole shop and the deals page have no tabs.
+  function tabs() {
+    const box = $('#tabs'), subs = deals ? [] : subsOf(cat);
+    box.hidden = !subs.length;
+    box.innerHTML = box.hidden ? '' : link('All', count(i => i.category === cat), cat, '', false, !sub)
+      + subs.map(s => link(s, count(i => i.category === cat && i.sub === s), cat, s, false, sub === s)).join('');
+    $$('a', box).forEach(a => a.onclick = e => { e.preventDefault(); const s = a.dataset.s; go(a); $$('a', box).find(b => b.dataset.s === s)?.focus({ preventScroll: true }); });
+  }
   function side() {
-    const count = f => items.filter(f).length;
     const secs = cats.map(c => {
-      const subs = (SUBS[c] || []).map(([s]) => s).filter(s => items.some(i => i.category === c && i.sub === s));
-      const inner = subs.length > 1 ? `<ul>${subs.map(s => `<li>${link(s, count(i => i.category === c && i.sub === s), c, s, false, !deals && cat === c && sub === s)}</li>`).join('')}</ul>` : '';
-      return `<li>${link(c, count(i => i.category === c), c, '', false, !deals && cat === c && !sub)}${inner}</li>`;
+      const inner = subsOf(c).map(s => `<li>${link(s, count(i => i.category === c && i.sub === s), c, s, false, !deals && cat === c && sub === s)}</li>`).join('');
+      return `<li>${link(c, count(i => i.category === c), c, '', false, !deals && cat === c && !sub)}${inner ? `<ul>${inner}</ul>` : ''}</li>`;
     }).join('');
     const nDeals = count(hasDeal);
     $('#side').innerHTML = `<h2>Sections</h2><ul class="side-list"><li>${link('All products', items.length, '', '', false, !deals && !cat)}</li>${secs}</ul>`
       + (nDeals ? `<h2>Deals</h2><ul class="side-list"><li>${link('Mix & match deals', nDeals, '', '', true, deals)}</li></ul>` : '');
     $$('#side a').forEach(a => a.onclick = e => {
-      e.preventDefault();
-      cat = a.dataset.c; sub = a.dataset.s; deals = !!a.dataset.d;
-      history.replaceState(null, '', href(cat, sub, deals));
-      toggleSide(false); draw();
+      e.preventDefault(); go(a);
       if ($('#main').getBoundingClientRect().top < 0) $('#main').scrollIntoView({ behavior: 'smooth' });
     });
   }
@@ -95,7 +89,7 @@
   $('#filterbtn').onclick = () => toggleSide(!$('#side').classList.contains('open'));
 
   function draw() {
-    side(); markSection(deals ? '' : cat, sub);
+    side(); tabs(); markSection(deals ? '' : cat, sub);
     const title = deals ? 'Mix & Match Deals' : sub || cat || 'Shop';
     $('#title').textContent = title;
     document.title = title + ' | Dawah Bookshop';
@@ -106,12 +100,14 @@
     else if (by === 'high') list.sort((a, b) => lowPrice(b) - lowPrice(a));
     else if (by === 'az') list.sort((a, b) => a.name.localeCompare(b.name));
     $('#count').textContent = `${list.length} product${list.length === 1 ? '' : 's'}`;
-    $('#filterbtn').textContent = (deals ? 'Mix & match deals' : sub || cat || 'All products') + ' ▾';
+    $('#filterbtn').textContent = (deals ? 'Mix & match deals' : cat || 'All products') + ' ▾';
     $('#grid').innerHTML = list.map(productCard).join('');
     $('#none').hidden = list.length > 0;
     wireProducts($('#grid'), prods);
   }
+  if (Place.was?.sort) $('#sort').value = Place.was.sort;
   $('#sort').onchange = draw; draw();
+  Place.keep(() => ({ sort: $('#sort').value }));
 })();
 </script>
 </body>

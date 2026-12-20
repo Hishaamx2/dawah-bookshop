@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dawah Bookshop | Crenshaw, Los Angeles</title>
-<meta name="description" content="Books, incense and body oils, sage, palo santo, shea butter, bitters and more. Wholesale and retail on Crenshaw Blvd for over 50 years. Ships nationwide.">
-<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
+<meta name="description" content="Books, incense and body oils, sage, palo santo, shea butter, bitters and more. Wholesale and retail in South LA for over 50 years. Ships nationwide.">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#103f30">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&family=Oswald:wght@600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script type="application/ld+json">
 {
@@ -31,19 +31,23 @@
 <main id="main">
 <section class="promo">
   <h1 class="sr">Dawah Bookshop: books, oils, incense, sage and shea butter on Crenshaw Blvd, Los Angeles</h1>
-  <div class="banner diag diag-brown" id="banner" hidden>
+  <div class="banner showcase" id="banner" hidden>
     <div class="slides" id="slides" tabindex="0" aria-roledescription="carousel" aria-label="Featured"></div>
+    <div class="slide-nav" hidden>
     <button class="cbtn prev" id="sprev" aria-label="Previous slide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15.5 4.5L8 12l7.5 7.5"/></svg></button>
-    <button class="cbtn next" id="snext" aria-label="Next slide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M8.5 4.5L16 12l-7.5 7.5"/></svg></button>
     <div class="sdots" id="sdots"></div>
+    <button class="cbtn next" id="snext" aria-label="Next slide"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M8.5 4.5L16 12l-7.5 7.5"/></svg></button>
+    </div>
   </div>
 </section>
 
-<div class="trust"><div class="wrap">
-  <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 21l5-3 5 3-1.5-7"/></svg></span><span><b>50+ years</b>in Los Angeles</span></div>
-  <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v11H2z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg></span><span><b>Ships nationwide</b>via USPS or UPS</span></div>
-  <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6z"/><path d="M4 10v10h16V10"/><path d="M10 20v-5h4v5"/></svg></span><span><b>Free pickup</b>at 4801 Crenshaw</span></div>
-  <div><span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span><span><b>Wholesale</b>pricing for shops &amp; vendors</span></div>
+<!-- Slim facts row under the banner (Dec 18, 2026): one line, Fraunces words, gold-brown icons, on the cream. Replaces the
+     shaded icon row, which looked like a stock store template. -->
+<div class="proof"><div class="wrap">
+  <a href="/about.html"><span class="ic" data-icon="award"></span><span><b>50+ years</b> in Los Angeles</span></a>
+  <a href="/policies.html#shipping"><span class="ic" data-icon="truck"></span><span><b>Ships nationwide</b> via USPS or UPS</span></a>
+  <a href="#visit"><span class="ic" data-icon="store"></span><span><b>Free pickup</b> at 4801 Crenshaw</span></a>
+  <a href="/wholesale.html"><span class="ic" data-icon="box"></span><span><b>Wholesale</b> pricing for shops &amp; vendors</span></a>
 </div></div>
 
 <section class="block" id="reviews"><div class="wrap revhead">
@@ -109,6 +113,7 @@
 <script src="/app.js"></script>
 <script>
 (async () => {
+  $$('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
   const cfg = await mountChrome();
   banner(cfg?.home_slides || []);
   const prods = await Store.products();
@@ -130,7 +135,7 @@
   };
   // A section in FEATURE gets a big photo beside its products instead of a plain row, so the shelves don't all look alike.
   const FEATURE = {
-    'Shea Butter & Body Care': { image: '/img/banners/shea-closeup.webp', tag: '1 lb tubs', title: 'Shea butter by the pound', text: 'Black seed, lavender, lemongrass, African yellow and more. $12 a pound.' },
+    'Shea Butter & Body Care': { image: '/img/banners/shea-tubs.webp', tag: '1 lb tubs', title: 'Shea butter by the pound', text: 'Black seed, lavender, lemongrass, African yellow and more. $12 a pound.' },
   };
   const order = [...Object.keys(BLURB), ...cats.filter(c => !(c in BLURB))];
   const rows = order.map(c => {
@@ -158,17 +163,17 @@
     const f = FEATURE[c], shopAll = `/shop.html?cat=${encodeURIComponent(c)}`;
     s.className = 'block catrow' + (f ? ' feature' : '');
     s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>${esc(c)}</h2>${BLURB[c] ? `<p class="muted">${esc(BLURB[c])}</p>` : ''}</div>
-      <a href="${shopAll}">Shop all ${all.length} &rarr;</a></div>${f ? `<div class="featgrid"><a class="featpic" href="${shopAll}"><img loading="lazy" src="${f.image}" alt="">
-      <span class="feattext"><span class="eyebrow">${esc(f.tag)}</span><b>${esc(f.title)}</b><span>${esc(f.text)}</span></span></a>
+      <a href="${shopAll}">Shop all ${all.length} &rarr;</a></div>${f ? `<div class="featgrid"><div class="oilarch dark tall"><a class="dome" href="${shopAll}" tabindex="-1" aria-hidden="true"><picture><img loading="lazy" src="${f.image}" alt=""></picture></a>
+      <div class="oatext"><span class="oae">${esc(f.tag)}</span><b><a href="${shopAll}">${esc(f.title)}</a></b><p>${esc(f.text)}</p></div></div>
       <div class="grid">${pick.map(productCard).join('')}</div></div>` : `<div class="grid">${pick.map(productCard).join('')}</div>`}</div>`;
     wireProducts(s, prods);
     return s;
   }).filter(Boolean);
   // Oil Library row, first: the whole collection, then one oil of each type to buy right here. Change the oils in OIL_PICKS
-  // (type: name, as in the Oil Library); one that's renamed or removed falls back to a card for its whole type.
+  // (names as in the Oil Library); one that is renamed or removed falls back to a card for its whole type.
   const OIL_PICKS = { essential: 'Myrrh', body: 'Alfresco Type', incense: 'African King' };
   // Pictures for this row only (the Oil Library keeps its own): bottles sized alike and standing on the same line.
-  const PICK_PHOTOS = { Myrrh: '/img/oil-sections/pick-myrrh.jpg?v=3', 'Alfresco Type': '/img/oil-sections/pick-alfresco.jpg?v=3', 'African King': '/img/oil-sections/pick-african-king.jpg?v=4' };
+  const PICK_PHOTOS = { Myrrh: '/img/oil-sections/pick-myrrh-product.jpg?v=1', 'Alfresco Type': '/img/oil-sections/pick-alfresco.jpg?v=3', 'African King': '/img/oil-sections/pick-african-king.jpg?v=4' };
   const SHELF = { essential: ['essential'], body: ['body', 'designer'], incense: ['incense', 'sale'] }; // each shelf's parts
   const lib = await api('/api/library').catch(() => null);
   if (lib?.sections?.length) {
@@ -178,19 +183,20 @@
     const card = (href, img, title, meta, btn) => `<article class="card oilcard"><a class="img" href="${href}" tabindex="-1" aria-hidden="true"><img loading="lazy" src="${img}" alt=""></a>
       <div class="body"><div class="cat">Oil Library</div><h3><a href="${href}">${esc(title)}</a></h3><div class="price">${meta}</div>
       <div class="buy"><a class="btn sm" href="${href}">${btn}</a></div></div></article>`;
-    const oils = await api('/api/products?oil=' + encodeURIComponent(Object.entries(OIL_PICKS).flatMap(([key, name]) => SHELF[key].map(part => part + ':' + name)).join('|'))).catch(() => []);
-    const pick = key => groupProducts(oils.filter(o => SHELF[key]?.includes(o.library))).filter(o => o.options.some(x => x.in_stock)).map(o => ({ ...o, image: PICK_PHOTOS[OIL_PICKS[key]] || o.image }))[0];
-    // Feature layout, like the shea row: a panel for the whole Oil Library (photo, count, the three oil types) beside one oil
-    // of each type to buy right here.
+    const oils = await api('/api/products?oil=' + encodeURIComponent(Object.entries(OIL_PICKS).flatMap(([key, name]) => SHELF[key].map(part => part + ":" + name)).join('|'))).catch(() => []);
+    const pick = key => { const name = OIL_PICKS[key];
+      return groupProducts(oils.filter(o => SHELF[key]?.includes(o.library) && o.grp === name)).filter(o => o.options.some(x => x.in_stock)).map(o => ({ ...o, image: PICK_PHOTOS[name] || o.image }))[0]; };
+    // One row: a wide arch with the dark oil photo and the three oil types as links, then one oil of each type.
     const TYPE_NAMES = { essential: 'Essential & carrier', body: 'Body oils', incense: 'Incense & burning' };
     const types = shelves.map(x => `<a href="/oils.html?section=${encodeURIComponent(x.key)}">${esc(TYPE_NAMES[x.key] || x.label)}</a>`).join('');
+    const big = `<div class="oilarch dark"><a class="dome" href="/oils.html" tabindex="-1" aria-hidden="true"><picture><img loading="lazy" src="/img/oil-sections/oils-wide-dark.jpg?v=1" alt=""></picture></a>
+        <div class="oatext"><span class="oae">${total.toLocaleString()} scents &middot; from ${money(from)}</span><b><a href="/oils.html">Oils by the scent</a></b>
+        <div class="oatypes">${types}</div></div></div>`;
     const s = document.createElement('section');
     s.className = 'block catrow oilfeat';
     s.innerHTML = `<div class="wrap"><div class="section-head"><div><h2>Oil Library</h2><p class="muted">Alcohol-free oils by the scent, in many sizes.</p></div>
       <a href="/oils.html">See all oils &rarr;</a></div><div class="featgrid">
-      <div class="oilpanel"><a class="oimg" href="/oils.html" tabindex="-1" aria-hidden="true"><img loading="lazy" src="/img/oil-sections/all-oils-880.jpg?v=2" srcset="/img/oil-sections/all-oils-440.png?v=2 440w, /img/oil-sections/all-oils-492.png?v=2 492w, /img/oil-sections/all-oils-660.jpg?v=2 660w, /img/oil-sections/all-oils-880.jpg?v=2 880w, /img/oil-sections/all-oils-1760.jpg?v=2 1760w" sizes="440px" alt=""></a>
-        <div class="otext"><span class="eyebrow">${total.toLocaleString()} scents &middot; from ${money(from)}</span><b><a href="/oils.html">Oils by the scent</a></b>
-        <div class="otypes">${types}</div></div></div>
+      ${big}
       <div class="grid">${shelves.map(x => pick(x.key) ? productCard(pick(x.key)) : card(`/oils.html?section=${encodeURIComponent(x.key)}`, `/img/oil-sections/${encodeURIComponent(x.key)}.jpg?v=2`, x.label, `${x.count.toLocaleString()} scents <span class="from">from</span> ${money(x.from_cents)}`, 'See all')).join('')}</div></div></div>`;
     wireProducts(s, oils);
     rows.unshift(s);
@@ -211,6 +217,7 @@
     <div>${stars(x.rating)}</div><p class="clamp">${esc(x.text)}</p>${x.link ? `<a class="small" href="${esc(x.link)}" target="_blank" rel="noopener">Read on Google</a>` : ''}</article></div>`);
   const ownCards = r.reviews.filter(x => x.rating >= 4).slice(0, 24).map(x => `<div class="ccard">${reviewCard(x)}</div>`);
   marquee([...gCards, ...ownCards]);
+  Place.keep();
 
   // Social row: the shop's Instagram posts (Instagram's embed; embed.js is only fetched once the section is close
   // to the screen), then TikTok videos customers made about the shop, each with a note saying what it is
@@ -262,15 +269,14 @@ function banner(slides) {
   if (!slides.length) return;
   $('#banner').hidden = false;
   const tr = $('#slides'), n = slides.length;
-  // Only the first slide's photo loads right away; the others wait until the page has finished loading (faster on phones).
-  tr.innerHTML = slides.map((s, i) => `<article class="slide" aria-roledescription="slide" aria-label="${i + 1} of ${n}" data-bg="${esc(s.image)}"${i ? '' : ` style="--bg:url('${esc(s.image)}')"`}>
+  // Banner slides from Settings
+  tr.innerHTML = slides.map((s, i) => `<article class="slide" aria-roledescription="slide" aria-label="${i + 1} of ${n}">
     <div class="stext">${s.tag ? `<div class="eyebrow">${esc(s.tag)}</div>` : ''}<h2>${esc(s.title)}</h2>${s.text ? `<p>${esc(s.text)}</p>` : ''}
-      ${s.button ? `<a class="btn gold" href="${esc(s.link)}">${esc(s.button)} &rarr;</a>` : ''}</div>
+      <div class="slide-links">${s.button ? `<a class="btn gold" href="${esc(s.link)}">${esc(s.button)} <span aria-hidden="true">&rarr;</span></a>` : ''}
+      <a href="/shop.html">Shop all products</a></div></div>
     <a class="simg" href="${esc(s.link)}" tabindex="-1" aria-hidden="true"><img src="${esc(s.image)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a></article>`).join('');
-  const later = () => setTimeout(() => $$('#slides .slide[data-bg]').forEach(el => el.style.setProperty('--bg', `url("${el.dataset.bg.replace(/["\\]/g, '\\$&')}")`)), 300);
-  const firstImg = tr.querySelector('img');
-  firstImg.complete ? later() : (firstImg.addEventListener('load', later, { once: true }), firstImg.addEventListener('error', later, { once: true }));
   const multi = n > 1;
+  $('.slide-nav').hidden = !multi;
   // A copy of the first slide sits after the last one, so the banner keeps moving right: it slides onto the copy,
   // then jumps (unseen) back to the real first slide.
   if (multi) {

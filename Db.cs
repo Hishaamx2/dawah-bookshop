@@ -205,13 +205,32 @@ public static class Db
         {
             if (c.Row("SELECT value FROM settings WHERE key='home_slides'")?["value"] is string cur)
             {
-                var oils = JsonSerializer.Deserialize<List<JsonElement>>(Settings.Defaults["home_slides"])![0];
+                var oils = JsonSerializer.Deserialize<List<JsonElement>>(Settings.Defaults["home_slides"])!
+                    .First(x => x.GetProperty("image").GetString() == "/img/banners/oils-studio.jpg");
                 var slides = JsonSerializer.Deserialize<List<JsonElement>>(cur)!;
                 slides.RemoveAll(x => x.GetProperty("image").GetString() == "/img/banners/oils-studio.jpg");
                 slides.Insert(0, oils);
                 c.Exec("UPDATE settings SET value=$v WHERE key='home_slides'", ("$v", JsonSerializer.Serialize(slides.Take(6))));
             }
             c.Exec("INSERT INTO settings(key,value) VALUES('oil_slide_2026b','1')");
+        }
+
+        // Once: shea butter leads the home banner, with the photo whose front labels carry the real label text.
+        if (c.Row("SELECT value FROM settings WHERE key='shea_first_2026'") is null)
+        {
+            if (c.Row("SELECT value FROM settings WHERE key='home_slides'")?["value"] is string cur)
+            {
+                var slides = JsonSerializer.Deserialize<List<JsonElement>>(cur.Replace("/img/banners/shea-closeup.webp", "/img/banners/shea-tubs.webp"))!;
+                var at = slides.FindIndex(x => x.GetProperty("image").GetString() == "/img/banners/shea-tubs.webp");
+                if (at >= 0)
+                {
+                    var shea = slides[at];
+                    slides.RemoveAt(at);
+                    slides.Insert(0, shea);
+                    c.Exec("UPDATE settings SET value=$v WHERE key='home_slides'", ("$v", JsonSerializer.Serialize(slides)));
+                }
+            }
+            c.Exec("INSERT INTO settings(key,value) VALUES('shea_first_2026','1')");
         }
 
         // Once: load the box list with sizes and checkout prices (USPS Oct 2026 flat rates, the UPS boxes on the shelf).
@@ -354,9 +373,9 @@ public static class Settings
         // Home page banner slides (JSON list, shown in order): image, tag, title, text, button, link.
         ["home_slides"] = JsonSerializer.Serialize(new[]
         {
+            new { image = "/img/banners/shea-tubs.webp", tag = "1 lb tubs", title = "Shea Butter", text = "Black seed, lavender, lemongrass, African yellow and more. $12 a pound.", button = "Shop shea butter", link = "/shop.html?cat=Shea%20Butter%20%26%20Body%20Care" },
             new { image = "/img/banners/oils-studio.jpg", tag = "1,500+ to choose from", title = "Oils & Scents", text = "Alcohol-free body oils, incense oils, amla, myrrh and more. From $3.", button = "Shop oils", link = "/oils.html" },
             new { image = "/img/banners/soaps-closeup.webp", tag = "Customer favorite", title = "Herbal Soaps", text = "Camel milk, oatmeal & honey, turmeric and more. $3.50 a bar, or 2 for $6.", button = "Shop soaps", link = "/shop.html?cat=Soap" },
-            new { image = "/img/banners/shea-closeup.webp", tag = "1 lb tubs", title = "Shea Butter", text = "Black seed, lavender, lemongrass, African yellow and more. $12 a pound.", button = "Shop shea butter", link = "/shop.html?cat=Shea%20Butter%20%26%20Body%20Care" },
             new { image = "/img/banners/bitters-closeup.webp", tag = "Straight from Crenshaw", title = "Herbal Bitters", text = "Soursop+, Attote+, ginger, sea moss and 18 more. $35 a bottle.", button = "Shop bitters", link = "/shop.html?cat=Bitters%20%26%20Herbal%20Remedies" },
         }),
         ["instagram_url"] = "https://www.instagram.com/dawahbookshop/",

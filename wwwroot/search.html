@@ -4,17 +4,17 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Search | Dawah Bookshop</title>
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#103f30">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <style>
   #title { margin: 0 0 16px; font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
-  /* All / Shop / Body oils ...: plain words with the gold line under the open one, like the header menu. */
+  /* All / Shop / Body oils ...: plain words with a green line under the open one, like the header menu. */
   .rtypes { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 18px; } .rtypes[hidden] { display: none; }
   .rtypes button { padding: 5px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink); font: 600 .95rem var(--sans); cursor: pointer; }
   .rtypes button:hover { color: var(--green); }
-  .rtypes button[aria-pressed="true"] { border-color: var(--gold); color: var(--green-d); }
+  .rtypes button[aria-pressed="true"] { border-color: var(--green-d); color: var(--green-d); }
   .rtypes span { margin-left: 3px; color: var(--muted); font-weight: 400; font-size: .85rem; }
   .more { display: block; margin: 20px auto 0; } .more[hidden] { display: none; }
 </style>
@@ -43,7 +43,7 @@
   groupProducts(prods).forEach(it => it.options.forEach(o => byId[o.id] = it));
   const TYPE = { incense: 'Burning oils', sale: 'Burning oils', body: 'Body oils', designer: 'Body oils', essential: 'Essential & carrier oils' };
   const items = [...r.products.filter(p => byId[p.id]).map(p => ({ ...byId[p.id], type: 'Shop', score: p.score })),
-    ...r.scents.map(s => ({ ...oilItem(s), type: TYPE[s.section], score: s.score }))].sort((a, b) => b.score - a.score);
+    ...r.scents.map(s => ({ ...oilItem(s), title: oilTitle(s), type: TYPE[s.section], score: s.score }))].sort((a, b) => b.score - a.score);
   $('#title').textContent = items.length ? `${items.length.toLocaleString()} result${items.length === 1 ? '' : 's'} for “${q}”` : `No results for “${q}”`;
   if (!items.length) {
     $('#note').innerHTML = `<div class="empty"><p>We couldn't find anything for “${esc(q)}” online. Try a shorter word, like one part of a scent name, or call the shop. We carry more in the store than we list here.</p>
@@ -64,7 +64,9 @@
     $('#more').hidden = list.length <= shown;
   }
   $('#more').onclick = () => { shown += 96; draw(); };
+  if (Place.was?.shown) { shown = Place.was.shown; if (types.includes(Place.was.type)) type = Place.was.type; }
   draw();
+  Place.keep(() => ({ shown, type }));
 })();
 </script>
 </body>

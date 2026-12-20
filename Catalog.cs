@@ -29,6 +29,52 @@ public static class Catalog
     /// <summary>The shelf a section key (or an old link's key, like "designer") belongs to.</summary>
     public static Shelf? ShelfOf(string? key) => Shelves.FirstOrDefault(s => s.Key == key || s.Parts.Contains(key));
 
+    // ----- "You may also like" for an oil: others from its shelf, closest scent first -----
+    // Words in a scent's name that say nothing about the smell.
+    static readonly HashSet<string> PlainWords = new("type men mens women womens oil oils the and for with blend special new original pure natural sweet".Split(' '));
+    // Scents that go together, by words in the name. (The Oil Library page has its own, finer lists for its filters.)
+    static readonly Regex[] ScentKinds = new[]
+    {
+        @"musk", @"vanil|candy|sugar|cake|chocolate|caramel|honey|cookie|cream|praline", @"amber|\boudh?\b|agar|frankincense|myrrh|olibanum|champa\b|incense",
+        @"\broses?\b|jasmin|\blil(y|ies|ac)|gardenia|lotus|orchid|violet|magnolia|honeysuckle|ylang|lavender|freesia|plumeria|neroli|geranium|chamomile|flower|floral|blossom",
+        @"apple|cherry|peach|strawberr|mango|melon|banana|berr(y|ies)|\bpear\b|\bplum\b|papaya|kiwi|fruit|guava|passion", @"lemon|\blime\b|orange|citrus|citronella|bergamot|grapefruit|tangerine|mandarin",
+        @"sandal|cedar|wood|vetiver|patchouli|\bpine\b|cypress|juniper", @"mint|eucalyptus|tea tree|rosemary|sage|thyme|oregano|basil|camphor", @"cinnamon|clove|spice|ginger|nutmeg|cardamom",
+        @"ocean|\bsea\b|\brain\b|breeze|fresh|aqua|\bcool\b",
+    }.Select(p => new Regex(p, RegexOptions.IgnoreCase | RegexOptions.Compiled)).ToArray();
+    static readonly Regex Carrier = new(@"castor|\bcbd\b|jojoba|almond|olive|coconut|grape ?seed|avocado|argan|sesame|black ?seed|neem|amla|vitamin e|rosehip|aloe|abyssin|hemp|apricot|sunflower|flax|pumpkin|carrot|emu|arnica|borage|primrose|pomegranate|calendula|safflower|camellia|cranberry|raspberry", RegexOptions.IgnoreCase);
+    static HashSet<string> ScentWords(string name) => Regex.Split(name.ToLowerInvariant().Replace("'", ""), @"[^\p{L}\p{N}]+").Where(w => w.Length > 2 && !PlainWords.Contains(w)).ToHashSet();
+    static char For(string name) => Regex.IsMatch(name, @"\((women's|w)\)", RegexOptions.IgnoreCase) ? 'w' : Regex.IsMatch(name, @"\((men's|m)\)", RegexOptions.IgnoreCase) ? 'm' : 'u';
+
+    /// <summary>Oils to show under the oil with this id, as "section:name" keys (what /api/products?oil= takes). Only ones that can be bought.</summary>
+    public static List<string> Like(SqliteConnection c, long id, int count = 5)
+    {
+        var picks = new List<string>();
+        if (c.Row("SELECT library, grp, note FROM products WHERE id=$i", ("$i", id)) is not { } me || ShelfOf(me.Str("library")) is not { } shelf) return picks;
+        string mine = me.Str("grp"), note = me.Str("note");
+        var words = ScentWords(mine);
+        var kinds = ScentKinds.Where(k => k.IsMatch(mine)).ToList();
+        var others = shelf.Parts.SelectMany(part => c.Rows($"SELECT library, grp, MAX(note) note, MAX(image) image, MIN(id) id FROM products WHERE active=1 AND in_stock=1 AND price_cents>0 AND library=$l AND grp!=$g AND {OilShown} GROUP BY grp", ("$l", part), ("$g", mine)))
+            .GroupBy(r => r.Str("grp").ToLowerInvariant()).Select(g => g.First())
+            .Select(r =>
+            {
+                var name = r.Str("grp");
+                double score = 10 * ScentWords(name).Count(words.Contains) + 4 * kinds.Count(k => k.IsMatch(name));
+                if (note.StartsWith("Inspired by ") && r.Str("note") == note) score += 6; // same brand
+                if (r.Str("library") == me.Str("library")) score += 1;
+                if (For(name) == For(mine)) score += 1;
+                if (shelf.Key == "essential" && Carrier.IsMatch(name) == Carrier.IsMatch(mine)) score += 3; // carrier oils with carrier oils
+                // Ties: a spread that stays the same for this oil but differs from one oil to the next, not A to Z.
+                return (Key: r.Str("library") + ":" + name, Pic: r.Str("image") != "" ? r.Str("image") : OilColorImage(r.Str("library"), name), Score: score + (r.Long("id") * 7919 + id * 104729) % 1000 / 1000.0);
+            }).ToList();
+        var shown = new HashSet<string>();
+        while (picks.Count < count && others.Count > 0)
+        {
+            var best = others.MaxBy(o => o.Score - (shown.Contains(o.Pic) ? 2 : 0)); // the bottles come in a few colors: mix them when it's close
+            others.Remove(best); shown.Add(best.Pic); picks.Add(best.Key);
+        }
+        return picks;
+    }
+
     public static readonly Section[] Sections =
     {
         new("incense", "INC", "Incense & Burning Oils", "Incense & Burning Oils", "Incense Oil", new[] { "½ lb", "1 lb", "5 lb" }, new[] { 10, 18, 88 },

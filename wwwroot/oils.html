@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Oil Library | Dawah Bookshop</title>
 <meta name="description" content="1,500+ alcohol-free incense oils, burning oils, body oils, designer-inspired oils, essential oils and carrier oils from Dawah Bookshop, Los Angeles. By the ounce or by the pound.">
-<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d4022">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#103f30">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
@@ -28,61 +28,62 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
   .chip { border: 1px solid var(--green); background: var(--green-l); color: var(--green-d); border-radius: 999px; padding: .25em .7em; font: 600 .82rem var(--sans); cursor: pointer; }
   .chip:hover { background: #fff; }
-  /* Banner on the landing page: the home banner's slanted panel and stripe, shorter, with the oil lineup. */
-  .banner.oilhead { --panel: var(--green-d); overflow: hidden; }
-  .oilhead .slide { grid-template-columns: minmax(0, 1fr) min(54vw, 860px); min-height: clamp(190px, 25vh, 300px); } /* short on purpose: all three oil types fit on the first screen */
-  .oilhead .stext { padding-top: 18px; padding-bottom: 18px; padding-right: 0; }
-  .oilhead h1 { margin: 0; color: #fff; font-size: clamp(2rem, 3.7vw, 3.3rem); line-height: 1.08; max-width: 12ch; }
-  .oilhead .stext p { margin: .6em 0 0; max-width: none; font-size: 1.1rem; }
-  .oilhead .simg { background: #fef8ea; } .oilhead .simg img { inset: 11px 0 0 60px; width: calc(100% - 60px); height: calc(100% - 11px); object-fit: contain; object-position: center bottom; }
-  /* Landing: one picture card per oil type (photos in img/oil-sections/<key>.jpg, 4:3), in the same look as the product cards. */
-  .oiltypes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; }
-  .oiltype { display: flex; flex-direction: column; background: #fffdf8; border: 1px solid var(--line); padding: 10px; color: var(--ink); text-decoration: none; transition: border-color .2s, box-shadow .2s; }
-  .oiltype:hover { border-color: #d6c9ab; box-shadow: 0 6px 18px rgba(60, 45, 10, .08); }
-  .oiltype .oph { display: block; overflow: hidden; background: #fef8ea; }
-  .oiltype img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; transition: transform .4s; }
-  .oiltype:hover img { transform: scale(1.03); }
-  .oiltype .ot { padding: 16px 8px 8px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-  .oiltype h2 { margin: 0; font-size: 1.5rem; }
-  .oiltype .meta { font-size: .95rem; line-height: 1.5; color: var(--muted); }
-  .oiltype .go { margin-top: auto; padding-top: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: .95rem; color: var(--muted); }
-  .oiltype .go b { color: var(--ink); } .oiltype .go i { font-style: normal; font-weight: 700; color: var(--green); white-space: nowrap; }
-  .oiltype:hover .go i { text-decoration: underline; text-underline-offset: 4px; }
   .backtypes { display: inline-block; margin: 0 0 10px; font-weight: 600; font-size: .92rem; }
   @media (min-width: 861px) { #lib .shopbar { display: none; } }
-  /* Computers: the photos get shorter on short screens, so the cards' names and prices stay in view. */
-  @media (min-width: 761px) { .oiltype img { height: clamp(180px, 29vh, 340px); aspect-ratio: auto; object-fit: contain; } }
-  @media (max-width: 760px) { /* the photo sits on top, as on the home banner */
-    .oilhead .slide { grid-template-columns: 1fr; grid-template-rows: 150px auto; min-height: 0; }
-    .oilhead .simg img { inset: 4px 0 40px; width: 100%; height: calc(100% - 42px); }
-    .oilhead .stext { padding: 8px 20px 18px; }
-    .oilhead h1 { max-width: none; font-size: 1.65rem; } .oilhead h1 br { display: none; } .oilhead .stext p { font-size: 1rem; }
+
+  /* Landing page (Dec 19, 2026), after the home page: its dark oil photo as a short banner, then one arch per oil type
+     (the .oilarch from the home page's oil row), then body oils by scent. Short enough that all three types fit on the first screen. */
+  .oilhead { position: relative; overflow: hidden; background: #1f120b; color: #f9f2e8; }
+  .oilhead[hidden] { display: none; }
+  .oilhead .wrap { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; min-height: clamp(240px, 32vh, 330px); padding-top: 24px; padding-bottom: 24px; }
+  .oilhead img { position: absolute; top: 0; right: 0; height: 100%; aspect-ratio: 2.55; object-fit: cover; object-position: 50% 46%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%); mask-image: linear-gradient(90deg, transparent, #000 38%); }
+  .oilhead .eyebrow { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; color: #f7ca60; font-size: .8rem; letter-spacing: .18em; }
+  .oilhead .eyebrow::before { content: ""; width: 38px; height: 2px; background: currentColor; }
+  .oilhead h1 { margin: 0; color: #fffbf3; font: 600 clamp(2.4rem, 3.9vw, 4rem)/1.04 var(--serif); letter-spacing: -.04em; }
+  .oilhead p { margin: 14px 0 0; max-width: 36ch; font-size: 1.1rem; line-height: 1.5; }
+  .oiltypes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 22px; }
+  .oiltypes .oilarch .dome { aspect-ratio: 1.72; }
+  .oiltypes .dome img { scale: .95; transform-origin: 50% 70%; } .oiltypes .dome img:is([src*="/body."], [src*="/incense."]) { scale: .78; transform-origin: 50% 88%; } /* room under the arch for the tall bottles */
+  .oiltypes h2 { margin: 0; font: 500 25px/1.19 var(--head); letter-spacing: -.025em; } .oiltypes h2 a { color: var(--ink); text-decoration: none; } .oiltypes h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .scents .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .scents .card h3 { text-align: center; }
+  .scents .section-head p { margin: 0; }
+  /* Wide screens: the photo moves in toward the words and fades on both sides. */
+  @media (min-width: 1500px) { .oilhead img { right: calc((100vw - 1440px) / 4); -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 38%, #000 86%, transparent); } }
+  @media (min-width: 861px) and (max-width: 1200px) { .oilhead img { right: -90px; } .oilhead p { max-width: 25ch; } html[data-arch] .scents .grid { gap: 22px 14px; } html[data-arch] .scents .card h3 { font-size: 17px; } }
+  @media (max-width: 860px) { .scents .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 860px) {
+    .oilhead { display: flex; flex-direction: column; } .oilhead[hidden] { display: none; }
+    .oilhead .imgbox { order: -1; height: clamp(190px, 46vw, 320px); position: relative; overflow: hidden; }
+    .oilhead img { right: auto; left: -24%; width: 130%; max-width: none; aspect-ratio: auto; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+    .oilhead .wrap { min-height: 0; padding-top: 4px; padding-bottom: 24px; } .oilhead .eyebrow { margin-bottom: 8px; font-size: .7rem; } .oilhead h1 br { display: none; } .oilhead p { margin-top: 8px; font-size: 1rem; }
   }
-  @media (max-width: 600px) {
-    /* Phones: photo on the left, text on the right, so all six types fit in a couple of screens. */
-    .oiltypes { grid-template-columns: 1fr; gap: 12px; }
-    .oiltype { flex-direction: row; }
-    .oiltype .oph { width: 120px; flex: none; display: grid; align-items: center; }
-    .oiltype img { aspect-ratio: 1; object-fit: contain; }
-    .oiltype .ot { padding: 4px 4px 2px 14px; gap: 3px; }
-    .oiltype h2 { font-size: 1.15rem; }
-    .oiltype .meta { font-size: .84rem; line-height: 1.4; }
-    .oiltype .meta.sz { display: none; }
-    .oiltype .go { padding-top: 6px; font-size: .86rem; flex-wrap: wrap; gap: 0 10px; }
+  @media (min-width: 701px) and (max-width: 860px) {
+    .oilhead .imgbox { height: 300px; } .oilhead img { left: -8%; width: 108%; object-position: 50% 36%; }
+    .oiltypes h2 { font-size: 20px; } .oiltypes .oae { font-size: 10px; letter-spacing: .04em; white-space: nowrap; gap: 8px; } .oiltypes .oae::before, .oiltypes .oae::after { display: none; }
+  }
+  @media (max-width: 700px) {
+    .oilhead h1 { text-wrap: balance; }
+    .oiltypes { grid-template-columns: 1fr; gap: 26px; } .oiltypes .oilarch .dome { aspect-ratio: 1.9; }
+    .scents .grid { gap: 22px 12px; } html[data-arch] .scents .card h3 { font-size: 16px; }
   }
 </style>
 </head>
 <body>
 <main id="main">
-<section class="banner diag diag-green oilhead" id="oilhead"><div class="slide">
-  <div class="stext"><h1>1,500+ oils, <br>by the scent</h1>
-    <p>Every fragrance is alcohol-free. Pick a type to see all the scents.</p></div>
-  <div class="simg"><img src="/img/oil-sections/all-oils-880.jpg?v=2" srcset="/img/oil-sections/all-oils-440.png?v=2 440w, /img/oil-sections/all-oils-492.png?v=2 492w, /img/oil-sections/all-oils-660.jpg?v=2 660w, /img/oil-sections/all-oils-880.jpg?v=2 880w, /img/oil-sections/all-oils-1760.jpg?v=2 1760w" sizes="(max-width: 760px) 180px, min(492px, calc(32.7vw - 15px))" width="880" height="660" alt="Dawah oils in every size, from roll-ons to one-pound bottles"></div>
-</div></section>
+<section class="oilhead" id="oilhead">
+  <div class="wrap"><span class="eyebrow">Oil Library</span><h1>1,500+ oils, <br>by the scent</h1>
+    <p>Every fragrance is alcohol-free. Pick a type, or start with a scent you like.</p></div>
+  <div class="imgbox"><img src="/img/banners/oils-studio.jpg" alt="Seven Dawah oils, from roll-ons to one-pound bottles, next to a brass incense burner"></div>
+</section>
 <script>/* Inside an oil type there is no page banner: hide it before it paints. */ if (/[?&](section|q)=[^&]/.test(location.search)) document.getElementById('oilhead').hidden = true;</script>
-<section class="block" style="padding-top:24px" id="types" hidden><div class="wrap">
-  <div class="oiltypes" id="typelist"></div>
+<div id="types" hidden>
+<section class="block" style="padding-top:34px"><div class="wrap"><div class="oiltypes" id="typelist"></div></div></section>
+<section class="block scents" style="padding-top:0"><div class="wrap">
+  <div class="section-head"><div><h2>Body oils by scent</h2><p class="muted">Not sure where to start? Pick what you like to smell.</p></div><a href="/oils.html?section=body">See all body oils &rarr;</a></div>
+  <div class="grid" id="scentlist"></div>
 </div></section>
+</div>
 <section class="block" style="padding-top:32px" id="lib" hidden><div class="wrap">
   <div class="shoplayout">
     <aside class="shopside" id="side" aria-label="Filters"></aside>
@@ -119,21 +120,27 @@
   if (params.get('section') !== section || oldFor) sync();
 
   async function showTypes() {
+    // Per type: its photo is img/oil-sections/<key>.jpg; the links open it with that filter already ticked.
     const ORDER = ['body', 'incense', 'essential'];
-    const BLURB = {
-      body: 'Alcohol-free body oils, including our own impressions of popular fragrances.',
-      incense: 'By the pound, for dipping sticks and cones, oil burners and diffusers. Some on sale.',
-      essential: 'Essential and carrier oils, from amla to neem.',
+    const LINKS = {
+      body: [['Men', 'who:men'], ['Women', 'who:women'], ['Designer-inspired', 'type:designer']],
+      incense: [['On sale', 'price:sale'], ['Musk', 'scent:musk'], ['Fruity', 'scent:fruity']],
+      essential: [['Essential', 'type:essential'], ['Carrier', 'type:carrier']],
     };
+    // Scent filters of the body oils, each with the photo of one of those oils.
+    const SCENTS = [['musk', 'Musk', 'wine'], ['rose', 'Rose', 'pale-pink'], ['woody', 'Woody', 'honey'], ['floral', 'Floral', 'lavender'], ['fresh', 'Fresh & Citrus', 'pale-green'], ['fruity', 'Fruity', 'dark-purple']];
     const { sections } = await api('/api/library');
     const rank = k => { const i = ORDER.indexOf(k); return i < 0 ? 99 : i; };
-    $('#typelist').innerHTML = sections.slice().sort((a, b) => rank(a.key) - rank(b.key)).map(s => `<a class="oiltype" href="/oils.html?section=${encodeURIComponent(s.key)}">
-      <span class="oph"><img src="/img/oil-sections/${esc(s.key)}.jpg?v=2" width="1200" height="900" alt="" onerror="this.style.visibility='hidden'"></span>
-      <div class="ot"><h2>${esc(s.label)}</h2>
-        ${BLURB[s.key] ? `<div class="meta bl">${BLURB[s.key]}</div>` : ''}
-        <div class="meta sz">Sizes: ${esc(s.sizes[0] || '')}${s.sizes.length > 1 ? ` to ${esc(s.sizes[s.sizes.length - 1])}` : ''}</div>
-        <span class="go"><span><b>${s.count.toLocaleString()} scents</b>${s.from_cents ? ` from ${money(s.from_cents)}` : ''}</span> <i>See all &rarr;</i></span></div></a>`).join('');
+    $('#typelist').innerHTML = sections.slice().sort((a, b) => rank(a.key) - rank(b.key)).map(s => {
+      const href = '/oils.html?section=' + encodeURIComponent(s.key);
+      return `<div class="oilarch"><a class="dome" href="${href}" tabindex="-1" aria-hidden="true"><picture><img src="/img/oil-sections/${esc(s.key)}.jpg?v=2" alt=""></picture></a>
+        <div class="oatext"><span class="oae">${s.count.toLocaleString()} ${s.key === 'essential' ? 'oils' : 'scents'}${s.from_cents ? ` &middot; from ${money(s.from_cents)}` : ''}</span><h2><a href="${href}">${esc(s.label)}</a></h2>
+        <div class="oatypes"><a href="${href}">See all</a>${(LINKS[s.key] || []).map(([label, f]) => `<a href="${href}&f=${f}">${label}</a>`).join('')}</div></div></div>`;
+    }).join('');
+    $('#scentlist').innerHTML = SCENTS.map(([k, label, pic]) => { const href = `/oils.html?section=body&f=scent:${k}`;
+      return `<article class="card oilcard"><a class="img" href="${href}" tabindex="-1" aria-hidden="true"><img loading="lazy" src="/img/body-oils/${pic}.jpg" alt=""></a><div class="body"><h3><a href="${href}">${esc(label)}</a></h3></div></article>`; }).join('');
     $('#types').hidden = false;
+    Place.keep();
   }
 
   const disclaimer = 'Our designer-inspired oils are our own blends. We are not affiliated with the brands named.';
@@ -243,7 +250,9 @@
   }
 
   $('#more').onclick = () => { shown += 96; draw(); };
-  load();
+  await load();
+  if (Place.was?.shown > shown) { shown = Place.was.shown; draw(); }
+  Place.keep(() => ({ shown }));
 })();
 </script>
 </body>
