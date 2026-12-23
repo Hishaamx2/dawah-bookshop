@@ -9,14 +9,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Archivo:wght@400..800&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <style>
-  .founder { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+  /* The page title sits beside the photo, so the story starts on the first screen (Dec 21, 2026). */
+  .founder { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+  .founder h1 { font-size: clamp(2rem, 3.4vw, 3rem); margin: 0 0 .3em; text-wrap: balance; } .founder .lede { font-size: 1.12rem; color: var(--muted); }
+  .founder h2 { margin-top: 1.1em; }
   .archive { margin: 0; }
   .archive img { display: block; width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
   .archive figcaption { font-size: .85rem; color: var(--muted); margin-top: 8px; }
-  .timeline { list-style: none; padding: 0; margin: 1.4em 0; border-left: 3px solid var(--gold); }
-  .timeline li { position: relative; display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 0 0 16px 18px; }
+  .timeline { list-style: none; padding: 0; margin: 1.4em 0; }
+  .timeline li { position: relative; display: grid; grid-template-columns: 60px 1fr; gap: 12px; padding: 0 0 16px 24px; }
   .timeline li:last-child { padding-bottom: 0; }
-  .timeline li::before { content: ""; position: absolute; left: -8px; top: .35em; width: 13px; height: 13px; border-radius: 50%; background: var(--green); border: 2px solid var(--cream); }
+  .timeline li::before { content: ""; position: absolute; left: 0; top: .55em; width: 9px; height: 9px; background: var(--green); transform: rotate(45deg); z-index: 1; }
+  .timeline li:not(:last-child)::after { content: ""; position: absolute; left: 4px; top: .9em; bottom: -.9em; width: 1px; background: #b9a482; }
   .timeline b { font: 600 1.15rem var(--serif); color: var(--green-d); }
   .thennow { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 10px 0; }
   .thennow .oldprint { width: min(100%, 520px); }
@@ -36,17 +40,16 @@
 </style>
 </head>
 <body>
-<main id="main">
-<section class="pagehead"><div class="wrap"><h1>Over 50 years in South LA</h1>
-  <p>A Black family business. We're a neighborhood shop and wholesale supplier serving South LA and customers all over the country.</p></div></section>
-
-<section class="block"><div class="wrap founder">
+<main id="main" class="plain">
+<section class="block" style="padding-top:clamp(24px,3vw,40px)"><div class="wrap founder">
   <figure class="archive">
     <img src="/img/history/zaid-at-the-shop.jpg" width="909" height="882" alt="Zaid Abdul Muhaimin, founder of Dawah Bookshop, standing in front of the shop's yellow Dawah Book Shop, Incense, Body Oils sign on Crenshaw Blvd">
     <figcaption>Our founder, Zaid Abdul Muhaimin, outside the shop on Crenshaw.</figcaption>
   </figure>
   <div class="prose">
-    <h2 style="margin-top:0">Founded by Zaid Abdul Muhaimin</h2>
+    <h1>Over 50 years in South LA</h1>
+    <p class="lede">A Black family business. We're a neighborhood shop and wholesale supplier serving South LA and customers all over the country.</p>
+    <h2>Founded by Zaid Abdul Muhaimin</h2>
     <p>Dawah Bookshop began with one man and a craft. Zaid Abdul Muhaimin started making incense in Los Angeles in 1975. When a supply shortage left local incense makers without the raw materials they needed, he decided to open a shop of his own.</p>
     <p>Those who worked with him remember a man of few words who took the work seriously, prayed over what he made, and was all business on the sales floor.</p>
     <ol class="timeline">
@@ -68,7 +71,7 @@
     <h2 style="margin-top:0"><em>Kings Chamber</em>, 1994</h2>
     <p>When the shop opened at 4801 Crenshaw on December 3, 1994, <em>Kings Chamber</em> put Zaid on the cover of a special edition.</p>
     <p>The article, <strong>&ldquo;Zaid Abdul Muhaimin: Businessman of the Past, Present, and Future&rdquo;</strong>, was written by Aminifu, a fellow incense merchant who had known Zaid since 1976. It describes the grand opening day and how the shop grew from Islamic books on West Vernon into a mail-order house with customers as far away as London.</p>
-    <div class="actions"><a class="btn" href="/img/history/kings-chamber-1994-article.jpg" target="_blank" rel="noopener">Read the article</a><a class="btn ghost" href="/img/history/kings-chamber-1994-cover.jpg" target="_blank" rel="noopener">See the cover</a></div>
+    <div class="actions"><a class="btn" href="/img/history/kings-chamber-1994-article.jpg" target="_blank" rel="noopener">Read the article</a><a class="textlink" href="/img/history/kings-chamber-1994-cover.jpg" target="_blank" rel="noopener">See the cover</a></div>
   </div>
 </div></section>
 
@@ -82,7 +85,7 @@
   </div>
 </div></section>
 
-<section class="block alt"><div class="wrap">
+<section class="block"><div class="wrap">
   <div class="whoweare">
     <h2>A neighborhood shop and a wholesale supplier</h2>
     <p>Neighbors come to us for books and the natural goods they use every day. Shop owners come to stock their own shelves, with a <a href="/wholesale.html">wholesale account</a> and orders by the case.</p>
@@ -93,18 +96,13 @@
 </div></section>
 
 <section class="block"><div class="wrap">
-  <div class="panel visitstrip">
-    <div><h3>4801 Crenshaw Blvd</h3><p>Los Angeles, CA 90043<br><a href="tel:3232990335">(323) 299-0335</a></p>
-      <a class="small" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a></div>
-    <p class="openline" data-open hidden></p>
-    <table class="hours" data-hours></table>
-    <div class="actions"><a class="btn" href="/shop.html">Shop online</a><a class="btn ghost" href="/wholesale.html">Wholesale</a></div>
+  <div class="visitstrip">
+    <div><h2>4801 Crenshaw Blvd</h2><p>Los Angeles, CA 90043<br><a href="tel:3232990335">(323) 299-0335</a></p>
+      <a class="textlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a></div>
+    <div><p class="openline" data-open hidden></p>
+      <table class="hours" data-hours></table></div>
+    <div class="actions"><a class="btn" href="/shop.html">Shop online</a><a class="textlink" href="/wholesale.html">Buy wholesale</a></div>
   </div>
-</div></section>
-
-<section class="block alt"><div class="wrap">
-  <div class="section-head"><h2>On our shelves</h2><a href="/shop.html">Shop online &rarr;</a></div>
-  <div class="shelf" id="shelf"></div>
   <p class="small muted footnote">Our essential oils and body oils are not sold to diagnose, prescribe, or treat any disease or injury. If you have a health concern, please consult a physician.</p>
 </div></section>
 </main>
@@ -112,13 +110,8 @@
 <script>
 (async () => {
   await mountChrome('about');
-  // A few of our best sellers, each linking to its product page. Picked by name so a hidden item simply drops out.
-  const picks = ['Black Seed Shea Butter', 'Herboganic Camel Milk Soap', 'Soursop+ Bitters (Extra Strong)', 'Sea Moss Gel',
-    'Al-Falah Herbal Honey (16 oz)', 'Chebe Shampoo (Amalico)', 'Herboganic Sea Moss Gummies (60 ct)', 'Irish Sea Moss'];
   const items = groupProducts(await Store.products());
   $('#carry').innerHTML = sectionTiles(items);
-  $('#shelf').innerHTML = picks.map(n => items.find(i => i.name === n)).filter(Boolean).slice(0, 8).map(i => { const p = i.options[0];
-    return `<a href="/product.html?id=${p.id}"><img loading="lazy" src="${esc(p.image)}" alt=""><span>${esc(i.name)}</span><small>${i.options.length > 1 ? 'from ' : ''}${money(Math.min(...i.options.map(o => o.price_cents)))}</small></a>`; }).join('');
 })();
 </script>
 </body>

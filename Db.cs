@@ -278,6 +278,16 @@ public static class Db
             c.Exec("INSERT INTO settings(key,value) VALUES('tasbih_quran_2026','1')");
             c.Exec("COMMIT");
         }
+        // Once each: the shop's sections and "Featured" order, and fuller product text (see the notes in Catalog).
+        Catalog.ShopOrder2026(c);
+        Catalog.BetterDescriptions2026(c);
+        // Once (Dec 21, 2026): the home page trades the customer's TikTok for the joint Instagram post with @ybg.lxkang.
+        if (c.Row("SELECT value FROM settings WHERE key='home_videos_2026'") is null)
+        {
+            c.Exec("UPDATE settings SET value=value || char(10) || 'https://www.instagram.com/p/DcmCWzSDwjn/' WHERE key='instagram_posts' AND value NOT LIKE '%DcmCWzSDwjn%'");
+            c.Exec("UPDATE settings SET value='' WHERE key='tiktok_videos' AND value='https://www.tiktok.com/@naturallymellemarie/video/7528876192854822157'");
+            c.Exec("INSERT INTO settings(key,value) VALUES('home_videos_2026','1')");
+        }
     }
 
     static void AddColumn(SqliteConnection c, string table, string col, string def)
@@ -373,7 +383,7 @@ public static class Settings
         // Home page banner slides (JSON list, shown in order): image, tag, title, text, button, link.
         ["home_slides"] = JsonSerializer.Serialize(new[]
         {
-            new { image = "/img/banners/shea-tubs.webp", tag = "1 lb tubs", title = "Shea Butter", text = "Black seed, lavender, lemongrass, African yellow and more. $12 a pound.", button = "Shop shea butter", link = "/shop.html?cat=Shea%20Butter%20%26%20Body%20Care" },
+            new { image = "/img/banners/shea-tubs.webp", tag = "1 lb tubs", title = "Shea Butter", text = "Black seed, lavender, lemongrass, African yellow and more. $12 a pound.", button = "Shop shea butter", link = "/shop.html?cat=Shea%20%26%20Butters" },
             new { image = "/img/banners/oils-studio.jpg", tag = "1,500+ to choose from", title = "Oils & Scents", text = "Alcohol-free body oils, incense oils, amla, myrrh and more. From $3.", button = "Shop oils", link = "/oils.html" },
             new { image = "/img/banners/soaps-closeup.webp", tag = "Customer favorite", title = "Herbal Soaps", text = "Camel milk, oatmeal & honey, turmeric and more. $3.50 a bar, or 2 for $6.", button = "Shop soaps", link = "/shop.html?cat=Soap" },
             new { image = "/img/banners/bitters-closeup.webp", tag = "Straight from Crenshaw", title = "Herbal Bitters", text = "Soursop+, Attote+, ginger, sea moss and 18 more. $35 a bottle.", button = "Shop bitters", link = "/shop.html?cat=Bitters%20%26%20Herbal%20Remedies" },
@@ -381,9 +391,9 @@ public static class Settings
         ["instagram_url"] = "https://www.instagram.com/dawahbookshop/",
         // Instagram posts shown on the home page via Instagram's official embed: one post link per line.
         ["instagram_posts"] = string.Join("\n",
-            "https://www.instagram.com/p/DZGV9CwSYxG/", "https://www.instagram.com/p/DNJQFIVS3qe/", "https://www.instagram.com/reel/DZVtZtTSZx4/"),
+            "https://www.instagram.com/p/DZGV9CwSYxG/", "https://www.instagram.com/p/DNJQFIVS3qe/", "https://www.instagram.com/reel/DZVtZtTSZx4/", "https://www.instagram.com/p/DcmCWzSDwjn/"),
         // TikTok videos of customers visiting the shop, shown on the home page via TikTok's official embed: one video link per line.
-        ["tiktok_videos"] = "https://www.tiktok.com/@naturallymellemarie/video/7528876192854822157",
+        ["tiktok_videos"] = "",
         // Yelp reviews shown via Yelp's official embed: one "reviewId|userId|Name" per line.
         ["yelp_embeds"] = string.Join("\n",
             "K1xQXmP-NLjsdV1BgHpkIA|7RKX75h8jUm1jAn2Z3B-8g|Isiah G.", "ZeqeTZTrsAMPuNTn9odvZg|8Jhmo1BJAK4A6Ww0R3KxbA|Terrell L.",

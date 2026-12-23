@@ -57,7 +57,7 @@
   const famWord = /Thobe|Tasbih/.test(p.family) ? 'Colors' : /Chebe|Honey/.test(p.family) ? 'Blends' : /Deodorant|Lotion|Shampoo|Whipped/.test(p.family) ? 'Scents' : /Rub/.test(p.family) ? 'Kinds' : 'Flavors';
   const famHtml = () => fam.length > 1 ? `<div class="family"><div class="small"><strong>${famWord}</strong> &middot; ${fam.length} to choose from</div><div class="famchips">${fam.map(x =>
     `<a class="famchip" href="/product.html?id=${x.id}"${x.id === p.id ? ' aria-current="page"' : ''}>${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : ''}<span>${esc(x.variant || x.name)}</span></a>`).join('')}</div></div>` : '';
-  let qty = 1;
+  let qty = 1, barWatch;
   // Save for later (the heart): covers every size of this product.
   const saveBtn = `<button type="button" class="heartbtn" data-heart="${opts.map(o => o.id).join(',')}" aria-pressed="false">${icon('heart')}<span class="lbl">Save</span></button>`;
   // The magnifying glass (or a tap on the photo) opens the photo big; a tap anywhere or Esc closes it.
@@ -74,6 +74,7 @@
     <div><div class="eyebrow">${esc(p.category)}${p.best_seller ? ' <span class="best">Best seller</span>' : ''}</div><h1 style="font-size:clamp(1.9rem,4vw,2.6rem)">${esc(name)}</h1>${isOil && p.note ? `<p class="muted" style="margin:0 0 6px">${esc(p.note)}</p>` : ''}
       ${p.rating_count ? `<a href="#reviews" class="rating" style="text-decoration:none">${stars(p.rating_avg)} <span>${p.rating_avg} &middot; ${p.rating_count} review${p.rating_count > 1 ? 's' : ''}</span></a>` : ''}
       <p class="price">${p.no_price ? 'Call for price' : money(p.price_cents)}${wholesale ? `<s>${money(p.retail_cents)}</s> <span class="badge gold">Wholesale price</span>` : ''}</p>
+      ${p.pickup_only ? `<p class="pickline">${PONLY} at 4801 Crenshaw Blvd. It's fresh, so we can't ship it.</p>` : ''}
       ${p.bundle_qty > 1 ? `<p class="deal">${p.bundle_qty} for ${money(p.bundle_cents)}, applied in your cart</p>` : ''}
       ${p.tier_qty > 1 && p.tier_cents ? `<p class="deal">${money(p.tier_cents)} each when you buy ${p.tier_qty} or more. Mix and match.</p>` : ''}
       ${famHtml()}
@@ -83,8 +84,7 @@
       ${paras(p.description)}
       ${isOil && p.library !== 'essential' ? '<p class="small muted">The picture shows our bottle styles. You get one bottle in the size you pick, and the oil color may vary.</p>' : ''}
       <ul class="perks">
-        ${p.pickup_only ? `<li>${icon('store')}<span><strong>Pickup only.</strong> This is a fresh item, so we don't ship it. Choose pickup at checkout.</span></li>`
-          : `<li>${icon('truck')}<span><strong>Ships with USPS or UPS</strong>, packed by our team in Los Angeles.</span></li>`}
+        ${p.pickup_only ? '' : `<li>${icon('truck')}<span><strong>Ships with USPS or UPS</strong>, packed by our team in Los Angeles.</span></li>`}
         <li>${icon('store')}<span><strong>Free pickup</strong> at 4801 Crenshaw Blvd. <a href="/contact.html">See hours</a></span></li>
         <li>${icon('box')}<span><strong>Buying for a shop?</strong> <a href="/wholesale.html">Wholesale pricing</a> for approved accounts.</span></li>
         <li>${icon('phone')}<span><strong>Questions?</strong> Call <a href="tel:${esc(tel(phone))}">${esc(phone)}</a> or <a href="/contact.html">send us a message</a>.</span></li>
@@ -102,7 +102,14 @@
       qv.onfocus = () => qv.select();
       qv.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); qv.blur(); } };
       qv.onchange = () => { const n = readQty(qv, qty, 1); if (n !== null) qty = n; $('#qm').disabled = qty < 2; };
-      $('#add').onclick = () => { Cart.add(p.id, qty); toast(`Added ${qty} × ${fullName(p)}`); };
+      $('#add').onclick = () => { Cart.add(p.id, qty); toast(`Added ${qty} × ${fullName(p)}${p.pickup_only ? '. Pickup only.' : ''}`); };
+      // Phones: the slim bar at the bottom, shown only while the real button is off the screen.
+      const bar = $('.buybar') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'buybar off' }));
+      bar.innerHTML = `<span><b>${esc(name)}</b><small>${esc(p.opt && opts.length > 1 ? p.opt + ', ' : '')}${money(p.price_cents)}</small></span><button class="btn">Add to cart</button>`;
+      $('button', bar).onclick = () => $('#add').click();
+      barWatch?.disconnect(); barWatch = new IntersectionObserver(([e]) => bar.classList.toggle('off', e.isIntersecting)); barWatch.observe($('#add'));
+    } else {
+      barWatch?.disconnect(); $('.buybar')?.remove();
       $('#buy').onclick = () => { Cart.add(p.id, qty); location.href = '/checkout.html'; };
     }
   };

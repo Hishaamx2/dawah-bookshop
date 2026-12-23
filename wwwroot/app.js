@@ -31,6 +31,47 @@ const ICONS = {
 const igHandle = url => '@' + ((url || '').match(/instagram\.com\/([A-Za-z0-9_.]+)/)?.[1] || 'dawahbookshop');
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 
+// Videos from the shop's posts (home page, and small ones on Visit). A click plays one in a pop-up with Instagram's or TikTok's own
+// player, so nothing from Instagram loads before that. Both lists are set under Settings > Website. Instagram gives no picture for a
+// link, so the covers are kept in img/social, named by the post's code; a post that isn't listed here shows the storefront.
+// A customer's TikTok shows its own first frame, straight from TikTok (their player with every button turned off).
+const COVERS = { DZGV9CwSYxG: ['Come shop with us', 80], DNJQFIVS3qe: ['New oils alert', 0], DZVtZtTSZx4: ['Restock on your favorites', 25],
+  DcmCWzSDwjn: ['A visit to the shop', 0, '@ybg.lxkang'] }; // title, how far down the picture is cropped (%), and who posted it if not the shop
+// Fills el and returns how many there are. mini = pictures only, four at most; first = the code of the post to put in front.
+function shopVideos(cfg, el, { mini = false, first } = {}) {
+  const handle = igHandle(cfg?.instagram_url);
+  let vids = [
+    ...(cfg?.instagram_posts || []).map(u => ({ u, id: u.match(/\/(?:p|reel|tv)\/([\w-]+)/)?.[1] })).filter(v => v.id).map(v => ({ ...v, who: COVERS[v.id]?.[2] || handle, app: 'Instagram',
+      title: COVERS[v.id]?.[0] || 'New on Instagram', play: `https://www.instagram.com/p/${v.id}/embed/`,
+      cover: `<img loading="lazy" src="${COVERS[v.id] ? `/img/social/${v.id}.jpg` : '/img/storefront.webp'}" alt="" style="object-position:50% ${COVERS[v.id]?.[1] ?? 50}%">` })),
+    ...(cfg?.tiktok_videos || []).map(u => ({ u, id: u.match(/\/video\/(\d+)/)?.[1], who: '@' + (u.match(/@([\w.]+)/)?.[1] || 'tiktok') })).filter(v => v.id).map(v => ({ ...v, app: 'TikTok',
+      title: 'A customer stops by', play: `https://www.tiktok.com/player/v1/${v.id}?autoplay=1&music_info=0&rel=0`,
+      cover: `<iframe src="https://www.tiktok.com/player/v1/${v.id}?controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&music_info=0&description=0&rel=0" loading="lazy" tabindex="-1" title=""></iframe>` })),
+  ];
+  if (first) vids.sort((a, b) => (b.id === first) - (a.id === first));
+  if (mini) vids = vids.slice(0, 4);
+  if (!vids.length) return 0;
+  el.innerHTML = vids.map((v, i) => `<a class="vid" href="${esc(v.u)}" target="_blank" rel="noopener" data-v="${i}"${mini ? ` title="${esc(v.title)}" aria-label="${esc(v.title)}, ${esc(v.who)} on ${v.app}"` : ''}>
+      <span class="vcover ${v.app}" aria-hidden="true">${v.cover}<i><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></i></span>
+      ${mini ? '' : `<b>${esc(v.title)}</b><small>${esc(v.who)} on ${v.app}</small>`}</a>`).join('');
+  const box = document.createElement('dialog');
+  box.className = 'vidbox';
+  document.body.append(box);
+  box.onclose = () => { if (!box.open) box.innerHTML = ''; }; // stops the video
+  box.onclick = e => { if (e.target === box || e.target.closest('button')) box.close(); };
+  el.querySelectorAll('.vid').forEach(a => a.onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // still opens in a new tab when asked to
+    e.preventDefault();
+    const v = vids[a.dataset.v];
+    box.setAttribute('aria-label', v.title);
+    box.innerHTML = `<div class="vbhead"><b>${esc(v.title)}</b><button type="button" aria-label="Close video">&times;</button></div>
+        <iframe src="${esc(v.play)}" title="${esc(v.title)}, ${v.app} video" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        <a href="${esc(v.u)}" target="_blank" rel="noopener">Open in ${v.app}</a>`;
+    box.showModal();
+  });
+  return vids.length;
+}
+
 async function api(path, body, method) {
   const opts = { method: method || (body === undefined ? 'GET' : 'POST'), credentials: 'same-origin' };
   if (body !== undefined) { opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify(body); }
@@ -122,7 +163,8 @@ const Store = {
 // Phones and narrow windows have them inside the Shop menu instead.
 const NAV_SECTIONS = [
   ['Soap', 'Soap', ''],
-  ['Shea Butter', 'Shea Butter & Body Care', 'Shea Butter'],
+  ['Shea Butter', 'Shea & Butters', ''],
+  ['Body Care', 'Body Care', ''],
   ['Hair Care', 'Hair Care', ''],
   ['Bitters', 'Bitters & Herbal Remedies', ''],
   ['Sea Moss', 'Bitters & Herbal Remedies', 'Sea Moss'],
@@ -140,7 +182,8 @@ function markSection(cat, sub) {
 // The shop page's tabs and side list use them, and so does the Shop all dropdown.
 const SHOP_SUBS = {
   'Soap': [['Black Soap', /black soap/i], ['Herbal Soap', /./]],
-  'Shea Butter & Body Care': [['Shea Butter', /shea butter/i], ['Other Butters', /butter/i], ['Body Care', /./]],
+  'Shea & Butters': [['Shea Butter', /shea butter/i], ['Other Butters & Wax', /./]],
+  'Body Care': [['Deodorant', /deodorant/i], ['Toothpaste', /toothpaste/i], ['Lotions & Creams', /lotion|cream|wash/i], ['Salts & Rubs', /./]],
   'Hair Care': [['Shampoo', /shampoo/i], ['Conditioner', /conditioner/i], ['Hair Masks', /mask/i], ['Oils & Creams', /./]],
   'Incense & Diffusers': [['Incense', /incense/i], ['Diffusers', /./]],
   'Bitters & Herbal Remedies': [['Bitters & Tonics', /bitters|tonic|detox|formula/i], ['Sea Moss', /sea moss/i], ['Honey', /honey/i], ['Teas', /\btea\b/i], ['Herbs & Seeds', /./]],
@@ -163,12 +206,12 @@ function navMenus() {
       const items = groupProducts(await Store.products());
       const url = (c, s) => '/shop.html?cat=' + encodeURIComponent(c) + (s ? '&sub=' + encodeURIComponent(s) : '');
       // One column per section, all starting on the same line, the longest list first. Short names so none takes two lines.
-      const SHORT = { 'Shea Butter & Body Care': 'Shea & Body', 'Bitters & Herbal Remedies': 'Bitters & Herbs', 'Incense & Diffusers': 'Incense', 'Books & Prayer Items': 'Books & Prayer' };
+      const SHORT = { 'Bitters & Herbal Remedies': 'Bitters & Herbs', 'Incense & Diffusers': 'Incense', 'Books & Prayer Items': 'Books & Prayer' };
       const secs = [...new Set([...Object.keys(SHOP_SUBS), ...items.map(i => i.category)])].filter(c => items.some(i => i.category === c))
         .map(c => [c, (SHOP_SUBS[c] || []).map(([s]) => s).filter(s => items.some(i => i.category === c && shopSub(i) === s))]).sort((a, b) => b[1].length - a[1].length);
       return panelOf(secs.map(([c, subs]) => group(SHORT[c] || c, url(c), subs.map(s => [s, url(c, s)]))),
         [[`All ${items.length} products`, '/shop.html'], ...(items.some(hasDeal) ? [['Mix &amp; match deals', '/shop.html?deals=1']] : [])],
-        { href: url('Shea Butter & Body Care', 'Shea Butter'), src: '/img/banners/shea-tubs.webp', title: 'Shea Butter', text: 'Shop the tubs' });
+        { href: url('Soap'), src: '/img/banners/soaps-closeup.webp', title: 'Herbal Soap', text: 'Shop soaps' });
     },
     async oils() {
       const { sections } = await api('/api/library');
@@ -319,7 +362,7 @@ async function mountChrome(active) {
     <header class="site"><div class="wrap">
       <a class="brand" href="/" aria-label="Dawah Bookshop"><img src="/img/logo.png" alt=""><span>Dawah Bookshop<small>Los Angeles &nbsp;&middot;&nbsp; Est. 1978</small></span></a>
       <form class="hsearch" action="/search.html" role="search"><label for="hq" class="sr">Search the shop and Oil Library</label>
-        <input id="hq" name="q" type="search" autocomplete="off" placeholder="Search oils, soaps, books&hellip;" value="${esc(active === 'search' ? new URLSearchParams(location.search).get('q') || '' : '')}"
+        <input id="hq" name="q" type="search" autocomplete="off" placeholder="Search oils, soaps, shea butter&hellip;" value="${esc(active === 'search' ? new URLSearchParams(location.search).get('q') || '' : '')}"
           role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list">
         <button aria-label="Search">${icon('search')}</button><div class="suggest" id="suggest" role="listbox" hidden></div></form>
       <a class="hicon hicon-m" href="/saved.html" aria-label="Saved items">${icon('heart')}<span class="n savedn" hidden></span></a>
@@ -455,7 +498,7 @@ async function updateTotal() {
 function revealOnScroll() {
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-  $$('main > section:not(:first-child):not(.reveal), main > .trust:not(.reveal)').forEach(s => {
+  $$('main > section:not(:first-child):not(.reveal)').forEach(s => {
     if (s.getBoundingClientRect().top < innerHeight) return; // already on screen: leave it alone
     s.classList.add('reveal'); io.observe(s);
   });
@@ -505,13 +548,14 @@ async function renderCart() {
   box.innerHTML = items.map(i => {
     const p = map[i.id], k = dealKey(p), t = lineTotal(p, i.qty, k ? deals[k] : i.qty); sub += t;
     const link = `/product.html?id=${p.id}`;
-    return `<div class="line">${thumb(p)}<div><a class="nm" href="${link}">${esc(fullName(p))}</a>
+    return `<div class="line">${thumb(p)}<div><a class="nm" href="${link}">${esc(fullName(p))}</a>${p.pickup_only ? PONLY : ''}
       ${qtyBox(p.id, i.qty, fullName(p))}</div>
       <div class="right"><strong>${money(t)}</strong><br><button class="iconbtn small" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}" style="font-size:.8rem;text-decoration:underline">Remove</button></div></div>`;
   }).join('');
   const short = cfg.customer && sub < cfg.wholesale_min_cents;
   foot.innerHTML = `<div class="totals"><div class="grand"><span>Subtotal</span><span>${money(sub)}</span></div></div>
-    <p class="small muted" style="margin:6px 0 12px">Shipping and tax are calculated at checkout.</p>
+    ${items.some(i => map[i.id].pickup_only) ? `<p class="small" style="margin:6px 0 12px"><strong>This order is pickup only,</strong> because it has a fresh item we can't ship. You'll pick it all up at 4801 Crenshaw Blvd.</p>`
+      : '<p class="small muted" style="margin:6px 0 12px">Shipping and tax are calculated at checkout.</p>'}
     ${short ? `<div class="alert info small">Wholesale orders have a ${money(cfg.wholesale_min_cents)} minimum. Add ${money(cfg.wholesale_min_cents - sub)} more.</div>` : ''}
     <a class="btn" style="width:100%" href="/checkout.html" ${short ? 'aria-disabled="true" onclick="return false"' : ''}>Checkout</a>${payMarks(cfg)}`;
   wireQty(box);
@@ -524,14 +568,17 @@ function toast(msg) {
   t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
+// No printed books are in the online shop yet, so the book section and book searches say how to get one.
+const BOOK_NOTE = `Looking for a book? Our books aren't online yet, so call <a href="tel:3232990335">(323) 299-0335</a> or <a href="/contact.html?topic=product">send us a message</a> and we'll check the shelf for you.`;
+
 // Photo tiles for the Oil Library and each shop section (home, wholesale and Our Story pages). Each tile prefers a photo of
 // what the section is named for (a bitters bottle for "Bitters & Herbal Remedies"); sections with no photo are left out.
 function sectionTiles(items) {
   const cats = [...new Set(items.map(p => p.category))];
-  return `<a class="tile" href="/oils.html"><img loading="lazy" src="/img/oil-sections/all-oils-880.jpg?v=2" srcset="/img/oil-sections/all-oils-440.png?v=2 440w, /img/oil-sections/all-oils-492.png?v=2 492w, /img/oil-sections/all-oils-660.jpg?v=2 660w, /img/oil-sections/all-oils-880.jpg?v=2 880w, /img/oil-sections/all-oils-1760.jpg?v=2 1760w" sizes="440px" alt=""><span class="tbadge">1,500+ scents</span><div><span>Oil Library</span><span aria-hidden="true">&rarr;</span></div></a>` + cats.map(c => {
+  return `<a class="tile wide" href="/oils.html"><span class="img"><img loading="lazy" src="/img/banners/oils-studio.jpg" alt=""></span><b>Oil Library</b><small>1,500+ scents</small></a>` + cats.map(c => {
     const word = c.split(/[\s&]+/)[0].toLowerCase(), all = items.filter(p => p.category === c && p.image);
     const first = all.find(p => p.name.toLowerCase().includes(word)) || all[0];
-    return first ? `<a class="tile" href="/shop.html?cat=${encodeURIComponent(c)}"><img loading="lazy" src="${esc(first.image)}" alt=""><div><span>${esc(c)}</span><span aria-hidden="true">&rarr;</span></div></a>` : '';
+    return first ? `<a class="tile" href="/shop.html?cat=${encodeURIComponent(c)}"><span class="img"><img loading="lazy" src="${esc(first.image)}" alt=""></span><b>${esc(c)}</b></a>` : '';
   }).join('');
 }
 
@@ -555,7 +602,7 @@ const Place = {
 
 // ----- products -----
 // Photo, or a neutral placeholder for items we don't have a picture of yet.
-const CAT_ICON = { 'Bath & Body Bases': 'drop', 'Bitters & Herbal Remedies': 'drop', 'Shea Butter & Body Care': 'drop', 'Books & Prayer Items': 'book' };
+const CAT_ICON = { 'Bath & Body Bases': 'drop', 'Bitters & Herbal Remedies': 'drop', 'Shea & Butters': 'drop', 'Body Care': 'drop', 'Books & Prayer Items': 'book' };
 function photo(p, cls = '') {
   return p.image ? `<img loading="lazy" src="${esc(p.image)}" alt="">`
     : `<div class="ph ${cls}">${icon(CAT_ICON[p.category] || 'box')}<span>${esc(p.category)}</span></div>`;
@@ -566,7 +613,7 @@ const thumb = p => p.image ? `<img src="${esc(p.image)}" alt="">` : `<div class=
 // The maker comes from the product's name, or from the start of its description; with neither, the section is shown.
 const MAKERS = [['Al-Falah'], ['Al-Daffah'], ['Al-Qimma'], ['Amalico'], ['Bajen'], ['Dabur'], ['Essential Palace'], ["Fleur's"], ['Gye Nyame'],
   ['Harlem', 'Harlem Fragrance'], ['Herbist'], ['Herboganic'], ['Mandingo'], ['Natural Wonderz'], ['Nature Life'], ['Ninon'], ['Pyary'], ['Satya'], ['Serene Herbs'], ['Skmei']];
-const CAT_SHORT = { 'Books & Prayer Items': 'Prayer items', 'Shea Butter & Body Care': 'Body care', 'Bitters & Herbal Remedies': 'Herbal remedies' };
+const CAT_SHORT = { 'Books & Prayer Items': 'Prayer items', 'Bitters & Herbal Remedies': 'Herbal remedies' };
 function cardName(it) {
   let title = it.title || it.name, maker = '', size = '';
   const p = it.options[0], desc = p.description || '';
@@ -584,6 +631,8 @@ function cardName(it) {
 
 // `it` is a grouped item from groupProducts(); items with several sizes get a size picker, starting on the cheapest size
 // that can be bought. The price shown is always the price of the size that the cart button adds.
+// Fresh items (sea moss gel, lemonade, soursop tea) can't be shipped. Said in red on the card, product page and in the cart.
+const PONLY = '<span class="ponly">Pickup only</span>';
 function productCard(it) {
   const multi = it.options.length > 1, can = it.options.filter(o => o.in_stock && !o.no_price);
   const p = multi && can.length ? can.reduce((a, b) => b.price_cents < a.price_cents ? b : a) : it.options[0];
@@ -596,7 +645,7 @@ function productCard(it) {
   // No price yet: no "$0.00" on the card, and the button calls the shop instead of adding to the cart.
   const noPrice = it.options.every(o => o.no_price), n = cardName(it), href = `/product.html?id=${p.id}`;
   const pick = multi ? `<label class="size"><span class="szname">${esc(p.opt)}</span>${icon('down')}<select class="optsel" aria-label="Size of ${esc(it.name)}">${it.options.map(o => `<option value="${o.id}" data-opt="${esc(o.opt)}" data-deal="${esc(dealText(o))}" data-price="${o.no_price ? '' : esc(priceText(o))}" ${o === p ? 'selected' : ''} ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : o.no_price ? ' (call for price)' : ' (out)'}</option>`).join('')}</select></label>` : '';
-  const notes = pick + (deal || it.options.some(dealText) ? `<span class="deal">${deal}</span>` : '') + (it.options.some(o => o.pickup_only) ? '<span class="ponly">Pickup only</span>' : '');
+  const notes = pick + (deal || it.options.some(dealText) ? `<span class="deal">${deal}</span>` : '') + (it.options.some(o => o.pickup_only) ? PONLY : '');
   return `<article class="card${it.image ? '' : ' nophoto'}">${it.best_seller || it.sale ? `<span class="bsbadge">${it.sale ? 'Sale' : 'Best seller'}</span>` : ''}<a class="img" href="${href}" tabindex="-1" aria-hidden="true">${photo(it)}</a>${heartBtn(it.options.map(o => o.id).join(','), it.name)}
     <div class="body"><div class="cat"><span>${esc(n.maker)}</span>${it.best_seller || it.sale ? `<span class="bsword">${it.sale ? 'Sale' : 'Best seller'}</span>` : ''}${n.size ? `<span class="wt">${esc(n.size)}</span>` : ''}</div><h3><a href="${href}">${esc(n.title)}</a></h3>${it.note ? `<div class="onote">${esc(it.note)}</div>` : ''}${rating}
     <div class="buy"><div class="pr">${noPrice ? '' : `<span class="bprice">${priceText(p)}</span>${notes ? `<div class="notes">${notes}</div>` : ''}`}</div>${inStock ? `<button class="btn sm" aria-label="Add ${esc(it.name)} to cart" title="Add to cart" data-add="${p.id}" data-multi="${multi ? 1 : ''}">${icon('plus')}${icon('check')}</button>`
@@ -624,7 +673,7 @@ function wireProducts(root, prods) {
       const id = buyId(buy), had = Cart.get()[id] || 0;
       if (had >= Cart.max) return maxNote();
       Cart.add(id);
-      toast(`Added ${fullName(map[id])}${had ? ` (${had + 1} in your cart)` : ''}`);
+      toast(`Added ${fullName(map[id])}${had ? ` (${had + 1} in your cart)` : ''}${map[id].pickup_only ? '. Pickup only.' : ''}`);
       b.classList.add('added'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('added'), 1600);
     };
   });

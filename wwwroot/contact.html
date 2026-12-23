@@ -10,14 +10,14 @@
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<main id="main">
+<main id="main" class="plain">
 <section class="pagehead"><div class="wrap"><h1>Visit &amp; contact</h1>
   <p>Questions about an order, a product or wholesale? Call the shop or send a message below.</p></div></section>
 <section class="block"><div class="wrap two">
   <div>
-    <figure class="storefront light" style="margin-bottom:20px">
+    <figure class="storefront light" style="margin-bottom:26px">
       <img src="/img/storefront.webp" width="641" height="445" loading="lazy" alt="The Dawah Book Shop storefront: a wood building with a large yellow sign and green trim">
-      <figcaption>Look for the yellow sign</figcaption>
+      <figcaption><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>4801 Crenshaw Blvd</figcaption>
     </figure>
     <div class="panel" style="margin-bottom:20px">
       <h2>Dawah Bookshop</h2>
@@ -25,7 +25,7 @@
       <p><a href="tel:3232990335">(323) 299-0335</a><br><a href="mailto:dawahbooks@sbcglobal.net">dawahbooks@sbcglobal.net</a></p>
       <p class="openline" data-open hidden></p>
       <table class="hours" data-hours></table>
-      <div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a><a class="btn ghost" href="tel:3232990335">Call the shop</a></div>
+      <div class="actions"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Get directions</a><a class="textlink" href="tel:3232990335">Call the shop</a></div>
     </div>
   </div>
   <div>
@@ -47,11 +47,12 @@
   <div class="panel followbox" id="follow" hidden>
     <div><h3>Follow us</h3><p class="small muted">New arrivals and what's on the shelves this week.</p></div>
     <div class="actions" id="followlinks"></div>
+    <div class="vids mini" id="minivids" hidden></div>
   </div>
   </div>
 </div></section>
 
-<section class="block alt"><div class="wrap">
+<section class="block"><div class="wrap">
   <div class="section-head"><h2>Find us</h2>
     <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=4801+Crenshaw+Blvd+Los+Angeles+CA+90043">Open in Google Maps &rarr;</a></div>
   <div class="mapbox"><iframe title="Map showing Dawah Bookshop at 4801 Crenshaw Blvd, Los Angeles" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
@@ -62,9 +63,11 @@
 <script>
 mountChrome('contact').then(cfg => {
   if (cfg?.instagram_url) {
-    $('#followlinks').innerHTML = `<a class="btn ghost" href="${esc(cfg.instagram_url)}" target="_blank" rel="noopener">${icon('camera')} ${esc(igHandle(cfg.instagram_url))} on Instagram</a>`;
+    $('#followlinks').innerHTML = `<a class="textlink" href="${esc(cfg.instagram_url)}" target="_blank" rel="noopener">${esc(igHandle(cfg.instagram_url))} on Instagram</a>`;
     $('#follow').hidden = false;
   }
+  // The home page's videos, small, with the visit to the shop first.
+  if (shopVideos(cfg, $('#minivids'), { mini: true, first: 'DcmCWzSDwjn' })) $('#minivids').hidden = $('#follow').hidden = false;
 });
 // A short tip under the topic, so messages arrive with what we need to answer them.
 const TIPS = {

@@ -33,14 +33,6 @@
 
   /* Landing page (Dec 19, 2026), after the home page: its dark oil photo as a short banner, then one arch per oil type
      (the .oilarch from the home page's oil row), then body oils by scent. Short enough that all three types fit on the first screen. */
-  .oilhead { position: relative; overflow: hidden; background: #1f120b; color: #f9f2e8; }
-  .oilhead[hidden] { display: none; }
-  .oilhead .wrap { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; min-height: clamp(240px, 32vh, 330px); padding-top: 24px; padding-bottom: 24px; }
-  .oilhead img { position: absolute; top: 0; right: 0; height: 100%; aspect-ratio: 2.55; object-fit: cover; object-position: 50% 46%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%); mask-image: linear-gradient(90deg, transparent, #000 38%); }
-  .oilhead .eyebrow { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; color: #f7ca60; font-size: .8rem; letter-spacing: .18em; }
-  .oilhead .eyebrow::before { content: ""; width: 38px; height: 2px; background: currentColor; }
-  .oilhead h1 { margin: 0; color: #fffbf3; font: 600 clamp(2.4rem, 3.9vw, 4rem)/1.04 var(--serif); letter-spacing: -.04em; }
-  .oilhead p { margin: 14px 0 0; max-width: 36ch; font-size: 1.1rem; line-height: 1.5; }
   .oiltypes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 22px; }
   .oiltypes .oilarch .dome { aspect-ratio: 1.72; }
   .oiltypes .dome img { scale: .95; transform-origin: 50% 70%; } .oiltypes .dome img:is([src*="/body."], [src*="/incense."]) { scale: .78; transform-origin: 50% 88%; } /* room under the arch for the tall bottles */
@@ -48,16 +40,8 @@
   .scents .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .scents .card h3 { text-align: center; }
   .scents .section-head p { margin: 0; }
-  /* Wide screens: the photo moves in toward the words and fades on both sides. */
-  @media (min-width: 1500px) { .oilhead img { right: calc((100vw - 1440px) / 4); -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 38%, #000 86%, transparent); } }
-  @media (min-width: 861px) and (max-width: 1200px) { .oilhead img { right: -90px; } .oilhead p { max-width: 25ch; } html[data-arch] .scents .grid { gap: 22px 14px; } html[data-arch] .scents .card h3 { font-size: 17px; } }
+  @media (min-width: 861px) and (max-width: 1200px) { html[data-arch] .scents .grid { gap: 22px 14px; } html[data-arch] .scents .card h3 { font-size: 17px; } }
   @media (max-width: 860px) { .scents .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 860px) {
-    .oilhead { display: flex; flex-direction: column; } .oilhead[hidden] { display: none; }
-    .oilhead .imgbox { order: -1; height: clamp(190px, 46vw, 320px); position: relative; overflow: hidden; }
-    .oilhead img { right: auto; left: -24%; width: 130%; max-width: none; aspect-ratio: auto; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
-    .oilhead .wrap { min-height: 0; padding-top: 4px; padding-bottom: 24px; } .oilhead .eyebrow { margin-bottom: 8px; font-size: .7rem; } .oilhead h1 br { display: none; } .oilhead p { margin-top: 8px; font-size: 1rem; }
-  }
   @media (min-width: 701px) and (max-width: 860px) {
     .oilhead .imgbox { height: 300px; } .oilhead img { left: -8%; width: 108%; object-position: 50% 36%; }
     .oiltypes h2 { font-size: 20px; } .oiltypes .oae { font-size: 10px; letter-spacing: .04em; white-space: nowrap; gap: 8px; } .oiltypes .oae::before, .oiltypes .oae::after { display: none; }

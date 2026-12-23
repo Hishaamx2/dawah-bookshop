@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<main id="main"></main>
+<main id="main" class="plain"></main>
 <script src="/app.js"></script>
 <script>
 (async () => {
@@ -18,27 +18,28 @@
   const main = $('#main');
   if (cfg.customer) return account(cfg);
   const [ws, prods] = await Promise.all([api('/api/wholesale/samples').catch(() => null), Store.products()]);
-  const pct = Math.round(ws?.discount_pct || 0), min = money(cfg.wholesale_min_cents);
+  const pct = Math.round(ws?.discount_pct || 0), min = money(cfg.wholesale_min_cents).replace('.00', '');
   const ic = d => `<span class="ic"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></span>`;
   const tiles = sectionTiles(groupProducts(prods));
   main.innerHTML = `
-  <section class="hero wshero"><div class="wrap"><h1>Stock your shelves with us.</h1>
-    <p>Over 1,500 oils we make ourselves, plus bitters, shea butter, black soap and hair care, at wholesale prices from a Crenshaw supplier shops have trusted for 50+ years.</p>
-    <div class="actions"><a class="btn gold" href="#applysec">Apply for an account</a><a class="btn ghost" href="#signin">Already approved? Sign in</a></div></div></section>
+  <section class="oilhead"><div class="wrap"><span class="eyebrow">Wholesale</span><h1>Stock your shelves <br>with us</h1>
+    <p style="max-width:44ch">Over 1,500 oils we make ourselves, plus bitters, shea butter, black soap and hair care, from a Crenshaw supplier shops have trusted for 50+ years.</p>
+    <div class="actions" style="margin-top:20px;gap:12px 20px"><a class="btn gold" href="#applysec">Apply for an account</a><a class="textlink" style="color:#f9f2e8" href="#signin">Already approved? Sign in</a></div></div>
+    <div class="imgbox"><img src="/img/banners/soaps-closeup.webp" alt="Boxes of Herboganic herbal soap: camel milk, turmeric, oatmeal and neem"></div></section>
 
-  <div class="trust"><div class="wrap">
-    ${pct ? `<div>${ic('<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>')}<span><b>About ${pct}% off</b>retail on most items</span></div>` : ''}
-    <div>${ic('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>')}<span><b>${min} minimum</b>per order</span></div>
-    <div>${ic('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 14l2 2 4-4"/>')}<span><b>Tax exempt</b>with your resale certificate</span></div>
-    <div>${ic('<path d="M2 5h12v11H2z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>')}<span><b>Ship or pick up</b>USPS, UPS or on Crenshaw</span></div>
+  <div class="proof"><div class="wrap">
+    ${pct ? `<a href="#prices">${ic('<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>')}<span><b>About ${pct}% off</b> retail on most items</span></a>` : ''}
+    <a href="#how">${ic('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>')}<span><b>${min} minimum</b> per order</span></a>
+    <a href="#applysec">${ic('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 14l2 2 4-4"/>')}<span><b>Tax exempt</b> with a resale certificate</span></a>
+    <a href="/policies.html#shipping">${ic('<path d="M2 5h12v11H2z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>')}<span><b>Ship or pick up</b> on Crenshaw</span></a>
   </div></div>
 
-  ${ws?.samples?.length ? `<section class="block"><div class="wrap">
+  ${ws?.samples?.length ? `<section class="block" id="prices"><div class="wrap">
     <div class="section-head"><div><h2>See what you'd pay</h2>
       <p class="muted" style="margin:8px 0 0;max-width:60ch">A few of our best sellers. Approved accounts see wholesale prices on everything in the shop and the Oil Library.</p></div></div>
-    <div class="wsamples">${ws.samples.map(x => `<div class="wsample"><img loading="lazy" src="${esc(x.image)}" alt=""><div class="body">
-      <h3>${esc(x.name)}${x.opt ? ` <span class="muted small">${esc(x.opt)}</span>` : ''}</h3>
-      <div class="wsp"><span>Wholesale</span> <b>${money(x.wholesale_cents)}</b></div><div class="small muted">Retail <s>${money(x.retail_cents)}</s></div></div></div>`).join('')}</div>
+    <div class="wsamples">${ws.samples.map(x => `<div class="wsample"><span class="img"><img loading="lazy" src="${esc(x.image)}" alt=""></span><div class="body">
+      <h3>${esc(x.name)}${x.opt ? `, ${esc(x.opt)}` : ''}</h3>
+      <div class="wsp">${money(x.wholesale_cents)}</div><div class="wsr">Retail <s>${money(x.retail_cents)}</s></div></div></div>`).join('')}</div>
   </div></section>` : ''}
 
   <section class="block"><div class="wrap">
@@ -53,12 +54,12 @@
     </div>
   </div></section>
 
-  <section class="block alt"><div class="wrap">
+  <section class="block"><div class="wrap">
     <div class="section-head"><h2>What you can stock</h2><a href="/shop.html">Browse the shop &rarr;</a></div>
     <div class="tiles">${tiles}</div>
   </div></section>
 
-  <section class="block"><div class="wrap">
+  <section class="block" id="how"><div class="wrap">
     <div class="section-head"><h2>How it works</h2></div>
     <div class="wsteps">
       <div><b class="num">1</b><h3>Apply</h3><p class="muted">Fill out the short form below. Add your seller's permit to buy tax exempt.</p></div>
@@ -67,7 +68,7 @@
     </div>
   </div></section>
 
-  <section class="block alt" id="applysec"><div class="wrap wsforms">
+  <section class="block" id="applysec"><div class="wrap wsforms">
     <div class="panel" id="applypanel"><h2>Apply for a wholesale account</h2>
       <div id="aerr" class="alert err" hidden></div><div id="aok" class="alert ok" hidden></div>
       <form id="apply">
@@ -79,26 +80,24 @@
         <div class="field"><label for="rc">Seller's permit / resale certificate # (for tax-exempt purchases)</label><input id="rc"></div>
         <div class="field"><label for="ab">What do you sell? (optional)</label><textarea id="ab" rows="2"></textarea></div>
         <div class="field"><label for="ap">Create a password (8+ characters)</label><input id="ap" type="password" minlength="8" required autocomplete="new-password"></div>
-        <button class="btn" style="width:100%">Submit application</button></form></div>
+        <button class="btn">Submit application</button></form></div>
     <div>
       <div class="panel" id="signin"><h2>Already approved?</h2>
         <div id="lerr" class="alert err" hidden></div>
         <form id="login"><div class="field"><label for="le">Email</label><input id="le" type="email" autocomplete="username" required></div>
           <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
-          <button class="btn" style="width:100%">Sign in</button></form>
+          <button class="btn">Sign in</button></form>
         <p class="small muted" style="margin:14px 0 0">Forgot your password? Call the shop at <a href="tel:${esc(cfg.shop.phone.replace(/\D/g, ''))}">${esc(cfg.shop.phone)}</a> and we'll reset it.</p></div>
       <div class="wsfaq">
-        <h3>Questions</h3>
+        <h2>Questions</h2>
         <details class="q"><summary>How do I pay?</summary><div><p>${cfg.card_payments ? 'Pay by card at checkout.' : 'Place your order online and we\'ll contact you to arrange payment.'} Established accounts can be set up for invoice terms.</p></div></details>
         <details class="q"><summary>Is there a minimum?</summary><div><p>Yes, ${min} per order. Mix and match anything from the shop and the Oil Library.</p></div></details>
         <details class="q"><summary>How does shipping work?</summary><div><p>We pack every order ourselves and ship USPS or UPS, priced at checkout by the box it fits in. Or pick it up free at 4801 Crenshaw Blvd.</p></div></details>
         <details class="q"><summary>Can I buy tax exempt?</summary><div><p>Yes. Add your seller's permit or resale certificate number when you apply and we'll mark your account tax exempt.</p></div></details>
-        <p class="small muted">Anything else? Call <a href="tel:${esc(cfg.shop.phone.replace(/\D/g, ''))}">${esc(cfg.shop.phone)}</a>.</p>
+        <p class="small muted" style="margin-top:14px">Anything else? Call <a href="tel:${esc(cfg.shop.phone.replace(/\D/g, ''))}">${esc(cfg.shop.phone)}</a>.</p>
       </div>
     </div>
   </div></section>`;
-  // Alternate white and sand backgrounds in the order the sections appear (the price row is skipped when empty).
-  $$('main > section.block').forEach((s, i) => s.classList.toggle('alt', i % 2 === 1));
   revealOnScroll();
   $('#login').onsubmit = async e => {
     e.preventDefault(); $('#lerr').hidden = true;

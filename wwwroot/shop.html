@@ -13,6 +13,7 @@
 <section class="block" style="padding-top:32px" id="main"><div class="wrap">
   <div id="wsbanner"></div>
   <div class="section-head"><h1 id="title" style="font-size:2.2rem;margin:0">Shop</h1></div>
+  <p class="muted" id="booknote" style="margin:-10px 0 18px" hidden></p>
   <nav class="subtabs" id="tabs" aria-label="In this section" hidden></nav>
   <div class="shoplayout">
     <aside class="shopside" id="side" aria-label="Shop sections"></aside>
@@ -49,9 +50,10 @@
   // Old section names (before the Nov 2026 regroup) still arrive from bookmarks and search results.
   const OLD_CAT = { 'Bitters': 'Bitters & Herbal Remedies', 'Herbs & Supplements': 'Bitters & Herbal Remedies', 'Honey': 'Bitters & Herbal Remedies',
     'Sea Moss & Herbs': 'Bitters & Herbal Remedies', 'Fresh Sea Moss & Drinks': 'Bitters & Herbal Remedies', 'Herbal Teas': 'Bitters & Herbal Remedies',
-    'Shea Butter': 'Shea Butter & Body Care', 'Body Care': 'Shea Butter & Body Care', 'Salt': 'Shea Butter & Body Care', 'Wax': 'Shea Butter & Body Care',
+    'Shea Butter & Body Care': early.get('sub') === 'Body Care' ? 'Body Care' : 'Shea & Butters', // one section until Dec 21, 2026
+    'Shea Butter': 'Shea & Butters', 'Salt': 'Body Care', 'Wax': 'Shea & Butters',
     'Prayer Items & Books': 'Books & Prayer Items' };
-  const OLD_SUB = { 'Bitters': 'Bitters & Tonics', 'Honey': 'Honey', 'Herbal Teas': 'Teas', 'Sea Moss & Herbs': 'Sea Moss', 'Fresh Sea Moss & Drinks': 'Sea Moss', 'Shea Butter': 'Shea Butter', 'Body Care': 'Body Care' };
+  const OLD_SUB = { 'Bitters': 'Bitters & Tonics', 'Honey': 'Honey', 'Herbal Teas': 'Teas', 'Sea Moss & Herbs': 'Sea Moss', 'Fresh Sea Moss & Drinks': 'Sea Moss', 'Shea Butter': 'Shea Butter', 'Salt': 'Salts & Rubs', 'Wax': 'Other Butters & Wax' };
   const raw = params.get('cat') || '';
   let cat = OLD_CAT[raw] || raw, sub = params.get('sub') || OLD_SUB[raw] || '', deals = params.get('deals') === '1';
   if (!cats.includes(cat)) cat = '';
@@ -92,10 +94,12 @@
     side(); tabs(); markSection(deals ? '' : cat, sub);
     const title = deals ? 'Mix & Match Deals' : sub || cat || 'Shop';
     $('#title').textContent = title;
+    $('#booknote').innerHTML = BOOK_NOTE; $('#booknote').hidden = deals || cat !== 'Books & Prayer Items';
     document.title = title + ' | Dawah Bookshop';
     const list = items.filter(p => (deals ? hasDeal(p) : (!cat || p.category === cat) && (!sub || p.sub === sub)));
     const by = $('#sort').value;
-    if (by === 'best') list.sort((a, b) => (b.best_seller - a.best_seller) || (b.sold - a.sold));
+    if (!by) list.sort((a, b) => b.best_seller - a.best_seller); // Featured: best sellers, then the shop's own order
+    else if (by === 'best') list.sort((a, b) => (b.best_seller - a.best_seller) || (b.sold - a.sold));
     else if (by === 'low') list.sort((a, b) => lowPrice(a) - lowPrice(b));
     else if (by === 'high') list.sort((a, b) => lowPrice(b) - lowPrice(a));
     else if (by === 'az') list.sort((a, b) => a.name.localeCompare(b.name));

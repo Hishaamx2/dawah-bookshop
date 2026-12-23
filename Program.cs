@@ -324,10 +324,11 @@ app.MapGet("/api/search", (HttpContext ctx, string? q, int? limit) =>
     var disc = Pricing.Discount(Settings.All(c));
     var labels = Catalog.Sections.ToDictionary(s => s.Key, s => s.Label);
 
+    // Only a description's first line counts: the lines under it are how-to tips that mention other things ("stir into tea").
     var products = c.Rows("SELECT * FROM products WHERE active=1 AND library='' ORDER BY sort, opt_sort, id")
         .GroupBy(p => p.Str("grp") == "" ? "p" + p.Long("id") : "g" + p.Str("grp"))
         .Select(g => (Rows: g.ToList(), Name: g.Key[0] == 'g' ? g.First().Str("grp") : g.First().Str("name")))
-        .Select(x => (x.Rows, x.Name, Score: Search.Score(x.Name, $"{x.Name} {x.Rows[0].Str("category")} {x.Rows[0].Str("description")}", words, phrase)))
+        .Select(x => (x.Rows, x.Name, Score: Search.Score(x.Name, $"{x.Name} {x.Rows[0].Str("category")} {x.Rows[0].Str("description").Split('\n')[0]}", words, phrase)))
         .Where(x => x.Score > 0)
         // Searching for a whole section ("shea butter", "soap") puts that section ahead of oils that share the word.
         .Select(x => (x.Rows, x.Name, Score: x.Score + ((" " + Search.Norm(x.Rows[0].Str("category")) + " ").Contains(" " + phrase + " ") ? 10 : 0)))

@@ -589,6 +589,65 @@ public static class Catalog
     // own, so each shows in the shop with its own photo and page. `family` keeps them together (home rows show one per
     // family, product pages link to the others) and `variant` keeps the flavor's short name. Sizes of the same thing
     // (1 bar / Box of 12, Small / Large) stay as one product with a choice.
+    // Once (Dec 21, 2026): puts the shop in the order people come for. Shea butter, soap and bitters lead instead of the deodorants
+    // and diffusers that happened to be imported first; inside a section the main thing comes before the extras.
+    // It also splits "Shea Butter & Body Care" in two, so deodorant and toothpaste aren't hidden under shea butter.
+    public static void ShopOrder2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='shop_sections_2026'") is not null) return;
+        c.Exec("BEGIN");
+        foreach (var p in c.Rows("SELECT id,name FROM products WHERE library='' AND category='Shea Butter & Body Care'"))
+        {
+            bool Is(string x) => System.Text.RegularExpressions.Regex.IsMatch(p.Str("name"), x);
+            var butter = Is("Butter|Palm Oil|Wax") && !Is("Lotion|Wash|Cream|Soap|Deodorant|Toothpaste|Rub"); // a "Shea Butter Body Lotion" is a lotion
+            c.Exec("UPDATE products SET category=$c WHERE id=$i", ("$c", butter ? "Shea & Butters" : "Body Care"), ("$i", p.Long("id")));
+        }
+        // The home banner's button opens the shea section by its new name.
+        c.Exec("UPDATE settings SET value=REPLACE(value,'cat=Shea%20Butter%20%26%20Body%20Care','cat=Shea%20%26%20Butters') WHERE key='home_slides'");
+        string[] sections = { "Shea & Butters", "Soap", "Bitters & Herbal Remedies", "Hair Care", "Body Care", "Incense & Diffusers", "Books & Prayer Items" };
+        // First pattern that fits gives the place inside the section; no match goes last. Ties keep today's order.
+        var inside = new Dictionary<string, string[]>
+        {
+            ["Shea & Butters"] = new[] { @"^(?!.*Whipped).*Shea Butter( \(White\))?$", @"Whipped", @"^\w+ Butter$" },
+            ["Body Care"] = new[] { @"Deodorant", @"Toothpaste", @"Body Wash|Lotion|Cream", @"Salt", @"Rub$" },
+            ["Bitters & Herbal Remedies"] = new[] { @"Bitters|Tonic|Detox|Weight Loss Tea", @"Sea Moss Gel", @"^(Irish|Purple) Sea Moss$", @"Honey", @"Gummies", @"Lemonade|Soursop Tea", @"Herbal Tea" },
+            ["Hair Care"] = new[] { @"^(?!Moringa Herbal Shampoo)" },
+            ["Incense & Diffusers"] = new[] { @"Incense" },
+            ["Books & Prayer Items"] = new[] { @"Quran", @"Tasbih", @"Zamzam" },
+        };
+        var rows = c.Rows("SELECT id,name,category,grp FROM products WHERE library='' ORDER BY sort, opt_sort, id").Select((p, i) =>
+        {
+            var cat = p.Str("category"); var name = p.Str("name");
+            var section = Array.IndexOf(sections, cat); var pats = inside.GetValueOrDefault(cat) ?? Array.Empty<string>();
+            var place = Array.FindIndex(pats, x => System.Text.RegularExpressions.Regex.IsMatch(name, x));
+            return (Id: p.Long("id"), Key: p.Str("grp") is { Length: > 0 } g ? "g" + g : "p" + p.Long("id"), Section: section < 0 ? 99 : section, Place: place < 0 ? 99 : place, I: i);
+        }).OrderBy(x => x.Section).ThenBy(x => x.Place).ThenBy(x => x.I).ToList();
+        var at = 0;
+        foreach (var item in rows.GroupBy(x => x.Key)) // sizes of one product share a number, so their own order (opt_sort) still holds
+        {
+            at++;
+            foreach (var x in item) c.Exec("UPDATE products SET sort=$s WHERE id=$i", ("$s", at), ("$i", x.Id));
+        }
+        c.Exec("INSERT INTO settings(key,value) VALUES('shop_sections_2026','1')");
+        c.Exec("COMMIT");
+    }
+
+    // Once (Dec 21, 2026): fuller product text from Seed/descriptions_2026.txt ("Name|old text|new text"). A product whose text
+    // staff already changed no longer matches the old text, so it is left alone.
+    public static void BetterDescriptions2026(SqliteConnection c)
+    {
+        if (c.Row("SELECT value FROM settings WHERE key='descriptions_2026'") is not null) return;
+        c.Exec("BEGIN");
+        foreach (var line in File.ReadLines(SeedPath("descriptions_2026.txt")))
+        {
+            var f = line.Split('|');
+            if (line.StartsWith('#') || f.Length != 3) continue;
+            c.Exec("UPDATE products SET description=$new WHERE library='' AND name=$n AND description=$old", ("$n", f[0]), ("$old", f[1]), ("$new", f[2].Replace("\\n", "\n")));
+        }
+        c.Exec("INSERT INTO settings(key,value) VALUES('descriptions_2026','1')");
+        c.Exec("COMMIT");
+    }
+
     public static void SplitFamilies2026(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='families_split_2026'") is not null) return;

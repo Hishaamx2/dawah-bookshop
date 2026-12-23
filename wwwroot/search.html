@@ -51,6 +51,8 @@
     return;
   }
 
+  if (/\bbooks?\b/i.test(q)) $('#title').insertAdjacentHTML('afterend', `<p class="muted" style="margin:-8px 0 18px">${BOOK_NOTE}</p>`);
+
   let type = '', shown = 48;
   const types = ['Shop', 'Body oils', 'Burning oils', 'Essential & carrier oils'].filter(t => items.some(it => it.type === t));
   function draw() {
