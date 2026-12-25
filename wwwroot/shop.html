@@ -33,24 +33,24 @@
 <script src="/app.js"></script>
 <script>
 (async () => {
-  // Searching lives in the header box. Old links that searched this page go to the search results.
+  // Old search links go to the search page.
   const oldSearch = new URLSearchParams(location.search).get('q');
   if (oldSearch) { location.replace('/search.html?q=' + encodeURIComponent(oldSearch)); return; }
-  // Put the section name up right away so the title doesn't flash "Shop" first; draw() sets the final one.
+  // Set the title early so it doesn't flash "Shop".
   const early = new URLSearchParams(location.search);
   if (early.get('cat')) $('#title').textContent = early.get('sub') || early.get('cat');
   const cfg = await mountChrome('shop');
   const prods = await Store.products();
   const items = groupProducts(prods);
   const cats = [...new Set(items.map(p => p.category))];
-  items.forEach(it => it.sub = shopSub(it)); // the smaller groups (SHOP_SUBS in app.js): the tabs under the title and the indented lines in the side list
+  items.forEach(it => it.sub = shopSub(it)); // groups inside the section
   const lowPrice = it => Math.min(...it.options.map(o => o.price_cents));
 
   const params = new URLSearchParams(location.search);
-  // Old section names (before the Nov 2026 regroup) still arrive from bookmarks and search results.
+  // Old section names
   const OLD_CAT = { 'Bitters': 'Bitters & Herbal Remedies', 'Herbs & Supplements': 'Bitters & Herbal Remedies', 'Honey': 'Bitters & Herbal Remedies',
     'Sea Moss & Herbs': 'Bitters & Herbal Remedies', 'Fresh Sea Moss & Drinks': 'Bitters & Herbal Remedies', 'Herbal Teas': 'Bitters & Herbal Remedies',
-    'Shea Butter & Body Care': early.get('sub') === 'Body Care' ? 'Body Care' : 'Shea & Butters', // one section until Dec 21, 2026
+    'Shea Butter & Body Care': early.get('sub') === 'Body Care' ? 'Body Care' : 'Shea & Butters',
     'Shea Butter': 'Shea & Butters', 'Salt': 'Body Care', 'Wax': 'Shea & Butters',
     'Prayer Items & Books': 'Books & Prayer Items' };
   const OLD_SUB = { 'Bitters': 'Bitters & Tonics', 'Honey': 'Honey', 'Herbal Teas': 'Teas', 'Sea Moss & Herbs': 'Sea Moss', 'Fresh Sea Moss & Drinks': 'Sea Moss', 'Shea Butter': 'Shea Butter', 'Salt': 'Salts & Rubs', 'Wax': 'Other Butters & Wax' };
@@ -66,7 +66,7 @@
   const count = f => items.filter(f).length;
   const subsOf = c => { const subs = (SHOP_SUBS[c] || []).map(([s]) => s).filter(s => items.some(i => i.category === c && i.sub === s)); return subs.length > 1 ? subs : []; };
   function go(a) { cat = a.dataset.c; sub = a.dataset.s; deals = !!a.dataset.d; history.replaceState(null, '', href(cat, sub, deals)); toggleSide(false); draw(); }
-  // "All, Black Soap, Herbal Soap" under the title. The whole shop and the deals page have no tabs.
+  // Tabs under the title
   function tabs() {
     const box = $('#tabs'), subs = deals ? [] : subsOf(cat);
     box.hidden = !subs.length;
@@ -98,7 +98,7 @@
     document.title = title + ' | Dawah Bookshop';
     const list = items.filter(p => (deals ? hasDeal(p) : (!cat || p.category === cat) && (!sub || p.sub === sub)));
     const by = $('#sort').value;
-    if (!by) list.sort((a, b) => b.best_seller - a.best_seller); // Featured: best sellers, then the shop's own order
+    if (!by) list.sort((a, b) => b.best_seller - a.best_seller); // best sellers first
     else if (by === 'best') list.sort((a, b) => (b.best_seller - a.best_seller) || (b.sold - a.sold));
     else if (by === 'low') list.sort((a, b) => lowPrice(a) - lowPrice(b));
     else if (by === 'high') list.sort((a, b) => lowPrice(b) - lowPrice(a));

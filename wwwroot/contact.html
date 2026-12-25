@@ -66,10 +66,10 @@ mountChrome('contact').then(cfg => {
     $('#followlinks').innerHTML = `<a class="textlink" href="${esc(cfg.instagram_url)}" target="_blank" rel="noopener">${esc(igHandle(cfg.instagram_url))} on Instagram</a>`;
     $('#follow').hidden = false;
   }
-  // The home page's videos, small, with the visit to the shop first.
+  // Small videos, shop visit first
   if (shopVideos(cfg, $('#minivids'), { mini: true, first: 'DcmCWzSDwjn' })) $('#minivids').hidden = $('#follow').hidden = false;
 });
-// A short tip under the topic, so messages arrive with what we need to answer them.
+// Tip under the topic
 const TIPS = {
   order: 'Include your order number. It\'s in your confirmation email and looks like DB-1234.',
   product: 'Try the search bar or the <a href="/oils.html">Oil Library</a> first. If it\'s not online, ask anyway: a lot of what we carry is only in the shop.',

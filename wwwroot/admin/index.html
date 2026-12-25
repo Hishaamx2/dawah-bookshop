@@ -231,13 +231,12 @@ async function openOrder(id) {
   });
 }
 
-// Box choices for the selected carrier. The box's usual label cost shows as a hint; staff type the real one.
+// Boxes for the selected carrier
 function shipPicker(o, boxes, rates) {
   const lb = o.weight_oz / 16, car = $('#car'), box = $('#box'), lbl = $('#lbl');
   function fill() {
     const c = car.value, own = `${c} own box (by weight)`;
     const list = boxes.filter(b => b.carrier === c);
-    // "lowest" only helps when checkout didn't already pick a box that fits the order.
     const fits = list.filter(b => b.max_lb >= lb), low = fits.length && !(o.box && list.some(b => b.name === o.box)) ? Math.min(...fits.map(b => b.cents)) : null;
     box.innerHTML = `<option value="${own}" data-c="${rates[c]}">Own box, priced by weight (~${money(rates[c])})</option>` +
       list.map(b => `<option value="${esc(b.name)}" data-c="${b.cents}" ${b.max_lb < lb ? 'disabled' : ''}>${esc(b.name)} (~${money(b.cents)})${b.cents === low ? ' lowest' : ''}${b.max_lb < lb ? ' too heavy' : ''}</option>`).join('');

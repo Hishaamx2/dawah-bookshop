@@ -20,7 +20,7 @@
 (async () => {
   const cfg = await mountChrome('saved');
   const main = await Store.products();
-  // Shop products are grouped by size like the shop page. Oil Library oils come with all their sizes, grouped per shelf.
+  // Group by size
   const draw = async () => {
     const ids = Saved.get();
     const shop = groupProducts(main).filter(it => it.options.some(o => ids.includes(o.id)));
@@ -31,7 +31,7 @@
       const rows = await api('/api/products?oil=' + oilIds.join('|')).catch(() => []);
       oils = [...new Set(rows.map(r => r.library))].flatMap(lib => groupProducts(rows.filter(r => r.library === lib)));
     }
-    // Newest saved first.
+    // Newest first
     const pos = it => Math.max(...it.options.map(o => ids.indexOf(o.id)));
     const items = [...shop, ...oils].sort((a, b) => pos(b) - pos(a));
     $('#sub').textContent = items.length ? `${items.length} item${items.length === 1 ? '' : 's'} saved for later` : '';
@@ -44,7 +44,7 @@
   };
   await draw();
   Place.keep();
-  // Un-hearting an item here takes it off the page.
+  // Take it off the page when unsaved.
   Saved.on(() => { if ($$('#grid [data-heart]').some(b => !Saved.has(b.dataset.heart))) draw(); });
 })();
 </script>

@@ -14,7 +14,7 @@
   .more { display: block; margin: 16px auto 0; } .more[hidden] { display: none; }
   .colornote { margin: -10px 0 14px; font-size: .82rem; color: var(--muted); }
   .finenote { margin: 22px 0 0; font-size: .78rem; color: var(--muted); text-align: center; }
-  /* Left bar: filters for the open oil type. */
+  /* filters */
   .fgroup { border-top: 1px solid var(--line); padding: 12px 0 14px; }
   .fgroup h3 { margin: 0 0 6px; font-size: 1rem; }
   .fnote { margin: -2px 0 6px; font-size: .8rem; color: var(--muted); }
@@ -31,11 +31,10 @@
   .backtypes { display: inline-block; margin: 0 0 10px; font-weight: 600; font-size: .92rem; }
   @media (min-width: 861px) { #lib .shopbar { display: none; } }
 
-  /* Landing page (Dec 19, 2026), after the home page: its dark oil photo as a short banner, then one arch per oil type
-     (the .oilarch from the home page's oil row), then body oils by scent. Short enough that all three types fit on the first screen. */
+  /* landing page */
   .oiltypes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 22px; }
   .oiltypes .oilarch .dome { aspect-ratio: 1.72; }
-  .oiltypes .dome img { scale: .95; transform-origin: 50% 70%; } .oiltypes .dome img:is([src*="/body."], [src*="/incense."]) { scale: .78; transform-origin: 50% 88%; } /* room under the arch for the tall bottles */
+  .oiltypes .dome img { scale: .95; transform-origin: 50% 70%; } .oiltypes .dome img:is([src*="/body."], [src*="/incense."]) { scale: .78; transform-origin: 50% 88%; } /* room for the tall bottles */
   .oiltypes h2 { margin: 0; font: 500 25px/1.19 var(--head); letter-spacing: -.025em; } .oiltypes h2 a { color: var(--ink); text-decoration: none; } .oiltypes h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .scents .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .scents .card h3 { text-align: center; }
@@ -60,7 +59,7 @@
     <p>Every fragrance is alcohol-free. Pick a type, or start with a scent you like.</p></div>
   <div class="imgbox"><img src="/img/banners/oils-studio.jpg" alt="Seven Dawah oils, from roll-ons to one-pound bottles, next to a brass incense burner"></div>
 </section>
-<script>/* Inside an oil type there is no page banner: hide it before it paints. */ if (/[?&](section|q)=[^&]/.test(location.search)) document.getElementById('oilhead').hidden = true;</script>
+<script>/* Hide the banner inside an oil type. */ if (/[?&](section|q)=[^&]/.test(location.search)) document.getElementById('oilhead').hidden = true;</script>
 <div id="types" hidden>
 <section class="block" style="padding-top:34px"><div class="wrap"><div class="oiltypes" id="typelist"></div></div></section>
 <section class="block scents" style="padding-top:0"><div class="wrap">
@@ -85,18 +84,17 @@
 <script>
 (async () => {
   const params = new URLSearchParams(location.search);
-  // Searching lives in the header box. Old links that searched this page go to the search results.
+  // Old search links go to the search page.
   if (params.get('q')) { location.replace('/search.html?q=' + encodeURIComponent(params.get('q'))); return; }
   await mountChrome('oils');
-  // With no section in the address, open on a picture card per oil type instead of a long list.
+  // No section picked: show the oil types.
   if (!params.get('section')) return showTypes();
-  // Inside an oil type the page is just that type: its title, the filters and the oils (no page banner).
   $('#lib').hidden = false; $('#oilhead').hidden = true; $('#lib').style.paddingTop = '24px';
   let section = params.get('section') || 'incense', data = null, shown = 48, groups = [];
-  // Filters picked in the left bar: group key -> set of option keys. In the address as f=type:designer,who:men.
+  // Filters, kept in the address as f=type:designer,who:men
   let sel = {};
   (params.get('f') || '').split(',').filter(Boolean).forEach(p => { const [g, k] = p.split(':'); if (g && k) (sel[g] ||= new Set()).add(k); });
-  // Old links: ?for=men (designer oils by who they're for), ?for=sale, and sections that now sit on another shelf.
+  // Old links like ?for=men
   const oldFor = params.get('for');
   if (oldFor === 'sale') (sel.price ||= new Set()).add('sale'); else if (oldFor) (sel.who ||= new Set()).add(oldFor);
   if (section === 'designer') { section = 'body'; (sel.type ||= new Set()).add('designer'); }
@@ -104,14 +102,14 @@
   if (params.get('section') !== section || oldFor) sync();
 
   async function showTypes() {
-    // Per type: its photo is img/oil-sections/<key>.jpg; the links open it with that filter already ticked.
+    // Text and quick filters for each type
     const ORDER = ['body', 'incense', 'essential'];
     const LINKS = {
       body: [['Men', 'who:men'], ['Women', 'who:women'], ['Designer-inspired', 'type:designer']],
       incense: [['On sale', 'price:sale'], ['Musk', 'scent:musk'], ['Fruity', 'scent:fruity']],
       essential: [['Essential', 'type:essential'], ['Carrier', 'type:carrier']],
     };
-    // Scent filters of the body oils, each with the photo of one of those oils.
+    // Scent filters with photos
     const SCENTS = [['musk', 'Musk', 'wine'], ['rose', 'Rose', 'pale-pink'], ['woody', 'Woody', 'honey'], ['floral', 'Floral', 'lavender'], ['fresh', 'Fresh & Citrus', 'pale-green'], ['fruity', 'Fruity', 'dark-purple']];
     const { sections } = await api('/api/library');
     const rank = k => { const i = ORDER.indexOf(k); return i < 0 ? 99 : i; };
@@ -129,8 +127,7 @@
 
   const disclaimer = 'Our designer-inspired oils are our own blends. We are not affiliated with the brands named.';
 
-  // Left-bar filters for each oil type. Within a group any ticked option matches; across groups all must match.
-  // Scent and family filters go by words in the scent's name, so a scent only counts where its name says so.
+  // Filters for each oil type, matched by words in the name
   const nameHas = re => s => re.test(s.name);
   const SCENT = [
     ['musk', 'Musk', /musk/i], ['vanilla', 'Vanilla', /vanil/i], ['oud', 'Oud', /\boudh?\b|\bagar/i], ['amber', 'Amber', /amber/i],
@@ -155,7 +152,7 @@
   function groupsFor(sec, scents) {
     const scent = { k: 'scent', label: 'Scent', note: 'Matches words in the scent name.', opts: SCENT };
     if (sec === 'body') {
-      // Designer oils with a known brand carry it in their note: "Inspired by Tom Ford".
+      // "Inspired by Tom Ford" gives the brand.
       const brands = {};
       scents.forEach(s => { const m = /^Inspired by (.+)$/.exec(s.note || ''); if (m) brands[m[1]] = (brands[m[1]] || 0) + 1; });
       const brandOpts = Object.entries(brands).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([b]) => [b, b, s => s.note === 'Inspired by ' + b]);
@@ -173,7 +170,7 @@
     ];
     return [];
   }
-  // Passes every ticked group except `skip` (used for the counts next to each option).
+  // Passes every filter except `skip`. Used for the counts.
   const passes = (s, skip) => groups.every(g => g.k === skip || !sel[g.k]?.size || g.opts.some(([k, , test]) => sel[g.k].has(k) && test(s)));
   const activeCount = () => Object.values(sel).reduce((a, set) => a + set.size, 0);
   const openMore = new Set();
@@ -184,7 +181,7 @@
     if (!data.section) { section = data.sections[0]?.key; if (section) return load(); }
     data.scents.forEach(s => { s.who = whoOf(s); });
     groups = groupsFor(section, data.scents);
-    // Drop filters from the address that this type doesn't have.
+    // Drop filters this type doesn't have.
     Object.keys(sel).forEach(g => { const grp = groups.find(x => x.k === g); if (!grp) delete sel[g]; else sel[g] = new Set([...sel[g]].filter(k => grp.opts.some(([ok]) => ok === k))); });
     const sec = data.sections.find(s => s.key === section);
     $('#about').innerHTML = `<a class="backtypes" href="/oils.html">&larr; All oil types</a><div class="sec-head"><h1>${esc(sec.label)}</h1><span class="muted small" id="count"></span></div>` + `<p class="muted" style="margin:0 0 14px">${esc(sec.description)}</p>` + (section === 'essential' ? '' : `<p class="colornote">${section === 'body' ? 'Bottles and oil colors' : 'Bottle colors'} in the pictures are approximate.</p>`);
@@ -192,7 +189,7 @@
     side(); draw();
   }
 
-  // The left bar: only ways to narrow down this oil type (like a store's "Refine by"), with a count next to each option.
+  // Filter list with counts
   function side() {
     const chips = groups.flatMap(g => g.opts.filter(([k]) => sel[g.k]?.has(k)).map(([k, label]) => `<button class="chip" data-g="${g.k}" data-k="${esc(k)}" aria-label="Remove ${esc(label)}">${esc(label)} <span aria-hidden="true">&times;</span></button>`));
     const html = groups.map(g => {

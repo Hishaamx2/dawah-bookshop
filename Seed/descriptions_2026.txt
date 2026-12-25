@@ -1,5 +1,4 @@
-# Product descriptions, Dec 21, 2026: name|text it replaces|new text (\n = new paragraph). Facts come from the labels in our photos;
-# no health claims. Loaded once by Catalog.BetterDescriptions2026, only where the old text is still there.
+# Product descriptions: name|old text|new text (\n = new paragraph)
 Moringa Herbal Shampoo|Herboganic moringa herbal shampoo, 120 ml.|Herboganic moringa herbal shampoo, in a 120 ml bottle.\nMassage into wet hair and scalp, then rinse well. The small bottle is easy to travel with.
 Aroma Diffuser (Wood Grain)|Electric aroma diffuser for essential oils.|Electric aroma diffuser with a wood grain finish, for essential oils.\nFill it with water, add a few drops of oil and switch it on. The booklet shows how much water it takes.
 Aroma Diffuser (White, Flame Effect)|Electric aroma diffuser for essential oils.|White electric aroma diffuser with a flame effect, for essential oils.\nFill it with water, add a few drops of oil and switch it on. The booklet shows how much water it takes.

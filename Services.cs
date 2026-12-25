@@ -69,7 +69,7 @@ public static class Auth
     public static Dictionary<string, object?>? Customer(HttpContext ctx, SqliteConnection c) => Lookup(ctx, c, "customer");
     public static Dictionary<string, object?>? Member(HttpContext ctx, SqliteConnection c) => Lookup(ctx, c, "member");
 
-    // Very small in-memory brute-force limiter: 8 failures per 15 minutes per IP+kind.
+    // Login limiter: 8 failures per 15 minutes per IP
     static readonly ConcurrentDictionary<string, List<DateTime>> Fails = new();
     public static bool Throttled(HttpContext ctx, string kind)
     {
@@ -83,7 +83,7 @@ public static class Auth
         lock (list) list.Add(DateTime.UtcNow);
     }
 
-    // Counts this request and reports whether the IP has gone over `max` public submissions in 15 minutes.
+    // Limits public form submissions per IP.
     public static bool Limited(HttpContext ctx, string kind, int max)
     {
         var list = Fails.GetOrAdd($"{kind}:{ctx.Connection.RemoteIpAddress}", _ => new());
@@ -97,8 +97,7 @@ public static class Auth
     }
 }
 
-// The site's public address, for links in emails: PUBLIC_URL if set, otherwise the address the site was last visited at
-// (so it follows the Railway link now and the dawahbookshop domain once that points here).
+// Site address for links in emails
 public static class Site
 {
     static string? seen;
@@ -110,8 +109,7 @@ public static class Site
     }
 }
 
-// Customer emails laid out like the website: logo bar, content, then the shop's address, phone and hours.
-// Inline styles and tables only, since that's what email apps support.
+// Email layout. Inline styles and tables because email apps need them.
 public static class EmailHtml
 {
     static string E(string s) => System.Net.WebUtility.HtmlEncode(s);
@@ -126,7 +124,7 @@ public static class EmailHtml
         + string.Concat(rows.Select(r => $"<tr><td style=\"padding:8px 0;border-bottom:1px solid #e2d8c2;{(r.Bold ? "font-weight:700" : "")}\">{E(r.Left)}</td><td align=\"right\" style=\"padding:8px 0;border-bottom:1px solid #e2d8c2;white-space:nowrap;{(r.Bold ? "font-weight:700" : "")}\">{E(r.Right)}</td></tr>"))
         + "</table>";
 
-    // bodyHtml is already-built HTML; everything passed as plain text gets escaped.
+    // bodyHtml is already HTML, everything else gets escaped.
     public static string Page(Dictionary<string, string> s, string heading, string bodyHtml)
     {
         var url = Site.Url;
@@ -150,7 +148,7 @@ public static class EmailHtml
     public static string P(string text) => $"<p style=\"margin:0 0 12px\">{E(text)}</p>";
 }
 
-// Matching for the site-wide search: lowercase, accents and punctuation dropped ("Beyoncé" finds "beyonce").
+// Search matching: lowercase, no accents or punctuation
 public static class Search
 {
     public static string Norm(string s)
@@ -167,7 +165,7 @@ public static class Search
 
     public static string[] Words(string q) => Norm(q).Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(8).ToArray();
 
-    // 0 = no match. Every word must appear (a plural like "soaps" also finds "soap"). Higher for matches in the name.
+    // 0 = no match. Name matches score higher.
     public static int Score(string name, string text, string[] words, string phrase)
     {
         var n = " " + Norm(name) + " "; var t = " " + Norm(text) + " ";
@@ -177,7 +175,7 @@ public static class Search
             var alt = w.Length > 3 && w.EndsWith('s') ? w[..^1] : w;
             if (n.Contains(" " + w) || n.Contains(" " + alt)) score += 4;
             else if (n.Contains(w) || n.Contains(alt)) score += 2;
-            else if (!t.Contains(" " + w) && !t.Contains(" " + alt)) return 0; // other text: words that start with it
+            else if (!t.Contains(" " + w) && !t.Contains(" " + alt)) return 0; // words that start with it
         }
         if (n.TrimStart().StartsWith(phrase)) score += 10;
         else if (n.Contains(" " + phrase)) score += 5;
@@ -189,15 +187,14 @@ public static class Pricing
 {
     public record Line(long Id, int Qty);
 
-    // Items in the same section with the same price and the same quantity deal count together toward that deal,
-    // so one Camel Milk soap and one Turmeric soap get the "2 or more" price, like at the counter.
+    // Mix and match: items with the same price and deal count together.
     public static string? DealKey(Dictionary<string, object?> p)
     {
         var tq = p.TryGetValue("tier_qty", out var tqv) && tqv is not null ? Convert.ToInt64(tqv) : 0;
         return tq > 1 && p.Long("tier_cents") > 0 ? $"{p.Str("category")}|{p.Long("price_cents")}|{tq}|{p.Long("tier_cents")}" : null;
     }
 
-    // dealQty: how many items share this item's deal in the cart (defaults to this line's own quantity).
+    // dealQty: how many items share the deal
     public static long LineTotal(Dictionary<string, object?> p, int qty, bool wholesale, double discountPct, int? dealQty = null)
     {
         if (wholesale) return qty * UnitCents(p, true, discountPct);
@@ -218,7 +215,7 @@ public static class Pricing
 
     public static double Discount(Dictionary<string, string> s) => double.Parse(s["wholesale_default_discount_pct"]);
 
-    // Options: what each offered carrier would charge and the box it picked. Box: the box for the chosen carrier.
+    // What each carrier would charge, and the box for the chosen one
     public record Quote(List<Dictionary<string, object?>> Lines, long Subtotal, int WeightOz, long Shipping, long Tax, long Total, string? Error,
         Dictionary<string, Shipping.Pick>? Options = null, string Box = "");
 
@@ -262,7 +259,7 @@ public static class Pricing
         if (options.TryGetValue(shipMethod, out var pick)) (ship, box) = (pick.Cents, pick.Box);
         else if (shipMethod != "pickup" || s["pickup_enabled"] != "1") return Err("Choose a delivery method.");
 
-        // California deliveries are taxed: by the state entered, or a California ZIP (900-961) if the state is still blank.
+        // Sales tax for California addresses
         var ca = state.Equals("CA", StringComparison.OrdinalIgnoreCase) || state == "" && zip.Length >= 3 && int.TryParse(zip[..3], out var zp) && zp is >= 900 and <= 961;
         var taxable = !taxExempt && (shipMethod == "pickup" || ca);
         var tax = taxable ? (long)Math.Round(sub * double.Parse(s["tax_rate_pct"]) / 100.0) : 0;
@@ -271,13 +268,13 @@ public static class Pricing
         static Quote Err(string m) => new(new(), 0, 0, 0, 0, 0, m);
     }
 
-    // Shipping methods ("usps", "ups") the shop currently offers, in display order.
+    // Shipping methods that are turned on
     public static string[] Carriers(Dictionary<string, string> s)
         => s["ship_carriers"].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(CarrierNames.ContainsKey).ToArray();
 
     public static readonly Dictionary<string, string> CarrierNames = new() { ["usps"] = "USPS", ["ups"] = "UPS" };
 
-    // The box checkout picked for this carrier and its price (free over the free-shipping amount, if one is set).
+    // Shipping price for this carrier, or free over the set amount
     public static Shipping.Pick ShipCharge(Dictionary<string, string> s, List<Shipping.Item> items, int oz, long sub, string carrier, string zip = "")
     {
         var pick = Shipping.For(s, items, oz, carrier, zip);
@@ -305,7 +302,7 @@ public static class Mail
     static readonly string? Host = Environment.GetEnvironmentVariable("SMTP_HOST");
     public static bool Enabled => !string.IsNullOrEmpty(Host);
 
-    // html: an optional formatted version; email apps that can't show it fall back to the plain text body.
+    // html is optional, plain text is the fallback
     public static void Send(string to, string subject, string body, string? html = null)
     {
         if (!Enabled || string.IsNullOrWhiteSpace(to)) return;
@@ -397,9 +394,7 @@ public static class Stripe
     }
 }
 
-// Google reviews via the Places API (New). Only used when GOOGLE_PLACES_API_KEY is set; results are cached
-// for 6 hours so the site makes a handful of calls a day. Without a key the site shows the rating and
-// count saved in Settings plus links to the Google listing.
+// Google reviews from the Places API, cached for 6 hours. Needs GOOGLE_PLACES_API_KEY.
 public static class GoogleReviews
 {
     static readonly string? Key = Environment.GetEnvironmentVariable("GOOGLE_PLACES_API_KEY");
@@ -428,7 +423,7 @@ public static class GoogleReviews
         return _placeId;
     }
 
-    // Returns the Place Details JSON (rating, userRatingCount, reviews, googleMapsUri, id) or null on failure.
+    // Place details as JSON, or null if it fails
     public static async Task<JsonElement?> Details(string configuredId, string query)
     {
         if (!Enabled) return null;
@@ -448,9 +443,7 @@ public static class GoogleReviews
     }
 }
 
-// Link previews. Texts, social apps and search engines read a page's tags without running its scripts, so the
-// preview tags (title, description, photo) and the page's canonical address are written into the page as it's sent.
-// Product pages get the product's own photo, name and price; Oil Library sections get the section's name.
+// Writes the title, description and photo tags into each page for link previews and search engines.
 public static class Preview
 {
     static string A(string s) => WebUtility.HtmlEncode(s);
@@ -475,7 +468,7 @@ public static class Preview
                 : c.Rows("SELECT MIN(price_cents) m FROM products WHERE grp=@g AND active=1 AND library=@l", ("@g", grp), ("@l", p.Str("library")))[0].Long("m");
             var name = p.Str("name");
             title = $"{name} | Dawah Bookshop";
-            // The description's first line (staff may write more lines below it for the product page).
+            // First line of the description
             var first = p.Str("description").Replace(" from our Flatbush Ave. collection", "").Split('\n').Select(s => s.Trim()).FirstOrDefault(s => s != "") ?? "";
             desc = $"{(first != "" ? first + " " : "")}{(grp == "" ? "" : "From ")}${from / 100.0:0.00} at Dawah Bookshop, 4801 Crenshaw Blvd, Los Angeles. Ships nationwide.";
             if (desc.Length > 300) desc = desc[..297] + "...";
@@ -486,7 +479,7 @@ public static class Preview
         }
         else if (path == "/oils.html" && Catalog.ShelfOf(req.Query["section"]) is { } shelf)
         {
-            // Old links (?section=designer, ?section=sale) get the shelf they now sit on, and point search engines there.
+            // Old links point to the section's new address.
             var sec = Catalog.Sections.First(s => s.Key == shelf.Parts[0]);
             title = $"{shelf.Label} | Oil Library | Dawah Bookshop";
             desc = $"{shelf.Description} Sizes from {(Catalog.RollOnSections.Contains(sec.Key) ? Catalog.RollOn : sec.Sizes[0])} to {(Catalog.RollOnSections.Contains(sec.Key) ? "32 oz" : sec.Sizes[^1])}, from Dawah Bookshop on Crenshaw Blvd, Los Angeles.";

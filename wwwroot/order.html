@@ -41,7 +41,7 @@
     <p class="small muted" style="margin:16px 0 0">Questions? Call <a href="tel:${esc(cfg.shop.phone.replace(/\D/g, ''))}">${esc(cfg.shop.phone)}</a> and mention order ${esc(o.number)}. Bookmark this page to check your order status.</p></div>`;
   if (o.status === 'pending_payment' && p.get('paid')) setTimeout(() => location.reload(), 4000);
 
-  // Right after a guest order: one password turns this order's details into an account (the order goes into it).
+  // Make an account from a guest order.
   if ((p.get('new') || p.get('paid')) && !cfg.member && !cfg.customer && o.kind !== 'wholesale') {
     main.insertAdjacentHTML('beforeend', `<form class="panel" id="fsave" style="margin-top:20px" novalidate><h2>Save your details for next time?</h2>
       <p class="small muted" style="margin-top:-6px">Create a free account with the email on this order: faster checkout, your orders in one place, and your saved items on any device.</p>
@@ -57,7 +57,7 @@
     };
   }
 
-  // Verified reviews open once the order has shipped or been picked up.
+  // Reviews open once it's shipped or picked up.
   if (['shipped', 'delivered', 'picked_up'].includes(o.status)) {
     const items = o.items.filter(i => i.product_id);
     main.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:20px"><h2>How was everything?</h2>

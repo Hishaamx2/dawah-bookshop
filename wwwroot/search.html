@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/site.css">
 <style>
   #title { margin: 0 0 16px; font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
-  /* All / Shop / Body oils ...: plain words with a green line under the open one, like the header menu. */
+  /* tabs */
   .rtypes { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 18px; } .rtypes[hidden] { display: none; }
   .rtypes button { padding: 5px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink); font: 600 .95rem var(--sans); cursor: pointer; }
   .rtypes button:hover { color: var(--green); }
@@ -38,7 +38,7 @@
   document.title = `${q} | Search | Dawah Bookshop`;
   const [r, prods] = await Promise.all([api('/api/search?limit=2000&q=' + encodeURIComponent(q)), Store.products()]);
 
-  // Shop products and oils together in one grid, best match first (on a tie the shop product goes first).
+  // Products and oils together, best match first
   const byId = {};
   groupProducts(prods).forEach(it => it.options.forEach(o => byId[o.id] = it));
   const TYPE = { incense: 'Burning oils', sale: 'Burning oils', body: 'Body oils', designer: 'Body oils', essential: 'Essential & carrier oils' };
@@ -57,7 +57,7 @@
   const types = ['Shop', 'Body oils', 'Burning oils', 'Essential & carrier oils'].filter(t => items.some(it => it.type === t));
   function draw() {
     const list = items.filter(it => !type || it.type === type), now = list.slice(0, shown);
-    // A handful of results needs no sorting into kinds.
+    // No tabs for just a few results.
     $('#types').hidden = types.length < 2 || items.length < 9;
     $('#types').innerHTML = ['', ...types].map(t => `<button type="button" data-t="${esc(t)}" aria-pressed="${t === type}">${esc(t || 'All')} <span>${items.filter(it => !t || it.type === t).length.toLocaleString()}</span></button>`).join('');
     $$('#types button').forEach(b => b.onclick = () => { type = b.dataset.t; shown = 48; draw(); $('#types [aria-pressed="true"]').focus(); });

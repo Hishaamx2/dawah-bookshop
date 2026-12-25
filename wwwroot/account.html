@@ -17,7 +17,7 @@
   const cfg = await mountChrome('account');
   const main = $('#amain'), qs = new URLSearchParams(location.search);
   const phone = cfg?.shop?.phone || '(323) 299-0335';
-  // Where to go after signing in: back to the page that sent them here (only pages on this site).
+  // Go back to the page they came from. Only pages on this site.
   const next = /^\/[^/]/.test(qs.get('next') || '') ? qs.get('next') : null;
   const busy = (btn, on, text) => { btn.disabled = on; if (text) btn.textContent = text; };
   const showErr = (el, e) => { el.textContent = e.message; el.hidden = false; };

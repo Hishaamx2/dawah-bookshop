@@ -1,10 +1,10 @@
-// Shared storefront code: API helper, cart, header/footer, cart drawer, reviews.
+// Shared code for the store pages: API calls, cart, header, footer and reviews.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = c => '$' + (c / 100).toFixed(2);
 
-// Simple line icons (24x24, drawn with the current text color).
+// Icons
 const ICONS = {
   truck: '<path d="M2 5h12v11H2z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
   store: '<path d="M3 10l2-6h14l2 6z"/><path d="M4 10v10h16V10"/><path d="M10 20v-5h4v5"/>',
@@ -31,13 +31,10 @@ const ICONS = {
 const igHandle = url => '@' + ((url || '').match(/instagram\.com\/([A-Za-z0-9_.]+)/)?.[1] || 'dawahbookshop');
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 
-// Videos from the shop's posts (home page, and small ones on Visit). A click plays one in a pop-up with Instagram's or TikTok's own
-// player, so nothing from Instagram loads before that. Both lists are set under Settings > Website. Instagram gives no picture for a
-// link, so the covers are kept in img/social, named by the post's code; a post that isn't listed here shows the storefront.
-// A customer's TikTok shows its own first frame, straight from TikTok (their player with every button turned off).
+// Shop videos. A click plays one in a pop-up. Covers are in img/social, named by the post's code.
 const COVERS = { DZGV9CwSYxG: ['Come shop with us', 80], DNJQFIVS3qe: ['New oils alert', 0], DZVtZtTSZx4: ['Restock on your favorites', 25],
-  DcmCWzSDwjn: ['A visit to the shop', 0, '@ybg.lxkang'] }; // title, how far down the picture is cropped (%), and who posted it if not the shop
-// Fills el and returns how many there are. mini = pictures only, four at most; first = the code of the post to put in front.
+  DcmCWzSDwjn: ['A visit to the shop', 0, '@ybg.lxkang'] }; // title, crop position (%), who posted it
+// Fills el and returns how many there are. mini = pictures only, first = the post to put in front.
 function shopVideos(cfg, el, { mini = false, first } = {}) {
   const handle = igHandle(cfg?.instagram_url);
   let vids = [
@@ -60,7 +57,7 @@ function shopVideos(cfg, el, { mini = false, first } = {}) {
   box.onclose = () => { if (!box.open) box.innerHTML = ''; }; // stops the video
   box.onclick = e => { if (e.target === box || e.target.closest('button')) box.close(); };
   el.querySelectorAll('.vid').forEach(a => a.onclick = e => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // still opens in a new tab when asked to
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // ctrl+click still opens a new tab
     e.preventDefault();
     const v = vids[a.dataset.v];
     box.setAttribute('aria-label', v.title);
@@ -86,7 +83,7 @@ const Cart = {
   _l: [],
   get() { try { return JSON.parse(localStorage.getItem('dbs_cart') || '{}'); } catch { return {}; } },
   set(c) { try { localStorage.setItem('dbs_cart', JSON.stringify(c)); } catch {} this._l.forEach(f => f()); },
-  // Most of one item a cart can hold: 99 for shoppers, 5000 for a signed-in wholesale account (matches the server's check).
+  // Most of one item: 99, or 5000 for wholesale. The server checks this too.
   max: 99,
   add(id, q = 1) { const c = this.get(); c[id] = Math.min((c[id] || 0) + q, this.max); this.set(c); },
   setQty(id, q) { const c = this.get(); if (q <= 0) delete c[id]; else c[id] = Math.min(q, this.max); this.set(c); },
@@ -96,12 +93,12 @@ const Cart = {
   on(f) { this._l.push(f); },
 };
 
-// ----- saved items (hearts): product ids, kept on this device and, for a signed-in shopper, in their account too -----
+// ----- saved items -----
 const Saved = {
   _l: [], member: null,
   get() { try { return JSON.parse(localStorage.getItem('dbs_saved') || '[]'); } catch { return []; } },
   put(list) { try { localStorage.setItem('dbs_saved', JSON.stringify(list)); } catch {} this._l.forEach(f => f()); },
-  // A product with sizes counts as saved when any of its sizes is.
+  // Saved if any of its sizes is saved.
   has(ids) { const l = this.get(); return String(ids).split(',').some(id => l.includes(+id)); },
   toggle(ids) {
     const all = String(ids).split(',').map(Number), l = this.get(), on = !all.some(id => l.includes(id));
@@ -113,14 +110,14 @@ const Saved = {
   count() { return this.get().length; },
   on(f) { this._l.push(f); },
 };
-// The heart button on a product card (ids: every size of the product).
+// Heart button on a card
 const heartBtn = (ids, label) => `<button type="button" class="heart" data-heart="${ids}" aria-pressed="false" aria-label="Save ${esc(label)}" title="Save for later">${icon('heart')}</button>`;
 function syncHearts() {
   $$('[data-heart]').forEach(b => { const on = Saved.has(b.dataset.heart); b.setAttribute('aria-pressed', on); const l = b.querySelector('.lbl'); if (l) l.textContent = on ? 'Saved' : 'Save'; });
   $$('.savedn').forEach(n => { n.textContent = Saved.count(); n.hidden = !Saved.count(); });
 }
 Saved.on(syncHearts);
-// One tap saves. Shoppers without an account get a gentle note (at most once a week) offering one, so the list follows them.
+// Saves an item. Shoppers without an account see a note, at most once a week.
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-heart]'); if (!b) return;
   e.preventDefault();
@@ -149,7 +146,7 @@ const Store = {
   products() { return this._p ||= api('/api/products'); },
   config() { return this._c ||= api('/api/config'); },
   reset() { this._p = this._c = null; this._extra = {}; },
-  // id -> product for the given ids, including Oil Library items that aren't in the main list.
+  // Products by id, including oils
   async lookup(ids) {
     const map = Object.fromEntries((await this.products()).map(p => [p.id, p]));
     Object.assign(map, this._extra);
@@ -159,8 +156,7 @@ const Store = {
   },
 };
 
-// The biggest shop sections, one click away in the links row on computers: [label, section, smaller group in it].
-// Phones and narrow windows have them inside the Shop menu instead.
+// Section links in the header: [label, section, group]
 const NAV_SECTIONS = [
   ['Soap', 'Soap', ''],
   ['Shea Butter', 'Shea & Butters', ''],
@@ -170,7 +166,7 @@ const NAV_SECTIONS = [
   ['Sea Moss', 'Bitters & Herbal Remedies', 'Sea Moss'],
   ['Books & Prayer', 'Books & Prayer Items', ''],
 ];
-// Underlines the open section in the links row (the shop page calls this each time the section changes).
+// Underlines the current section.
 function markSection(cat, sub) {
   const links = $$('.catlink'), on = links.find(a => sub && a.dataset.c === cat && a.dataset.s === sub) || links.find(a => a.dataset.c === cat && !a.dataset.s);
   links.forEach(a => a === on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -178,8 +174,7 @@ function markSection(cat, sub) {
   on ? shop?.removeAttribute('aria-current') : shop?.setAttribute('aria-current', 'page');
 }
 
-// Smaller groups inside each shop section, matched by product name in order (the last one catches the rest).
-// The shop page's tabs and side list use them, and so does the Shop all dropdown.
+// Groups inside each section, matched by product name. The last one catches the rest.
 const SHOP_SUBS = {
   'Soap': [['Black Soap', /black soap/i], ['Herbal Soap', /./]],
   'Shea & Butters': [['Shea Butter', /shea butter/i], ['Other Butters & Wax', /./]],
@@ -192,9 +187,7 @@ const SHOP_SUBS = {
 const shopSub = it => (SHOP_SUBS[it.category] || []).find(([, re]) => re.test(it.name))?.[0] || '';
 const hasDeal = it => it.options.some(o => o.tier_qty > 1 && o.tier_cents > 0 || o.bundle_qty > 1 && o.bundle_cents > 0);
 
-// Dropdowns under Shop all and Oil Library. Filled the first time they're opened, from the live products and oil sections,
-// so empty groups never show. Computers: one wide panel under the links row (columns of links and a photo), opened by hovering
-// or the arrow button. Phones: a plain list inside the menu (the headings only), opened by the arrow button.
+// Dropdowns for Shop all and Oil Library. Wide panels on computers, plain lists on phones.
 function navMenus() {
   const wide = matchMedia('(min-width: 961px)');
   const group = (title, href, links, cls = '') => `<div class="mg ${cls}"><h3>${href ? `<a href="${href}">${esc(title)}</a>` : esc(title)}</h3><ul>${links.map(([label, h]) => `<li><a href="${h}">${esc(label)}</a></li>`).join('')}</ul></div>`;
@@ -205,7 +198,7 @@ function navMenus() {
     async shop() {
       const items = groupProducts(await Store.products());
       const url = (c, s) => '/shop.html?cat=' + encodeURIComponent(c) + (s ? '&sub=' + encodeURIComponent(s) : '');
-      // One column per section, all starting on the same line, the longest list first. Short names so none takes two lines.
+      // One column per section, longest first
       const SHORT = { 'Bitters & Herbal Remedies': 'Bitters & Herbs', 'Incense & Diffusers': 'Incense', 'Books & Prayer Items': 'Books & Prayer' };
       const secs = [...new Set([...Object.keys(SHOP_SUBS), ...items.map(i => i.category)])].filter(c => items.some(i => i.category === c))
         .map(c => [c, (SHOP_SUBS[c] || []).map(([s]) => s).filter(s => items.some(i => i.category === c && shopSub(i) === s))]).sort((a, b) => b[1].length - a[1].length);
@@ -235,32 +228,30 @@ function navMenus() {
       if (open && !dd.classList.contains('open')) openedAt = performance.now();
       if (open && wide.matches) all.forEach(m => m.dd !== dd && m.set(false)); // one at a time
       dd.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); };
-    // Hovering opens it right away; leaving waits a moment, so a small slip of the mouse doesn't close it.
+    // Opens right away, closes after a moment.
     dd.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !wide.matches) return; clearTimeout(timer);
       panel.firstChild ? set(true) : load().then(() => dd.matches(':hover') && set(true)); });
     dd.addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse' || !wide.matches) return; clearTimeout(timer); timer = setTimeout(() => set(false), 160); });
     dd.addEventListener('focusin', load);
     dd.addEventListener('focusout', e => { if (wide.matches && e.relatedTarget && !dd.contains(e.relatedTarget)) set(false); });
     dd.addEventListener('keydown', e => { if (e.key === 'Escape' && dd.classList.contains('open')) { set(false); btn.focus(); } });
-    // A click right after the hover opened it means "open", not "close".
+    // A click right after the hover shouldn't close it.
     btn.onclick = () => { load(); const open = dd.classList.contains('open'); if (!(open && performance.now() - openedAt < 500)) set(!open); };
     return { dd, set, load };
   });
-  // Computers: both panels (and their photos) are made ready as soon as the page has loaded, so the first hover is instant too.
+  // Build the menus early so they open right away.
   if (wide.matches) { const ready = () => setTimeout(() => all.forEach(m => m.load()), 0); document.readyState === 'complete' ? ready() : addEventListener('load', ready); }
   document.addEventListener('click', e => all.forEach(m => { if (!m.dd.contains(e.target)) m.set(false); }));
 }
 
-// "Secure checkout" line with the cards we take (cart, checkout and footer). Card marks only show when card
-// payments are on (Stripe); otherwise it says how paying works instead.
+// Secure checkout line. Card logos only show when Stripe is on.
 function payMarks(cfg) {
   if (!cfg?.card_payments) return `<div class="paymarks">${icon('lock')}<span>Secure ordering. We confirm by phone, or you pay at pickup.</span></div>`;
   const marks = `<span class="pm visa">VISA</span><span class="pm mc" aria-label="Mastercard"><i></i><i></i></span><span class="pm amex">AMEX</span><span class="pm disc">DISC<b></b>VER</span>`;
   return `<div class="paymarks">${icon('lock')}<span>Secure checkout by Stripe</span><span class="pms" aria-label="We accept Visa, Mastercard, American Express and Discover">${marks}</span></div>`;
 }
 
-// Suggestions under the header search box as you type: shop products and Oil Library scents (from /api/search).
-// Arrow keys move through them, Enter opens one, Escape closes. Pressing Enter in the box opens the full results page.
+// Search suggestions. Arrow keys move, Enter opens, Escape closes.
 function searchSuggest() {
   const input = $('#hq'), box = $('#suggest');
   let timer, seq = 0;
@@ -277,7 +268,7 @@ function searchSuggest() {
       const prod = r.products.map(p => `<a role="option" href="/product.html?id=${p.id}">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<span class="ph"></span>'}<span><b>${esc(p.name)}</b><small>${esc(p.category)}</small></span><em>${p.sizes > 1 ? 'from ' : ''}${money(p.price_cents)}</em></a>`).join('');
       const oils = r.scents.map(s => `<a role="option" href="/product.html?id=${s.options[0].id}">${s.image ? `<img src="${esc(s.image)}" alt="">` : '<span class="ph oil"></span>'}<span><b>${esc(s.name)}</b><small>${esc(s.label)}</small></span><em>from ${money(Math.min(...s.options.map(o => o.price_cents)))}</em></a>`).join('');
       const total = r.total_products + r.total_scents;
-      // The better match goes first: "aloe vera" opens with the oil, not a soap that has aloe in it.
+      // Better match first
       const groups = [prod && `<div class="sg-h">Shop</div>${prod}`, oils && `<div class="sg-h">Oil Library</div>${oils}`];
       if (oils && prod && r.scents[0].score > r.products[0].score) groups.reverse();
       box.innerHTML = total ? groups.filter(Boolean).join('')
@@ -300,7 +291,7 @@ function searchSuggest() {
   input.form.addEventListener('submit', e => { if (!input.value.trim()) e.preventDefault(); });
 }
 
-// Collapse size options (rows sharing `grp`) into one shop item: { key, name, category, image, description, options[] }.
+// Groups sizes into one item: { key, name, category, image, description, options[] }
 function groupProducts(prods) {
   const items = [], byKey = {};
   for (const p of prods) {
@@ -316,8 +307,7 @@ function groupProducts(prods) {
   items.forEach(it => it.options.sort((a, b) => a.opt_sort - b.opt_sort));
   return items;
 }
-// Oils from /api/library and /api/search as shop items, so they use the same product card as everything else.
-// Carrier oils are told apart by name (they also drive the Type filter in the Oil Library).
+// Oils as shop items, so they use the same card
 const CARRIER = ['abyssinian', 'aloe vera', 'amla', 'apricot', 'arnica', 'avocado', 'black seed', 'borage', 'calendula', 'camellia', 'castor', 'cbd', 'carrot', 'coconut', 'cranberry', 'emu', 'evening primrose', 'flax', 'grape seed', 'hemp', 'jojoba', 'argan', 'neem', 'olive', 'pomegranate', 'pumpkin', 'raspberry', 'rosehip', 'safflower', 'sesame', 'sunflower', 'sweet almond', 'vitamin e'];
 const isCarrier = s => CARRIER.some(w => s.name.toLowerCase().includes(w));
 const OIL_KIND = { incense: 'Burning oil', sale: 'Burning oil', body: 'Body oil', designer: 'Designer-inspired' };
@@ -326,15 +316,14 @@ function oilItem(s) {
   return { name: s.name, category: kind, note: s.note === kind ? '' : s.note, sale: part === 'sale', image: s.image,
     options: s.options.map(o => ({ ...o, name: s.name, retail_cents: o.price_cents, no_price: o.price_cents <= 0, in_stock: o.in_stock && o.price_cents > 0 })) };
 }
-// In search the oil types are mixed together, so the name says which one it is ("Lavender Body Oil").
+// In search the name says which type of oil it is.
 const oilTitle = s => {
   const part = s.part || s.section, kind = part === 'incense' || part === 'sale' ? 'Incense Oil' : part === 'essential' ? 'Oil' : 'Body Oil';
   return / oil$/i.test(s.name) ? s.name : `${s.name} ${kind}`;
 };
 const fullName = p => p.opt ? `${p.name} (${p.opt})` : p.name;
 
-// Items in the same section with the same price and deal count together toward the deal (mix and match),
-// matching Pricing.DealKey on the server.
+// Mix and match deals. Same rule as Pricing.DealKey on the server.
 const dealKey = p => p.tier_qty > 1 && p.tier_cents > 0 ? `${p.category}|${p.price_cents}|${p.tier_qty}|${p.tier_cents}` : null;
 function lineTotal(p, qty, dealQty = qty) {
   if (p.tier_qty > 1 && p.tier_cents > 0 && dealQty >= p.tier_qty) return qty * p.tier_cents;
@@ -348,10 +337,10 @@ async function mountChrome(active) {
   const cfg = await Store.config().catch(() => null);
   const shop = cfg?.shop || { name: 'Dawah Bookshop', phone: '(323) 299-0335', address: '4801 Crenshaw Blvd, Los Angeles, CA 90043', email: 'dawahbooks@sbcglobal.net' };
   const cust = cfg?.customer, mem = cfg?.member;
-  // A signed-in shopper's saved list lives in their account; this device keeps a copy for the hearts.
+  // Saved items live in the account, with a copy on this device.
   Saved.member = mem || null;
   Cart.max = cust ? 5000 : 99;
-  // A wholesale-sized cart left over after signing out is cut down to what a shopper can order.
+  // Cut a wholesale cart down after signing out.
   { const c = Cart.get(); if (Object.values(c).some(q => q > Cart.max)) { for (const k in c) c[k] = Math.min(c[k], Cart.max); Cart.set(c); } }
   if (mem) try { localStorage.setItem('dbs_saved', JSON.stringify(mem.saved)); } catch {}
   const cur = k => active === k ? 'aria-current="page"' : '';
@@ -385,8 +374,7 @@ async function mountChrome(active) {
       <header><h2>Your cart</h2><button class="iconbtn" id="closecart" aria-label="Close cart">&times;</button></header>
       <div class="items" id="cartitems"></div>
       <footer id="cartfoot"></footer></aside>`);
-  // Computers: the page links sit in their own row under the header (the header stays on screen, the links scroll away).
-  // Phones: the same links live in the header's menu. One set of links, moved between the two.
+  // Page links: their own row on computers, inside the menu on phones
   {
     const bar = $('nav.linkbar'), nav = $('#nav'), links = [...nav.children].filter(e => e.matches('.dd, .catlink, .info')), wide = matchMedia('(min-width: 961px)');
     const place = () => wide.matches ? bar.firstElementChild.append(...links) : nav.prepend(...links);
@@ -422,13 +410,12 @@ async function mountChrome(active) {
 }
 
 
-// ----- shop hours (the one place they're kept; also update the JSON-LD block in index.html) -----
-// Minutes after midnight, Los Angeles time. Index 0 = Sunday. Friday has a break from 1:00 to 2:15.
+// ----- shop hours in minutes after midnight, Sunday first (also in the JSON-LD in index.html) -----
 const SHOP_HOURS = [[], [[600, 1080]], [[600, 1080]], [[600, 1080]], [[600, 1080]], [[600, 780], [855, 1080]], [[600, 900]]];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const clock = m => { const h = Math.floor(m / 60), mm = m % 60, h12 = h % 12 || 12; return `${h12}${mm ? ':' + String(mm).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}`; };
 const spans = d => SHOP_HOURS[d].map(([a, b]) => `${clock(a)} &ndash; ${clock(b)}`).join(', ') || 'Closed';
-// Table rows, Monday first, with days that share hours grouped ("Monday – Thursday").
+// Table rows, Monday first, with matching days grouped
 function hoursRows() {
   const order = [1, 2, 3, 4, 5, 6, 0], rows = [];
   for (const d of order) {
@@ -437,7 +424,7 @@ function hoursRows() {
   }
   return rows.map(r => `<tr><td>${DAYS[r.from]}${r.to !== r.from ? ' &ndash; ' + DAYS[r.to] : ''}</td><td>${spans(r.from)}</td></tr>`).join('');
 }
-// "Open now · closes 6 pm", "Closed · opens Monday 10 am", ... from the current time in Los Angeles.
+// "Open now · closes 6 pm" or "Closed · opens Monday 10 am", in Los Angeles time
 function openStatus(now = new Date()) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
     .formatToParts(now).map(p => [p.type, p.value]));
@@ -453,30 +440,27 @@ function openStatus(now = new Date()) {
   }
   return { open: false, text: 'Closed' };
 }
-// Fills every <table class="hours" data-hours> and [data-open] on the page.
+// Fills in the hours on the page.
 function fillHours() {
   $$('[data-hours]').forEach(t => t.innerHTML = hoursRows());
   const s = openStatus();
   $$('[data-open]').forEach(e => { e.innerHTML = s.text; e.classList.toggle('isopen', s.open); e.hidden = false; });
 }
-// Two badges: #cartn in the desktop nav, #cartn-m on the phone header button.
+// Cart count: #cartn on computers, #cartn-m on phones
 function updateBadge() {
   const now = Cart.count();
   for (const n of $$('#cartn, #cartn-m')) {
     n.textContent = now;
   }
-  // The phone cart shows only a count bubble, and only once something is in the cart.
   const m = $('#cartn-m'); if (m) m.hidden = !now;
   const b = $('#cartbtn');
   if (b) {
     b.setAttribute('aria-label', now ? `Open cart, ${now} item${now === 1 ? '' : 's'}` : 'Open cart, empty');
-    // A small gold count sits on the cart icon while there's something in it.
     b.classList.toggle('has', now > 0);
   }
   updateTotal();
 }
-// The running total beside the cart icon (desktop), worked out the same way as the cart drawer: deals and bundles
-// included, before shipping and tax. A newer call wins if the cart changes while prices are loading.
+// Cart total in the header
 let totalRun = 0;
 async function updateTotal() {
   const el = $('#carttot'); if (!el) return;
@@ -492,25 +476,23 @@ async function updateTotal() {
   }, 0));
 }
 
-// Sections below the first one ease in as they scroll into view (CSS skips this when reduced motion is on).
-// Pages that load content after the header (like the home page) call this again once it's in,
-// since sections that started on screen may have been pushed below it.
+// Sections ease in on scroll.
 function revealOnScroll() {
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
   $$('main > section:not(:first-child):not(.reveal)').forEach(s => {
-    if (s.getBoundingClientRect().top < innerHeight) return; // already on screen: leave it alone
+    if (s.getBoundingClientRect().top < innerHeight) return; // already on screen
     s.classList.add('reveal'); io.observe(s);
   });
 }
 function openCart() { renderCart(); $('#drawer').classList.add('open'); $('#scrim').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#closecart').focus(); }
 function closeCart() { $('#drawer')?.classList.remove('open'); $('#scrim')?.classList.remove('open'); $('#drawer')?.setAttribute('aria-hidden', 'true'); }
 
-// ----- Quantity box for a cart line: − [number you can type in] +. Used in the cart drawer and on the checkout page. -----
+// ----- quantity box -----
 const qtyBox = (id, qty, name) => `<div class="stepper"><button type="button" data-d="-1" data-id="${id}" aria-label="One fewer">&minus;</button>`
   + `<input class="qin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="${qty}" data-id="${id}" aria-label="Quantity of ${esc(name)}">`
   + `<button type="button" data-d="1" data-id="${id}" aria-label="One more">+</button></div>`;
-// A typed number: blank or not a number puts the old one back, 0 takes the item out, and over the limit is cut down to it.
+// 0 removes the item, blank goes back to the old number.
 function readQty(input, old, min = 0) {
   const n = parseInt(input.value.replace(/\D/g, ''), 10);
   if (!Number.isFinite(n) || n < min) { input.value = old; return null; }
@@ -568,11 +550,10 @@ function toast(msg) {
   t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
-// No printed books are in the online shop yet, so the book section and book searches say how to get one.
+// No books online yet
 const BOOK_NOTE = `Looking for a book? Our books aren't online yet, so call <a href="tel:3232990335">(323) 299-0335</a> or <a href="/contact.html?topic=product">send us a message</a> and we'll check the shelf for you.`;
 
-// Photo tiles for the Oil Library and each shop section (home, wholesale and Our Story pages). Each tile prefers a photo of
-// what the section is named for (a bitters bottle for "Bitters & Herbal Remedies"); sections with no photo are left out.
+// Photo tiles for each section
 function sectionTiles(items) {
   const cats = [...new Set(items.map(p => p.category))];
   return `<a class="tile wide" href="/oils.html"><span class="img"><img loading="lazy" src="/img/banners/oils-studio.jpg" alt=""></span><b>Oil Library</b><small>1,500+ scents</small></a>` + cats.map(c => {
@@ -582,10 +563,7 @@ function sectionTiles(items) {
   }).join('');
 }
 
-// ----- the back button lands where you left -----
-// Lists are drawn a moment after the page opens, so the browser's own "go back to my spot" comes too early and people ended
-// up at the top. Each list page calls Place.keep() once its products are drawn: it goes to the old spot (only on back,
-// forward or refresh) and remembers the new one when leaving. `more` adds what else to remember, like how many are showing.
+// ----- back button goes back to the same spot -----
 const Place = {
   key: () => 'place:' + location.pathname + location.search,
   was: (() => { try { return ['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)
@@ -594,14 +572,13 @@ const Place = {
     addEventListener('pagehide', () => { try { sessionStorage.setItem(this.key(), JSON.stringify({ y: Math.round(scrollY), ...more() })); } catch {} });
     const y = this.was?.y; if (!y) return;
     const go = () => { if (!moved) scrollTo({ top: y, behavior: 'instant' }); };
-    let moved = false; // once they scroll themselves, leave them alone
+    let moved = false; // stop once they scroll themselves
     ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(t => addEventListener(t, () => moved = true, { once: true, passive: true }));
     go(); document.fonts?.ready.then(go); setTimeout(go, 400);
   },
 };
 
 // ----- products -----
-// Photo, or a neutral placeholder for items we don't have a picture of yet.
 const CAT_ICON = { 'Bath & Body Bases': 'drop', 'Bitters & Herbal Remedies': 'drop', 'Shea & Butters': 'drop', 'Body Care': 'drop', 'Books & Prayer Items': 'book' };
 function photo(p, cls = '') {
   return p.image ? `<img loading="lazy" src="${esc(p.image)}" alt="">`
@@ -609,8 +586,7 @@ function photo(p, cls = '') {
 }
 const thumb = p => p.image ? `<img src="${esc(p.image)}" alt="">` : `<div class="ph sm">${icon('box')}</div>`;
 
-// The small line over a card's name: who makes it and how big it is ("Herboganic ... 5 oz"), so the name itself stays short.
-// The maker comes from the product's name, or from the start of its description; with neither, the section is shown.
+// Brand and size over the name
 const MAKERS = [['Al-Falah'], ['Al-Daffah'], ['Al-Qimma'], ['Amalico'], ['Bajen'], ['Dabur'], ['Essential Palace'], ["Fleur's"], ['Gye Nyame'],
   ['Harlem', 'Harlem Fragrance'], ['Herbist'], ['Herboganic'], ['Mandingo'], ['Natural Wonderz'], ['Nature Life'], ['Ninon'], ['Pyary'], ['Satya'], ['Serene Herbs'], ['Skmei']];
 const CAT_SHORT = { 'Books & Prayer Items': 'Prayer items', 'Bitters & Herbal Remedies': 'Herbal remedies' };
@@ -618,7 +594,7 @@ function cardName(it) {
   let title = it.title || it.name, maker = '', size = '';
   const p = it.options[0], desc = p.description || '';
   for (const [word, label] of MAKERS) {
-    if (title === 'Ninon African Black Soap') break; // the card shows no maker, and there are two African Black Soaps
+    if (title === 'Ninon African Black Soap') break; // there are two African Black Soaps
     if (title.startsWith(word + ' ')) title = title.slice(word.length + 1);
     else if (title.endsWith(` (${word})`)) title = title.slice(0, -word.length - 3);
     else if (!desc.startsWith(word + ' ')) continue;
@@ -629,9 +605,7 @@ function cardName(it) {
   return { title, maker: maker || CAT_SHORT[it.category] || it.category, size };
 }
 
-// `it` is a grouped item from groupProducts(); items with several sizes get a size picker, starting on the cheapest size
-// that can be bought. The price shown is always the price of the size that the cart button adds.
-// Fresh items (sea moss gel, lemonade, soursop tea) can't be shipped. Said in red on the card, product page and in the cart.
+// Product card. Items with sizes start on the cheapest one.
 const PONLY = '<span class="ponly">Pickup only</span>';
 function productCard(it) {
   const multi = it.options.length > 1, can = it.options.filter(o => o.in_stock && !o.no_price);
@@ -642,7 +616,7 @@ function productCard(it) {
   const rc = ratings.reduce((a, o) => a + o.rating_count, 0), ra = rc ? ratings.reduce((a, o) => a + o.rating_avg * o.rating_count, 0) / rc : 0;
   const rating = rc ? `<div class="rating">${stars(Math.round(ra * 10) / 10)} <span>(${rc})</span></div>` : '';
   const inStock = it.options.some(o => o.in_stock);
-  // No price yet: no "$0.00" on the card, and the button calls the shop instead of adding to the cart.
+  // No price yet: the button calls the shop instead.
   const noPrice = it.options.every(o => o.no_price), n = cardName(it), href = `/product.html?id=${p.id}`;
   const pick = multi ? `<label class="size"><span class="szname">${esc(p.opt)}</span>${icon('down')}<select class="optsel" aria-label="Size of ${esc(it.name)}">${it.options.map(o => `<option value="${o.id}" data-opt="${esc(o.opt)}" data-deal="${esc(dealText(o))}" data-price="${o.no_price ? '' : esc(priceText(o))}" ${o === p ? 'selected' : ''} ${o.in_stock ? '' : 'disabled'}>${esc(o.opt)}, ${money(o.price_cents)}${o.in_stock ? '' : o.no_price ? ' (call for price)' : ' (out)'}</option>`).join('')}</select></label>` : '';
   const notes = pick + (deal || it.options.some(dealText) ? `<span class="deal">${deal}</span>` : '') + (it.options.some(o => o.pickup_only) ? PONLY : '');
@@ -652,7 +626,7 @@ function productCard(it) {
       : noPrice ? `<a class="callus" href="tel:3232990335">Call for price</a>` : `<span class="soldout">Out of stock</span>`}</div></div></article>`;
 }
 
-// Picking a size shows that size's name and price on the card.
+// Show the chosen size's name and price.
 document.addEventListener('change', e => {
   const o = e.target.matches?.('.card .optsel') && e.target.selectedOptions[0]; if (!o) return;
   const card = e.target.closest('.card');
@@ -661,10 +635,9 @@ document.addEventListener('change', e => {
   const deal = card.querySelector('.deal'); if (deal) deal.textContent = o.dataset.deal;
 });
 
-// The product (size) a card's buttons act on: the chosen size when it has a dropdown.
+// The chosen size, if there's a picker
 const buyId = buy => { const b = buy.querySelector('[data-add]'); return b.dataset.multi ? +buy.querySelector('.optsel').value : +b.dataset.add; };
-// Card buttons are a plain Add: each tap puts one in the cart, the button shows "Added" with a check for a moment,
-// and the note says how many are now in the cart. Quantities are changed in the cart, at checkout or on the product page.
+// Adds one to the cart and shows "Added" for a moment.
 function wireProducts(root, prods) {
   const map = Object.fromEntries(prods.map(p => [p.id, p]));
   $$('[data-add]', root).forEach(b => {
@@ -696,7 +669,7 @@ function reviewCard(r) {
     ${r.reply ? `<div class="reply"><strong>Dawah Bookshop replied:</strong> ${esc(r.reply)}</div>` : ''}</article>`;
 }
 
-// Renders a review form into `box`. opts: { product_id, order_token, title, onDone }
+// Review form. opts: { product_id, order_token, title, onDone }
 function reviewForm(box, opts = {}) {
   const id = 'rf' + Math.random().toString(36).slice(2, 8);
   box.innerHTML = `<form class="rform" id="${id}" novalidate>
@@ -723,13 +696,10 @@ function reviewForm(box, opts = {}) {
   };
 }
 
-// The product card's look is the "Bookshop card" block in site.css. (The boxed card it replaced, Dec 18, 2026, is kept in
-// Documents\Dawah-saves\cards-before-bookshop.)
+// Styles for the cards, arches and notes are in site.css.
 document.documentElement.dataset.cs = 'book';
-// Cards and home photos have the pointed mosque arch (chosen Dec 20, 2026): every html[data-arch] rule in site.css.
 document.documentElement.dataset.arch = '';
-// Shop pages only: notes and choices are plain text there, while the staff pages keep their colored boxes.
 if (!location.pathname.startsWith('/admin')) document.documentElement.dataset.store = '';
-// Leftovers from the style trials on localhost.
+// Clear settings the site doesn't use anymore.
 ['cardStyle', 'btnStyle', 'heartPlace', 'trialCorners', 'trialFont', 'trialPair', 'cardTrial'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
 

@@ -1,13 +1,12 @@
-# Second in-store photo shoot, Dec 2026 (photos edited in Photoroom, prices from the shop's "Dawah part 2" notes).
-# Imported once (Catalog.ImportShopDec2026). Unlike the Nov import, nothing else is hidden.
+# Products from the second photo shoot
 # Columns: photo | match | category | name | option | price | tier qty | tier price | weight oz | active | pickup only | featured | image | description
 #   match: blank = new product; "name" or "name~option" = update that product; "img:/img/shop/x.jpg" = every product using that photo.
 #   category "=": only swap the photo (price and everything else stay as they are).
 #   category "oil:<section>": Oil Library scent named in `name`: give every size this photo; price (if any) is the first size's price;
 #     a scent that isn't in the library yet is added with that first size.
-#   Price 0 means the shop hasn't priced it yet: it shows at $0.00 marked "Call for price" and can't be added to the cart.
+#   price 0: shows "Call for price"
 
-# Bitters: same products, cleaner photos (no price stickers).
+# Bitters
 IMG_0550|img:/img/shop/dandelion-detox.jpg|=||||||||||dandelion-detox-2|
 IMG_0552|img:/img/shop/sea-moss-bitters.jpg|=||||||||||sea-moss-bitters-2|
 IMG_0553|img:/img/shop/bullamatardi-bitters.jpg|=||||||||||bullamatardi-bitters-2|

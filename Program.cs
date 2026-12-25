@@ -36,8 +36,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamingPolicy = null);
 var app = builder.Build();
 
-// Behind a hosting proxy (Railway), trust its forwarded headers so cookies are marked Secure
-// and login rate limits see each visitor's real IP instead of the proxy's.
+// Railway sits in front of the app, so get the real IP and https from its headers.
 if (Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT") is not null || Environment.GetEnvironmentVariable("TRUST_PROXY") == "1")
 {
     var fwd = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
@@ -61,14 +60,13 @@ app.Use(async (ctx, next) =>
     try { await next(); }
     catch (InvalidOperationException e) when (e.InnerException is System.Text.DecoderFallbackException && !ctx.Response.HasStarted)
     {
-        // Body wasn't valid UTF-8 (browsers always send UTF-8; this guards scripts/bad clients).
+        // Body wasn't valid UTF-8.
         ctx.Response.StatusCode = 400;
         await ctx.Response.WriteAsJsonAsync(new { error = "The request contained invalid characters." });
     }
 });
 
-// Page addresses that don't exist get the friendly "page not found" page (with a 404 status) instead of a blank one.
-// API calls, images and other files keep their plain 404.
+// Missing pages get the 404 page. API calls and files get a plain 404.
 app.UseStatusCodePages(async sc =>
 {
     var ctx = sc.HttpContext;
@@ -80,7 +78,7 @@ app.UseStatusCodePages(async sc =>
     await ctx.Response.SendFileAsync(Path.Combine(app.Environment.WebRootPath, "404.html"));
 });
 
-// For search engines: which pages exist (every shop product and Oil Library section included).
+// Sitemap for search engines
 app.MapGet("/robots.txt", (HttpContext ctx) =>
     Results.Text($"User-agent: *\nDisallow: /admin/\nDisallow: /checkout.html\nDisallow: /order.html\nSitemap: {ctx.Request.Scheme}://{ctx.Request.Host}/sitemap.xml\n", "text/plain"));
 app.MapGet("/sitemap.xml", (HttpContext ctx) =>
@@ -89,7 +87,7 @@ app.MapGet("/sitemap.xml", (HttpContext ctx) =>
     var b = $"{ctx.Request.Scheme}://{ctx.Request.Host}";
     var urls = new List<string> { "/", "/shop.html", "/oils.html", "/wholesale.html", "/about.html", "/contact.html", "/faq.html", "/policies.html" };
     urls.AddRange(Catalog.Shelves.Select(s => $"/oils.html?section={s.Key}"));
-    // One page per product (the first size of products sold in several sizes).
+    // One page per product, not per size.
     urls.AddRange(c.Rows("SELECT MIN(id) id FROM products WHERE active=1 AND library='' GROUP BY CASE WHEN grp='' THEN 'p' || id ELSE 'g' || grp END ORDER BY MIN(sort)")
         .Select(r => $"/product.html?id={r.Long("id")}"));
     var xml = new System.Text.StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
@@ -97,7 +95,7 @@ app.MapGet("/sitemap.xml", (HttpContext ctx) =>
     return Results.Text(xml.Append("</urlset>\n").ToString(), "application/xml");
 });
 
-// Store pages go out with their link preview tags filled in (see Preview). Staff pages are sent as they are.
+// Fill in the link preview tags before sending a page.
 var webRoot = Path.GetFullPath(app.Environment.WebRootPath) + Path.DirectorySeparatorChar;
 app.Use(async (ctx, next) =>
 {
@@ -116,8 +114,7 @@ app.Use(async (ctx, next) =>
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
-    // Pages, styles and scripts revalidate on every visit so site updates show up right away.
-    // Pictures cache for an hour, so a photo replaced under the same name shows up within the hour.
+    // Browsers check pages and scripts for updates every time. Images are cached for an hour.
     OnPrepareResponse = f =>
     {
         f.Context.Response.Headers.CacheControl = Path.GetExtension(f.File.Name) is ".html" or ".css" or ".js" ? "no-cache" : "public, max-age=3600";
@@ -138,21 +135,21 @@ static string S(JsonElement e, string k, int max = 200)
 }
 static long N(JsonElement e, string k) =>
     e.ValueKind == JsonValueKind.Object && e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? (long)Math.Round(v.GetDouble()) : 0;
-// A product or box measurement in inches, rounded to 1/8": 0 when missing or out of range (0 = estimate it).
+// Size in inches, rounded to 1/8". 0 when missing.
 static double Inches(JsonElement e, string k) =>
     e.ValueKind == JsonValueKind.Object && e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.GetDouble() is > 0 and <= 60 ? Math.Round(v.GetDouble() * 8) / 8 : 0;
 static string Now() => DateTime.UtcNow.ToString("o");
-// A shopper account's saved items (hearts): product ids, newest last.
+// Saved items, newest last
 static List<long> SavedIds(Dictionary<string, object?> m) { try { return JsonSerializer.Deserialize<List<long>>(m.Str("saved")) ?? new(); } catch { return new(); } }
 static List<long> IdList(JsonElement b, string k) => b.ValueKind == JsonValueKind.Object && b.TryGetProperty(k, out var a) && a.ValueKind == JsonValueKind.Array
     ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Number && x.TryGetInt64(out _)).Select(x => x.GetInt64()).Distinct().Take(300).ToList() : new();
-// Adds ids saved on this device before signing in to the account's list.
+// Merges in items saved before signing in.
 static void MergeSaved(Microsoft.Data.Sqlite.SqliteConnection c, Dictionary<string, object?> m, List<long> more)
 {
     var list = SavedIds(m); list.AddRange(more.Where(x => !list.Contains(x)));
     c.Exec("UPDATE members SET saved=$s, last_seen=$n WHERE id=$i", ("$s", (object?)JsonSerializer.Serialize(list.TakeLast(300))), ("$n", Now()), ("$i", m["id"]));
 }
-// "Layla Hassan" -> "Layla H." so public reviews don't expose full names.
+// "Layla Hassan" -> "Layla H."
 static string ShortName(string n)
 {
     var p = n.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -192,7 +189,7 @@ app.MapGet("/api/config", (HttpContext ctx) =>
         yelp_embeds = s["yelp_embeds"].Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(l => l.Trim().Split('|')).Where(p => p.Length == 3)
             .Select(p => new { id = p[0], uid = p[1], name = p[2] }).ToList(),
-        // A signed-in shopper account: first name for the header, and the saved items (hearts).
+        // Shopper's first name and saved items
         member = mem is null ? null : new { name = mem.Str("name"), saved = SavedIds(mem) },
         customer = cust is null ? null : new
         {
@@ -203,9 +200,7 @@ app.MapGet("/api/config", (HttpContext ctx) =>
     });
 });
 
-// Main shop products (not the Oil Library), or specific ids (any kind) for the cart: ?ids=1,2,3
-// or every size of some oils, given as any size's id or section:name, split by "|": ?oil=1548  ?oil=body:Egyptian Musk|incense:Nag Champa
-// or the oils to show under an oil's page ("You may also like"), by its id: ?like=1548
+// Shop products, or specific ones: ?ids=1,2,3, ?oil=1548 for every size of an oil, ?like=1548 for related oils
 app.MapGet("/api/products", (HttpContext ctx, string? ids, string? oil, long? like) =>
 {
     using var c = Db.Open();
@@ -242,8 +237,7 @@ app.MapGet("/api/products", (HttpContext ctx, string? ids, string? oil, long? li
     else rows = c.Rows("SELECT * FROM products WHERE active=1 AND library='' ORDER BY sort, opt_sort, id");
     var ratings = c.Rows("SELECT product_id, COUNT(*) n, ROUND(AVG(rating),1) avg FROM reviews WHERE status='approved' AND product_id IS NOT NULL GROUP BY product_id")
         .ToDictionary(r => r.Long("product_id"), r => r);
-    // Best sellers: units sold over the last year, counted per product (all sizes together). The top 8 with at least
-    // 3 sold get the badge, along with anything staff tick as "Best seller".
+    // Best sellers: the top 8 by units sold in the last year (at least 3), plus any that staff tick.
     static string Key(Dictionary<string, object?> p) => p.Str("grp") == "" ? "p" + p.Long("id") : "g" + p.Str("grp");
     var sold = c.Rows("""
         SELECT p.id, p.grp, SUM(i.qty) n FROM order_items i JOIN orders o ON o.id=i.order_id JOIN products p ON p.id=i.product_id
@@ -260,29 +254,29 @@ app.MapGet("/api/products", (HttpContext ctx, string? ids, string? oil, long? li
         sold = sold.GetValueOrDefault(key), best_seller = p.Long("featured") == 1 || top.Contains(key),
         rating_count = rt is null ? 0 : rt.Long("n"),
         rating_avg = rt is null ? 0.0 : Convert.ToDouble(rt["avg"]),
-        id = p["id"], name = p["name"], category = p["category"], description = p.Str("description").Replace(" from our Flatbush Ave. collection", ""), // an old price-list name, not for customers
+        id = p["id"], name = p["name"], category = p["category"], description = p.Str("description").Replace(" from our Flatbush Ave. collection", ""), // old collection name
         image = p.Str("image") != "" ? p.Str("image") : Catalog.OilColorImage(p.Str("library"), p.Str("grp")),
         grp = p["grp"], opt = p["opt"], opt_sort = p["opt_sort"], family = p["family"], variant = p["variant"], note = p["note"], library = p["library"],
         price_cents = Pricing.UnitCents(p, cust is not null, disc),
         retail_cents = p["price_cents"],
         bundle_qty = cust is null ? p["bundle_qty"] : 0L, bundle_cents = cust is null ? p["bundle_cents"] : 0L,
         tier_qty = cust is null ? p["tier_qty"] : 0L, tier_cents = cust is null ? p["tier_cents"] : 0L,
-        // A $0 product is shown (the shop hasn't priced it yet) but can't be bought: it reads as "call for price".
+        // No price yet: it shows but can't be bought.
         in_stock = p.Long("in_stock") == 1 && p.Long("price_cents") > 0, no_price = p.Long("price_cents") <= 0,
         featured = p.Long("featured") == 1, pickup_only = p.Long("pickup_only") == 1,
         };
     }).ToList());
 });
 
-// Oil Library: one entry per scent with its sizes. ?section=incense|body|essential (old keys sale/designer map to their shelf)
+// Oil Library, one entry per scent: ?section=incense|body|essential
 app.MapGet("/api/library", (HttpContext ctx, string? section) =>
 {
     using var c = Db.Open();
     var stats = c.Rows("SELECT library, COUNT(DISTINCT grp) n, COALESCE(MIN(CASE WHEN price_cents>0 THEN price_cents END), 0) lo FROM products WHERE active=1 AND library!='' AND " + Catalog.OilShown + " GROUP BY library")
         .ToDictionary(r => r.Str("library"));
-    // The sizes really sold on each shelf, smallest first.
+    // Sizes on each shelf, smallest first
     var sizesOf = c.Rows("SELECT library, opt FROM products WHERE active=1 AND library!='' AND opt!='' AND " + Catalog.OilShown + " GROUP BY library, opt ORDER BY MIN(opt_sort)").ToList();
-    // One entry per shelf (see Catalog.Shelves). from_cents: the cheapest size, for the "from $X" on the landing cards.
+    // One entry per shelf, with its lowest price
     var sections = Catalog.Shelves.Where(s => s.Parts.Any(stats.ContainsKey)).Select(s =>
     {
         var parts = s.Parts.Where(stats.ContainsKey).Select(p => stats[p]).ToList();
@@ -291,7 +285,7 @@ app.MapGet("/api/library", (HttpContext ctx, string? section) =>
         {
             key = s.Key, label = s.Label, sizes = sizesOf.Where(r => s.Parts.Contains(r.Str("library"))).Select(r => r.Str("opt")).Distinct().ToList(),
             count = parts.Sum(p => p.Long("n")), from_cents = prices.Count > 0 ? prices.Min() : 0, description = s.Description,
-            // How many scents come from each part, e.g. { incense: 329, sale: 106 }, for filters like "On sale".
+            // How many scents come from each part, for the filters
             parts = s.Parts.Where(stats.ContainsKey).ToDictionary(p => p, p => stats[p].Long("n")),
         };
     }).ToList();
@@ -301,7 +295,7 @@ app.MapGet("/api/library", (HttpContext ctx, string? section) =>
     var disc = Pricing.Discount(Settings.All(c));
     var rows = c.Rows($"SELECT * FROM products WHERE active=1 AND {Catalog.OilShown} AND library IN ({string.Join(",", shelf.Parts.Select((_, i) => "$l" + i))}) ORDER BY grp COLLATE NOCASE, library, opt_sort",
         shelf.Parts.Select((p, i) => ("$l" + i, (object)p)).ToArray());
-    // Grouped by section too, so a scent sold both at full price and on sale shows as two rows.
+    // Group by section too, so full price and sale stay separate.
     var scents = rows.GroupBy(r => (r.Str("library"), r.Str("grp"))).Select(g => new
     {
         name = g.Key.Item2, part = g.Key.Item1, note = g.First().Str("note"),
@@ -311,8 +305,7 @@ app.MapGet("/api/library", (HttpContext ctx, string? section) =>
     return Results.Json(new { sections, section = shelf.Key, scents });
 });
 
-// One search for the shop and the Oil Library (the search box at the top of every page).
-// Every word typed must appear in the item; names that start with the search come first. ?q=musk&limit=6
+// Search for the shop and the Oil Library: ?q=musk&limit=6
 app.MapGet("/api/search", (HttpContext ctx, string? q, int? limit) =>
 {
     var words = Search.Words(q ?? "");
@@ -324,13 +317,13 @@ app.MapGet("/api/search", (HttpContext ctx, string? q, int? limit) =>
     var disc = Pricing.Discount(Settings.All(c));
     var labels = Catalog.Sections.ToDictionary(s => s.Key, s => s.Label);
 
-    // Only a description's first line counts: the lines under it are how-to tips that mention other things ("stir into tea").
+    // Only search the first line of the description.
     var products = c.Rows("SELECT * FROM products WHERE active=1 AND library='' ORDER BY sort, opt_sort, id")
         .GroupBy(p => p.Str("grp") == "" ? "p" + p.Long("id") : "g" + p.Str("grp"))
         .Select(g => (Rows: g.ToList(), Name: g.Key[0] == 'g' ? g.First().Str("grp") : g.First().Str("name")))
         .Select(x => (x.Rows, x.Name, Score: Search.Score(x.Name, $"{x.Name} {x.Rows[0].Str("category")} {x.Rows[0].Str("description").Split('\n')[0]}", words, phrase)))
         .Where(x => x.Score > 0)
-        // Searching for a whole section ("shea butter", "soap") puts that section ahead of oils that share the word.
+        // Searching a section name puts that section first.
         .Select(x => (x.Rows, x.Name, Score: x.Score + ((" " + Search.Norm(x.Rows[0].Str("category")) + " ").Contains(" " + phrase + " ") ? 10 : 0)))
         .OrderByDescending(x => x.Score).ToList();
     var scents = c.Rows("SELECT * FROM products WHERE active=1 AND library!='' AND " + Catalog.OilShown + " ORDER BY grp COLLATE NOCASE, opt_sort")
@@ -421,7 +414,7 @@ app.MapPost("/api/orders", async (HttpContext ctx, JsonElement body) =>
         c.Exec("INSERT INTO order_items(order_id,product_id,name,qty,line_cents,weight_oz) VALUES($o,$p,$n,$q,$l,$w)",
             ("$o", id), ("$p", l["id"]), ("$n", l["name"]), ("$q", l["qty"]), ("$l", l["line_cents"]), ("$w", l["weight_oz"]));
 
-    // A shopper's first order fills in their account's phone and address, so next time checkout is already done.
+    // Save the phone and address from a shopper's first order.
     if (cust is null && Auth.Member(ctx, c) is { } mem)
     {
         if (mem.Str("phone") == "") c.Exec("UPDATE members SET phone=$p WHERE id=$i", ("$p", phone), ("$i", mem["id"]));
@@ -484,7 +477,7 @@ app.MapPost("/stripe/webhook", async (HttpContext ctx) =>
 
 // ---------- reviews & contact ----------
 
-// Google rating + (with an API key) live 4-5 star Google reviews for the home page.
+// Google rating, plus live reviews when there's an API key
 app.MapGet("/api/google-reviews", async () =>
 {
     Dictionary<string, string> s;
@@ -522,14 +515,14 @@ app.MapGet("/api/reviews", (long? product_id, string? scope) =>
         FROM reviews r LEFT JOIN products p ON p.id=r.product_id
         WHERE r.status='approved' AND {where} ORDER BY r.id DESC LIMIT 60
         """, ("$p", product_id));
-    // Shorten names of people who reviewed on this site; Google reviews keep the public Google display name.
+    // Google reviews keep the name shown on Google.
     foreach (var r in rows) if (r.Str("source") != "google") r["name"] = ShortName(r.Str("name"));
     return Results.Json(new { count = sum.Long("n"), avg = sum["avg"] is null ? 0.0 : Convert.ToDouble(sum["avg"]), reviews = rows });
 });
 
 app.MapPost("/api/reviews", (HttpContext ctx, JsonElement b) =>
 {
-    if (S(b, "website") != "") return Results.Json(new { ok = true }); // spam-bot honeypot field
+    if (S(b, "website") != "") return Results.Json(new { ok = true }); // honeypot for bots
     if (Auth.Limited(ctx, "review", 15)) return Bad("Too many submissions. Please try again later.", 429);
     var rating = N(b, "rating"); var name = S(b, "name", 60); var body = S(b, "body", 2000);
     if (rating is < 1 or > 5) return Bad("Please choose a star rating.");
@@ -616,7 +609,7 @@ app.MapPost("/api/wholesale/login", (HttpContext ctx, JsonElement b) =>
 
 app.MapPost("/api/wholesale/logout", (HttpContext ctx) => { using var c = Db.Open(); Auth.SignOut(ctx, c, "customer"); return Results.Json(new { ok = true }); });
 
-// For the wholesale page: the default discount, and a best seller from each shop section with its retail and wholesale price.
+// Default discount and sample prices for the wholesale page
 app.MapGet("/api/wholesale/samples", () =>
 {
     using var c = Db.Open();
@@ -630,7 +623,7 @@ app.MapGet("/api/wholesale/samples", () =>
         .Select(p => new { p, ws = Pricing.UnitCents(p, true, disc) })
         .Where(x => x.ws < x.p.Long("price_cents"))
         .GroupBy(x => x.p.Str("grp") is { Length: > 0 } g ? "g:" + g : "p:" + x.p.Long("id")).Select(g => g.First())
-        // Per section: a best seller named for the section ("Bitters & ..." -> a bitters), else the first best seller.
+        // Pick a best seller from each section.
         .GroupBy(x => x.p.Str("category")).Select(g =>
         {
             var word = g.Key.Split(' ', '&')[0];
@@ -652,7 +645,7 @@ app.MapGet("/api/wholesale/orders", (HttpContext ctx) =>
     return Results.Json(rows.Select(o => Orders.Public(c, o)).ToList());
 });
 
-// ---------- shopper accounts (optional: guest checkout still works). Not wholesale: these never change prices. ----------
+// ---------- shopper accounts ----------
 
 object MemberJson(Microsoft.Data.Sqlite.SqliteConnection c, Dictionary<string, object?> m) => new
 {
@@ -667,8 +660,7 @@ app.MapGet("/api/account", (HttpContext ctx) =>
     return Results.Json(new { member = m is null ? null : MemberJson(c, m) });
 });
 
-// Create an account. `saved` carries hearts from this device. `order_token` (from the thank-you page) links that order to
-// the new account and fills in its phone and address, so the shopper only has to choose a password.
+// Create an account. order_token links the order they just placed.
 app.MapPost("/api/account/signup", (HttpContext ctx, JsonElement b) =>
 {
     if (Auth.Limited(ctx, "signup", 10)) return Bad("Too many tries. Please wait a few minutes.", 429);
@@ -682,7 +674,7 @@ app.MapPost("/api/account/signup", (HttpContext ctx, JsonElement b) =>
     if (pw.Length < 8) return Bad("Choose a password of at least 8 characters.");
     if (c.Row("SELECT id FROM members WHERE email=$e", ("$e", email)) is not null)
         return Bad("There's already an account with that email. Try signing in.", 409);
-    if (o is not null && o.Str("email") != email) o = null; // only the order's own email can claim it
+    if (o is not null && o.Str("email") != email) o = null; // the email has to match the order
     var id = c.Exec("""
         INSERT INTO members(email,password_hash,name,phone,addr1,addr2,city,state,zip,created_at,last_seen)
         VALUES($e,$h,$n,$p,$a1,$a2,$ci,$s,$z,$ca,$ca)
@@ -709,7 +701,7 @@ app.MapPost("/api/account/login", (HttpContext ctx, JsonElement b) =>
 
 app.MapPost("/api/account/logout", (HttpContext ctx) => { using var c = Db.Open(); Auth.SignOut(ctx, c, "member"); return Results.Json(new { ok = true }); });
 
-// Name, phone and address (filled in at checkout).
+// Name, phone and address
 app.MapPost("/api/account/details", (HttpContext ctx, JsonElement b) =>
 {
     using var c = Db.Open();
@@ -724,7 +716,7 @@ app.MapPost("/api/account/details", (HttpContext ctx, JsonElement b) =>
     return Results.Json(new { member = MemberJson(c, c.Row("SELECT * FROM members WHERE id=$i", ("$i", m["id"]))!) });
 });
 
-// The whole saved list, replaced (the site sends it after each heart tap).
+// Replaces the saved list.
 app.MapPost("/api/account/saved", (HttpContext ctx, JsonElement b) =>
 {
     using var c = Db.Open();
@@ -790,7 +782,7 @@ admin.MapGet("/summary", () =>
     var pendingCust = (long)c.Row("SELECT COUNT(*) n FROM customers WHERE status='pending'")!["n"]!;
     var pendingReviews = (long)c.Row("SELECT COUNT(*) n FROM reviews WHERE status='pending'")!["n"]!;
     var newMessages = (long)c.Row("SELECT COUNT(*) n FROM messages WHERE handled=0")!["n"]!;
-    // Shipping charged to customers vs. label costs staff entered, for orders shipped in the last 30 days.
+    // Shipping charged vs. label costs, last 30 days
     var ship = c.Row("""
         SELECT COUNT(*) n, COALESCE(SUM(shipping_cents),0) charged, COALESCE(SUM(label_cents),0) labels, COUNT(label_cents) with_label,
           COALESCE(SUM(CASE WHEN label_cents IS NOT NULL THEN shipping_cents END),0) charged_labeled
@@ -822,7 +814,7 @@ admin.MapPost("/reviews/{id:long}", (long id, JsonElement b) =>
     return Results.Json(new { ok = true });
 });
 
-// Staff-entered testimonial, e.g. from an in-store customer who gave permission.
+// Review from an in-store customer, added by staff
 admin.MapPost("/reviews", (JsonElement b) =>
 {
     var rating = N(b, "rating"); var name = S(b, "name", 60); var body = S(b, "body", 2000);
@@ -889,7 +881,7 @@ admin.MapGet("/orders/{id:long}", (long id) =>
     {
         order = Orders.Full(c, o), customer = cust, shop = new { name = s["shop_name"], phone = s["shop_phone"], address = s["shop_address"], email = s["shop_email"] },
         boxes = JsonSerializer.Deserialize<JsonElement>(s["ship_boxes"]),
-        // What each carrier's weight table would have charged, so staff can compare with the box prices.
+        // Price by weight, to compare with the box price
         rates = Pricing.CarrierNames.Keys.ToDictionary(k => Pricing.CarrierNames[k], k => Pricing.ShipCents(s, (int)o.Long("weight_oz"), k)),
     });
 });
@@ -946,13 +938,13 @@ admin.MapGet("/picklist", () =>
     return Results.Json(rows);
 });
 
-// ?scope=library&section=designer&q=musk lists Oil Library rows; otherwise the main shop products.
+// ?scope=library&section=designer&q=musk for oils, otherwise shop products
 admin.MapGet("/products", (string? scope, string? section, string? q) =>
 {
     using var c = Db.Open();
     if (scope != "library")
     {
-        // est: the size the box picker assumes when staff haven't entered one.
+        // estimated size
         var rows = c.Rows("SELECT * FROM products WHERE library='' ORDER BY active DESC, sort, opt_sort, id");
         foreach (var r in rows) { var (l, wd, h) = Shipping.Estimate(r.Str("name"), r.Str("category"), r.Str("opt"), "", (int)r.Long("weight_oz")); r["est"] = new[] { l, wd, h }; }
         return Results.Json(rows);
@@ -963,8 +955,7 @@ admin.MapGet("/products", (string? scope, string? section, string? q) =>
         """, ("$l", section ?? ""), ("$q", q?.Trim() ?? ""), ("$like", $"%{q?.Trim()}%")));
 });
 
-// Quick price / stock edit for one Oil Library size. Library prices are already wholesale-level,
-// so the wholesale price follows the price.
+// Edit the price or stock of one oil size. The wholesale price follows it.
 admin.MapPost("/library/{id:long}", (long id, JsonElement b) =>
 {
     var price = N(b, "price_cents");
@@ -1033,7 +1024,7 @@ admin.MapGet("/customers", () =>
 });
 
 
-// Shopper accounts: who has one, and a way for staff to set a new password when a customer calls (until reset emails are on).
+// Shopper accounts. Staff can set a new password.
 admin.MapGet("/members", () =>
 {
     using var c = Db.Open();
@@ -1054,7 +1045,7 @@ admin.MapPost("/members/{id:long}", (long id, JsonElement b) =>
     {
         if (pw.Length < 8) return Bad("The new password needs at least 8 characters.");
         c.Exec("UPDATE members SET password_hash=$h WHERE id=$i", ("$h", Auth.Hash(pw)), ("$i", id));
-        c.Exec("DELETE FROM sessions WHERE kind='member' AND user_id=$i", ("$i", id)); // signs them out everywhere
+        c.Exec("DELETE FROM sessions WHERE kind='member' AND user_id=$i", ("$i", id)); // sign out everywhere
     }
     if (b.TryGetProperty("active", out var a) && a.ValueKind == JsonValueKind.Number)
     {
@@ -1079,7 +1070,7 @@ admin.MapPost("/customers/{id:long}", (long id, JsonElement b) =>
 });
 
 admin.MapGet("/settings", () => { using var c = Db.Open(); return Results.Json(Settings.All(c)); });
-// What customers' order emails look like, built from the latest order: /api/admin/email-preview?which=order|shipped
+// Preview of the order emails: ?which=order|shipped
 admin.MapGet("/email-preview", (string? which) =>
 {
     using var c = Db.Open();
@@ -1103,7 +1094,7 @@ admin.MapPost("/settings", (JsonElement b) =>
         }
         if (p.Name == "ship_boxes")
         {
-            // Each box: carrier, name, weight limit, inside size (0 = staff pick it by hand only), checkout price and usual label cost.
+            // Boxes: carrier, name, weight limit, size, price and label cost
             try
             {
                 var bx = JsonSerializer.Deserialize<List<Shipping.Box>>(v)!;
@@ -1122,7 +1113,7 @@ admin.MapPost("/settings", (JsonElement b) =>
         if (p.Name == "yelp_count" && v != "" && !(long.TryParse(v, out var yc) && yc >= 0)) return Bad("Yelp review count must be a whole number (or blank).");
         if (p.Name == "yelp_embeds")
         {
-            // Accept pasted Yelp "Embed review" codes or ready-made "id|userId|Name" lines.
+            // Takes a Yelp embed code or "id|userId|Name".
             var lines = new List<string>();
             foreach (Match m in Regex.Matches(v, @"data-review-id=""([A-Za-z0-9_-]{10,40})"".*?userid=([A-Za-z0-9_-]{10,40})""[^>]*>([^<]{1,60})<", RegexOptions.Singleline))
                 lines.Add($"{m.Groups[1].Value}|{m.Groups[2].Value}|{m.Groups[3].Value.Trim()}");
@@ -1132,7 +1123,7 @@ admin.MapPost("/settings", (JsonElement b) =>
         }
         if (p.Name == "home_slides")
         {
-            // Each slide: an image we host, short text, and a link on this site or an https link.
+            // Slides can only link to this site or an https page.
             try
             {
                 var sl = JsonSerializer.Deserialize<List<Dictionary<string, string>>>(v)!;
@@ -1146,13 +1137,13 @@ admin.MapPost("/settings", (JsonElement b) =>
         }
         if (p.Name == "instagram_posts")
         {
-            // Accept pasted post/reel links (or embed codes) and keep a clean link for each, up to 6.
+            // Keep a clean link for each post, up to 6.
             v = string.Join("\n", Regex.Matches(v, @"instagram\.com/(?:[A-Za-z0-9_.]+/)?(p|reel|tv)/([A-Za-z0-9_-]{5,40})")
                 .Select(m => $"https://www.instagram.com/{m.Groups[1].Value}/{m.Groups[2].Value}/").Distinct().Take(6));
         }
         if (p.Name == "tiktok_videos")
         {
-            // Accept pasted video links (or embed codes) and keep a clean link for each, up to 6.
+            // Keep a clean link for each video, up to 6.
             v = string.Join("\n", Regex.Matches(v, @"tiktok\.com/@([A-Za-z0-9_.]{2,40})/video/([0-9]{10,25})")
                 .Select(m => $"https://www.tiktok.com/@{m.Groups[1].Value}/video/{m.Groups[2].Value}").Distinct().Take(6));
         }
@@ -1224,7 +1215,7 @@ static class Orders
             CustomerOrderHtml(c, o, s, num, link));
     }
 
-    // The customer's order confirmation: items with prices, totals, where it's going, and a button to the order page.
+    // Order confirmation email
     static string CustomerOrderHtml(Microsoft.Data.Sqlite.SqliteConnection c, Dictionary<string, object?> o, Dictionary<string, string> s, string num, string link)
     {
         static string E(string x) => System.Net.WebUtility.HtmlEncode(x);
@@ -1264,7 +1255,7 @@ static class Orders
             $"Good news, {o.Str("name")}. Your order shipped with {o.Str("carrier")}.\n\nTracking number: {o.Str("tracking")}\nTrack it: {TrackUrl(o)}\n" + (link == "" ? "" : $"Your order: {link}\n") + "\nDawah Bookshop", html);
     }
 
-    // Preview of the customer emails for staff (Settings > email preview), built from the latest real order.
+    // Email preview for staff, from the latest order
     public static string? PreviewHtml(Microsoft.Data.Sqlite.SqliteConnection c, string which)
     {
         var o = c.Row("SELECT * FROM orders WHERE status!='pending_payment' ORDER BY id DESC LIMIT 1");

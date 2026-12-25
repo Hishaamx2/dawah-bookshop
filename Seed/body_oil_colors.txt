@@ -1,8 +1,7 @@
-# Body oil colors: which bottle picture each body oil shows (img/body-oils/<color>.jpg).
-# First pass, Dec 2026. A plain color was read from a photo of a similar oil at Africa Imports; a color ending in ? is a guess.
-# Check against the real bottles: fix the color word, and drop the ? once it's right.
-# Format: Oil name|color. The name must match the oil's name in the Oil Library exactly.
-# Colors (a new color needs its picture made):
+# Which bottle photo each body oil shows (img/body-oils/<color>.jpg)
+# Colors ending in ? still need to be checked against the real bottle.
+# Format: Oil name|color
+# Colors:
 =clear #efe9cf  nearly clear
 =straw #e8dfa0  pale straw yellow
 =pale-gold #e0c96e  pale gold

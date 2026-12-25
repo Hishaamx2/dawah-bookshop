@@ -1,7 +1,6 @@
-# Shop products from the Nov 2026 in-store photo shoot (photos edited in Photoroom, prices from the shop's notes and bin signs).
-# Imported once (Catalog.ImportShop2026). Every existing shop item is hidden first; rows here are shown again or added.
+# Products from the first photo shoot
 # Columns: photo | match (existing name, or name~option; blank = new) | category | name | option | price | tier qty | tier price | weight oz | active | pickup only | featured | image | description
-# Rows with the same name and an option are one product with a choice of options.
+# Rows with the same name and an option are one product.
 IMG_0154|Black Seed Shea Butter|Shea Butter|Black Seed Shea Butter||12|||18|1||1|black-seed-shea-butter|All natural shea butter with black seed, in a 1 lb tub.
 IMG_0155|Neem Shea Butter (1 lb)|Shea Butter|Neem Shea Butter||12|||18|1|||neem-shea-butter|All natural shea butter with neem, in a 1 lb tub.
 IMG_0156||Shea Butter|Lemongrass Shea Butter||12|||18|1|||lemongrass-shea-butter|All natural shea butter with lemongrass, in a 1 lb tub.

@@ -2,9 +2,7 @@ using System.Text.Json;
 
 namespace DawahBookshop;
 
-// Picks the shipping box for an order. Every product has a size in inches: the one staff entered, or an estimate from
-// what it is (soap bar, 1 lb tub, 16 oz bottle...). Checkout tries the shop's boxes from cheapest to priciest and uses
-// the first one everything fits in, under the weight limit. If nothing fits, the order is priced by weight instead.
+// Picks the cheapest box the whole order fits in. If nothing fits, shipping is priced by weight.
 public static class Shipping
 {
     public class Box
@@ -28,9 +26,7 @@ public static class Shipping
         try { return JsonSerializer.Deserialize<List<Box>>(s["ship_boxes"]) ?? new(); } catch { return new(); }
     }
 
-    // Shipping for one carrier: the cheapest box that fits. When none does, the weight table, but never less than the
-    // biggest box (an order too big for it costs at least that much to send). For USPS with a ZIP, Ground Advantage
-    // is used instead when it's cheaper (usually light orders and nearby addresses).
+    // Cheapest box that fits, or USPS Ground Advantage when that costs less
     public static Pick For(Dictionary<string, string> s, List<Item> items, int oz, string carrier, string zip = "")
     {
         var name = Pricing.CarrierNames[carrier];
@@ -44,11 +40,10 @@ public static class Shipping
 
     // ---- USPS Ground Advantage ----
 
-    // Box, tape and padding added to the products' weight.
+    // packing weight in ounces
     public const int PackingOz = 4;
 
-    // USPS Ground Advantage to this ZIP: the commercial label price plus the shop's markup, rounded up to a whole dollar.
-    // It's packed in the shop's own smallest box that fits (Flat Rate boxes can only be used for Priority Mail).
+    // Ground Advantage label price plus the markup, rounded up to a dollar. Flat Rate boxes can't be used for it.
     public static Pick? Ground(Dictionary<string, string> s, List<Item> items, int oz, string zip)
     {
         if (s.GetValueOrDefault("usps_ground") != "1") return null;
@@ -64,8 +59,7 @@ public static class Shipping
         return new(price, $"USPS Ground Advantage, {box.name}");
     }
 
-    // USPS zone from the shop (Los Angeles, ZIPs starting 900) by the first 3 digits of the destination ZIP.
-    // USPS zone chart for origin 900, effective Nov 1, 2026 (postcalc.usps.com). 0 = unknown or a military address.
+    // USPS zone from Los Angeles by the first 3 digits of the ZIP. 0 = unknown.
     public static int Zone(string zip)
     {
         if (zip.Length < 5 || !int.TryParse(zip[..3], out var p) || !zip[..5].All(char.IsDigit)) return 0;
@@ -87,8 +81,7 @@ public static class Shipping
          "953:3,954-961:4,967-968:8,969:9,970-975:5,976:4,977-982:5,983:6,984-986:5,988-994:5,995-998:8,999:7")
         .Split(',').Select(x => { var (r, z) = (x.Split(':')[0], int.Parse(x.Split(':')[1])); var a = r.Split('-'); return (int.Parse(a[0]), int.Parse(a[^1]), z); }).ToArray();
 
-    // USPS Ground Advantage commercial prices in cents (Notice 123, Oct 4, 2026). Row 0: under 1 lb; row n: up to n lb.
-    // Columns: zones 1 to 9.
+    // Ground Advantage prices in cents (USPS Notice 123, October 2026). Rows are pounds, columns are zones 1 to 9.
     static readonly long[][] GroundCents =
     {
         new long[] { 733, 734, 770, 786, 824, 841, 862, 895, 895 },
@@ -123,7 +116,7 @@ public static class Shipping
         return Estimate(p.Str("name"), p.Str("category"), p.Str("opt"), p.Str("library"), (int)p.Long("weight_oz"));
     }
 
-    // Typical packed size of each kind of product, in inches. Staff can override any product in the dashboard.
+    // Usual packed size of each kind of product, in inches
     public static (double L, double W, double H) Estimate(string name, string category, string opt, string library, int oz)
     {
         var n = $"{name} {opt}".ToLowerInvariant(); var cat = category.ToLowerInvariant(); var o = opt.Trim().ToLowerInvariant();
@@ -173,7 +166,7 @@ public static class Shipping
         return ByWeight(oz);
     }
 
-    // Unknown items: about 2.6 cubic inches per ounce (a liquid in its container), shaped like a small carton.
+    // Anything else: size from the weight
     static (double, double, double) ByWeight(int oz)
     {
         var v = Math.Max(8, oz * 2.6); var c = Math.Cbrt(v / 1.92);
@@ -182,8 +175,7 @@ public static class Shipping
 
     // ---- Packing ----
 
-    // Whether all the items fit together in a box of this inside size. Places items biggest first, each in the lowest
-    // free corner and any orientation (bottles may lie down). Big orders skip the placement and use volume only.
+    // Places items biggest first, each in the lowest free corner.
     public static bool Fits(List<Item> items, double bl, double bw, double bh)
     {
         const double e = 0.01;
@@ -196,7 +188,7 @@ public static class Shipping
         var vol = units.Sum(u => u.L * u.W * u.H);
         if (vol > bl * bw * bh * 0.9) return false; // leave room for padding
         if (units.Count > 80) return vol <= bl * bw * bh * 0.7;
-        // Try lowest-side-down first, then every item stood the same way (e.g. tubs on their sides, bottles lying down).
+        // Try each way of standing the items.
         return Enumerable.Range(-1, 7).Any(pref => Place(units, bl, bw, bh, pref));
     }
 
@@ -230,8 +222,7 @@ public static class Shipping
         return true;
     }
 
-    // The shop's boxes, inside sizes: USPS Priority Mail Flat Rate (sizes from the USPS DMM flat-rate reference, prices from
-    // Oct 4, 2026) and the UPS Simple Rate boxes on the shelf.
+    // The shop's boxes, inside sizes in inches
     public static readonly string DefaultBoxes = JsonSerializer.Serialize(new[]
     {
         B("USPS", "Small Flat Rate Box", 8.625, 5.375, 1.625, 70, 1400, 1295),

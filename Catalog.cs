@@ -3,14 +3,12 @@ using Microsoft.Data.Sqlite;
 
 namespace DawahBookshop;
 
-// Imports the shop's printed wholesale/retail price list (Seed/oils.tsv + Seed/supplies.tsv, transcribed
-// from the Nov 2020 PDF) once. Oils go into the "Oil Library" (products.library != ''), one row per size.
+// Imports the shop's price list (Seed/oils.tsv and Seed/supplies.tsv) the first time the site runs.
 public static class Catalog
 {
     public record Section(string Key, string Code, string Label, string Category, string Suffix, string[] Sizes, int[] Oz, string Description);
 
-    // How the Oil Library shows the sections: designer-inspired oils sit with the body oils, and the sale
-    // burning oils with the incense oils (tagged "Sale"). Products keep their own section in the database.
+    // Oil Library sections. Designer oils show with the body oils, sale oils with the incense oils.
     public record Shelf(string Key, string Label, string[] Parts, string Description);
     public static readonly Shelf[] Shelves =
     {
@@ -20,19 +18,18 @@ public static class Catalog
             "Alcohol-free body oils, including our own impressions of popular fragrances."),
         new("essential", "Essential & Carrier Oils", new[] { "essential" },
             "Essential and carrier oil. Not sold to diagnose, prescribe, or treat any disease or condition."),
-        // Imported Arabian oils were taken off the site (Dec 2026); their products stay in the database, unlisted.
+        // Arabian oils are in the database but not listed.
     };
-    /// <summary>Sections that appear on some shelf; scents in any other section are left out of the library and search.</summary>
+    /// <summary>Sections that are listed. Anything else is left out of the library and search.</summary>
     public static readonly HashSet<string> ShownSections = Shelves.SelectMany(s => s.Parts).ToHashSet();
-    // Essential & carrier oils show only once they have a photo of our bottle; the rest stay hidden for now (Dec 2026).
+    // Essential oils only show once they have a photo.
     public const string OilShown = "(library!='essential' OR grp IN (SELECT grp FROM products WHERE library='essential' AND image!=''))";
-    /// <summary>The shelf a section key (or an old link's key, like "designer") belongs to.</summary>
+    /// <summary>Which shelf a section key belongs to.</summary>
     public static Shelf? ShelfOf(string? key) => Shelves.FirstOrDefault(s => s.Key == key || s.Parts.Contains(key));
 
-    // ----- "You may also like" for an oil: others from its shelf, closest scent first -----
-    // Words in a scent's name that say nothing about the smell.
+    // ----- "You may also like" for oils -----
     static readonly HashSet<string> PlainWords = new("type men mens women womens oil oils the and for with blend special new original pure natural sweet".Split(' '));
-    // Scents that go together, by words in the name. (The Oil Library page has its own, finer lists for its filters.)
+    // Scents that go together
     static readonly Regex[] ScentKinds = new[]
     {
         @"musk", @"vanil|candy|sugar|cake|chocolate|caramel|honey|cookie|cream|praline", @"amber|\boudh?\b|agar|frankincense|myrrh|olibanum|champa\b|incense",
@@ -45,7 +42,7 @@ public static class Catalog
     static HashSet<string> ScentWords(string name) => Regex.Split(name.ToLowerInvariant().Replace("'", ""), @"[^\p{L}\p{N}]+").Where(w => w.Length > 2 && !PlainWords.Contains(w)).ToHashSet();
     static char For(string name) => Regex.IsMatch(name, @"\((women's|w)\)", RegexOptions.IgnoreCase) ? 'w' : Regex.IsMatch(name, @"\((men's|m)\)", RegexOptions.IgnoreCase) ? 'm' : 'u';
 
-    /// <summary>Oils to show under the oil with this id, as "section:name" keys (what /api/products?oil= takes). Only ones that can be bought.</summary>
+    /// <summary>Related oils for this oil, as "section:name" keys.</summary>
     public static List<string> Like(SqliteConnection c, long id, int count = 5)
     {
         var picks = new List<string>();
@@ -63,13 +60,13 @@ public static class Catalog
                 if (r.Str("library") == me.Str("library")) score += 1;
                 if (For(name) == For(mine)) score += 1;
                 if (shelf.Key == "essential" && Carrier.IsMatch(name) == Carrier.IsMatch(mine)) score += 3; // carrier oils with carrier oils
-                // Ties: a spread that stays the same for this oil but differs from one oil to the next, not A to Z.
+                // Ties are mixed up, but stay the same for each oil.
                 return (Key: r.Str("library") + ":" + name, Pic: r.Str("image") != "" ? r.Str("image") : OilColorImage(r.Str("library"), name), Score: score + (r.Long("id") * 7919 + id * 104729) % 1000 / 1000.0);
             }).ToList();
         var shown = new HashSet<string>();
         while (picks.Count < count && others.Count > 0)
         {
-            var best = others.MaxBy(o => o.Score - (shown.Contains(o.Pic) ? 2 : 0)); // the bottles come in a few colors: mix them when it's close
+            var best = others.MaxBy(o => o.Score - (shown.Contains(o.Pic) ? 2 : 0)); // mix the bottle colors when it's close
             others.Remove(best); shown.Add(best.Pic); picks.Add(best.Key);
         }
         return picks;
@@ -91,7 +88,7 @@ public static class Catalog
             "Imported Arabian and Indian perfume oil."),
     };
 
-    // Scent names in the regular oil lists that refer to a brand-name product; shown as "<name> Type".
+    // Scents named after a brand, shown as "<name> Type".
     static readonly HashSet<string> BrandNamed = new(StringComparer.OrdinalIgnoreCase)
     {
         "Aqua Gio", "Bijan", "Bubblicious", "Burberry", "Candies", "CKBE", "CK-1", "Cool Water", "Dolce & Gabbana", "Dove", "Downy",
@@ -156,9 +153,7 @@ public static class Catalog
         return File.Exists(p) ? p : Path.Combine("Seed", file);
     }
 
-    // Bottle picture for each burning oil and body oil (Seed/burning_oil_colors.txt and Seed/body_oil_colors.txt, "Name|color"):
-    // one photo of our bottles, recolored per oil color (img/burning-oils/ and img/body-oils/<color>.jpg). Colors are approximate
-    // until checked against the real bottles; a "?" after a color marks a guess. An oil with its own photo in products.image keeps it.
+    // Bottle photo for each oil, by color (Seed/burning_oil_colors.txt and Seed/body_oil_colors.txt).
     static readonly Lazy<Dictionary<string, string>> OilColorMap = new(() => ReadColors("burning_oil_colors.txt"));
     static readonly Lazy<Dictionary<string, string>> BodyColorMap = new(() => ReadColors("body_oil_colors.txt"));
     static Dictionary<string, string> ReadColors(string name)
@@ -175,7 +170,7 @@ public static class Catalog
         }
         return map;
     }
-    /// <summary>Recolored bottle photo for a burning oil (incense/sale) or body oil (body/designer), or "" when it has none.</summary>
+    /// <summary>Bottle photo for an oil, or "" when it has none.</summary>
     public static string OilColorImage(string section, string name) => section switch
     {
         "incense" or "sale" => OilColorMap.Value.TryGetValue(name, out var color) ? $"/img/burning-oils/{color}.jpg" : "",
@@ -243,8 +238,7 @@ public static class Catalog
         Console.WriteLine($"[catalog] Imported {n} price-list items.");
     }
 
-    // Products photographed by the shop (originally posted on its Yelp page). They have no price on the
-    // price list, so they come in hidden with price 0; staff set a price and switch them on.
+    // Products from the shop's older photos. No price yet, so they come in hidden.
     public static void ImportPhotoDrafts(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='photo_drafts_imported'") is not null) return;
@@ -276,8 +270,7 @@ public static class Catalog
         Console.WriteLine($"[catalog] Added {n} photo drafts (hidden until priced).");
     }
 
-    // 5-star Google reviews of the shop, shown word for word with a Google label (source='google').
-    // Dates are approximate (Google shows "5 months ago"); staff can hide any of them under Reviews.
+    // 5-star Google reviews. Staff can hide them under Reviews.
     public static void ImportGoogleReviews(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='google_reviews_imported'") is not null) return;
@@ -286,7 +279,7 @@ public static class Catalog
         var asOf = new DateTime(2026, 10, 24, 12, 0, 0, DateTimeKind.Utc);
         var rows = File.ReadLines(file).Skip(1).Select(l => l.Split('\t')).Where(f => f.Length >= 3).ToList();
         c.Exec("BEGIN");
-        // Insert oldest first so the newest get the highest ids (lists are newest-first).
+        // Oldest first, so the newest get the highest ids.
         foreach (var f in rows.AsEnumerable().Reverse())
             c.Exec("INSERT INTO reviews(name,rating,body,status,source,created_at) VALUES($n,5,$b,'approved','google',$d)",
                 ("$n", f[0]), ("$b", f[2]), ("$d", asOf.AddMonths(-int.Parse(f[1])).ToString("o")));
@@ -295,15 +288,14 @@ public static class Catalog
         Console.WriteLine($"[catalog] Added {rows.Count} Google reviews.");
     }
 
-    // Products from the shop's full product gallery export (Products.pdf, pages 26-73), with prices.
-    // Also prices and publishes the drafts those pages cover.
+    // Products and prices from the old site's gallery.
     public static void ImportGallery(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='gallery_products_imported'") is not null) return;
         var file = SeedPath("gallery_products.tsv");
         if (!File.Exists(file)) return;
         c.Exec("BEGIN");
-        // The 18 Essential Palace scents replace the generic deodorant draft.
+        // Replaces the generic deodorant.
         c.Exec("DELETE FROM products WHERE name='Natural Deodorant (assorted scents)' AND price_cents=0 AND library=''");
         c.Exec("UPDATE products SET price_cents=2500, active=1 WHERE grp='Al-Falah Herbal Honey (16 oz)' AND price_cents=0");
         c.Exec("""
@@ -321,7 +313,7 @@ public static class Catalog
             if (f.Length < 9) continue;
             var (cat, group, option, img, desc) = (f[0], f[1], f[2], f[3], f[8]);
             var grp = option == "" ? "" : group;
-            // Join an existing size/flavor group (e.g. the honey drafts) instead of starting a new one.
+            // Join an existing group if there is one.
             var existing = grp == "" ? null : c.Row("SELECT sort, COALESCE(MAX(opt_sort),-1)+1 nxt FROM products WHERE grp=$g AND library='' GROUP BY sort", ("$g", grp));
             if (existing is null && group != prev) sort++;
             prev = group;
@@ -340,9 +332,7 @@ public static class Catalog
         Console.WriteLine($"[catalog] Added {n} gallery products.");
     }
 
-    // Nov 2026 in-store photo shoot (Seed/shop_2026.txt): new photos and current prices. Hides every shop item first,
-    // then shows the photographed ones again (updating the existing product where `match` names one) or adds them.
-    // Rows with price 0 come in hidden for staff to price. Also sets the 4 oz prices from the shop's notes in the Oil Library.
+    // First photo shoot (Seed/shop_2026.txt): new photos and prices. Items without a price come in hidden.
     public static void ImportShop2026(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='shop_2026_imported'") is not null) return;
@@ -397,10 +387,10 @@ public static class Catalog
             }
         }
 
-        // Oil Library, essential & carrier oils: 4 oz prices from the shop's notes, and the scents photographed that weren't listed.
+        // 4 oz prices for the essential oils
         var ess = Sections.First(s => s.Key == "essential");
         foreach (var scent in new[] { "Aloe Vera", "Camphor", "Emu", "CBD", "Avocado", "Oregano", "Myrrh" })
-            c.Exec("UPDATE products SET price_cents=2000 WHERE library='essential' AND grp=$g AND opt='4 oz'", ("$g", scent)); // wholesale stays the price-list price
+            c.Exec("UPDATE products SET price_cents=2000 WHERE library='essential' AND grp=$g AND opt='4 oz'", ("$g", scent)); // wholesale price stays the same
         var libSort = (long)c.Row("SELECT COALESCE(MAX(sort),0) m FROM products")!["m"]!;
         foreach (var (scent, cents) in new[] { ("Arnica", 2000L), ("Calendula", 2000L), ("Abyssinian", 1500L), ("Cassia", 1500L), ("Carrot", 1500L) })
         {
@@ -417,8 +407,7 @@ public static class Catalog
         Console.WriteLine($"[catalog] Nov 2026 photo shoot: updated {updated} products, added {added}; other shop items hidden.");
     }
 
-    // Dec 2026 photo shoot (Seed/shop_2026_dec.txt): cleaner photos for products already in the shop, new products,
-    // and photos for the Oil Library's 4 oz bottles. Unlike ImportShop2026 it hides nothing. See the file's header for the format.
+    // Second photo shoot (Seed/shop_2026_dec.txt). The format is at the top of the file.
     public static void ImportShopDec2026(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='shop_2026_dec_imported'") is not null) return;
@@ -461,7 +450,7 @@ public static class Catalog
                 continue;
             }
 
-            // The shop rows this line is about: by photo, by name and option, or by name.
+            // Find the product by photo, then name and option, then name.
             var parts = match.Split('~');
             var ids = match == "" ? new List<long>()
                 : match.StartsWith("img:") ? c.Rows("SELECT id FROM products WHERE library='' AND image=$i", ("$i", match[4..])).Select(r => r.Long("id")).ToList()
@@ -485,14 +474,14 @@ public static class Catalog
             };
             if (ids.Count > 0)
             {
-                // Keeps the product's place in the shop; a single product given an option becomes the first of a group.
+                // Keep the product's place in the shop.
                 c.Exec($"""
                     UPDATE products SET name=$n, category=$c, description=$d, price_cents=$p, tier_qty=$tq, tier_cents=$tc, weight_oz=$w,
                       image=$i, active=$a, in_stock=1, pickup_only=$po, featured=$f, grp=$g, opt=$o,
                       wholesale_cents=CASE WHEN wholesale_cents > $p THEN NULL ELSE wholesale_cents END
                     WHERE id={ids[0]}
                     """, args.ToArray());
-                // An option shown again (e.g. African Black Soap 10 lb) may still carry an old place: move it after the group's shown options.
+                // Move an option after the ones already shown.
                 var peers = opt == "" ? null : c.Row($"SELECT MIN(sort) s, MAX(opt_sort) m FROM products WHERE library='' AND grp=$g AND active=1 AND id<>{ids[0]} HAVING COUNT(*) > 0", ("$g", name));
                 if (peers is not null && c.Row($"SELECT 1 FROM products WHERE id={ids[0]} AND sort<>$s", ("$s", peers.Long("s"))) is not null)
                     c.Exec($"UPDATE products SET sort=$s, opt_sort=$m WHERE id={ids[0]}", ("$s", peers.Long("s")), ("$m", peers.Long("m") + 1));
@@ -500,7 +489,7 @@ public static class Catalog
             }
             else
             {
-                // A new option joins its group (after the options already there); anything else goes at the end of the shop.
+                // New options go at the end of their group, new products at the end of the shop.
                 var grp = opt == "" ? null : c.Row("SELECT MIN(sort) s, COUNT(*) k FROM products WHERE library='' AND grp=$g HAVING COUNT(*) > 0", ("$g", name));
                 args.Add(("$s", grp is null ? ++sort : grp.Long("s")));
                 args.Add(("$os", grp is null ? 0 : grp.Long("k")));
@@ -516,25 +505,22 @@ public static class Catalog
         Console.WriteLine($"[catalog] Dec 2026 photo shoot: {swapped} photos swapped, {updated} products updated, {added} added, {oils} Oil Library scents.");
     }
 
-    // Once: put back wholesale prices from the Nov 2020 price list (which is wholesale) that later imports dropped.
-    // Retail prices are not touched.
+    // Restores wholesale prices from the 2020 price list. Retail prices stay the same.
     public static void RestoreWholesale2026(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='wholesale_2026_restored_b'") is not null) return;
-        // Items whose 2026 retail price equals their 2020 wholesale price: wholesale buyers get the default discount instead.
+        // Retail and wholesale are the same, so use the default discount.
         foreach (var (name, opt) in new[] { ("Coconut Oil Shea Butter", ""), ("Cocoa Butter", ""), ("Irish Sea Moss", ""), ("Moringa Seeds", ""),
                      ("African Black Soap", "Small"), ("African Black Soap", "Large"), ("Dudu-Osun Black Soap", "6-pack") })
             c.Exec("UPDATE products SET wholesale_cents=NULL WHERE library='' AND name=$n AND opt=$o AND wholesale_cents>=price_cents", ("$n", name), ("$o", opt));
-        // "Moringa Bitters" on the price list ($25), photographed as Moringa Bitters (Extra Strong).
         c.Exec("UPDATE products SET wholesale_cents=2500 WHERE library='' AND name='Moringa Bitters (Extra Strong)' AND price_cents>=2500");
-        // Essential oils whose 4 oz retail went to $20: their price-list (wholesale) 4 oz price.
+        // 4 oz wholesale prices for the essential oils
         foreach (var (scent, cents) in new[] { ("Aloe Vera", 1500L), ("Camphor", 1500L), ("Emu", 1500L), ("Avocado", 1500L), ("Oregano", 1500L), ("Myrrh", 1500L), ("CBD", 2000L) })
             c.Exec("UPDATE products SET wholesale_cents=$w WHERE library='essential' AND grp=$g AND opt='4 oz'", ("$w", cents), ("$g", scent));
         c.Exec("INSERT INTO settings(key,value) VALUES('wholesale_2026_restored_b','1')");
     }
 
-    // Nov 2026: fold the many small shop sections into a few broad ones. Oil Library rows (library<>'') are untouched;
-    // hidden supply categories (incense sticks, charcoal, bottles...) keep their names until they're stocked.
+    // Folds the small sections into bigger ones.
     public static readonly (string From, string To)[] Regroup2026 =
     [
         ("Bitters", "Bitters & Herbal Remedies"), ("Herbal Teas", "Bitters & Herbal Remedies"), ("Herbal Tonics", "Bitters & Herbal Remedies"),
@@ -551,17 +537,15 @@ public static class Catalog
         foreach (var (from, to) in Regroup2026)
         {
             c.Exec("UPDATE products SET category=$t WHERE library='' AND category=$f", ("$t", to), ("$f", from));
-            // Banner slide links that pointed at an old section.
+            // Old banner links
             c.Exec("UPDATE settings SET value=replace(value, $o, $n) WHERE key='home_slides'",
                 ("$o", "cat=" + Uri.EscapeDataString(from) + "\""), ("$n", "cat=" + Uri.EscapeDataString(to) + "\""));
         }
-        // Palm oil sat with sea moss; it's a skin/body oil here.
         c.Exec("UPDATE products SET category='Shea Butter & Body Care' WHERE library='' AND name='Palm Oil'");
         c.Exec("INSERT INTO settings(key,value) VALUES('categories_2026','1')");
     }
 
-    // Once: soaps sold in several kinds (Herboganic, Harlem, Bajen body bars) were one product with a choice of kind,
-    // so shoppers only saw the first kind. Each kind becomes its own product with its own photo in the shop.
+    // Soaps sold in several kinds become separate products.
     public static void SplitSoaps2026(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='soaps_split_2026'") is not null) return;
@@ -585,13 +569,7 @@ public static class Catalog
     }
 
 
-    // Once (Dec 2026): flavors, scents, blends and colors that were one product with a dropdown become products of their
-    // own, so each shows in the shop with its own photo and page. `family` keeps them together (home rows show one per
-    // family, product pages link to the others) and `variant` keeps the flavor's short name. Sizes of the same thing
-    // (1 bar / Box of 12, Small / Large) stay as one product with a choice.
-    // Once (Dec 21, 2026): puts the shop in the order people come for. Shea butter, soap and bitters lead instead of the deodorants
-    // and diffusers that happened to be imported first; inside a section the main thing comes before the extras.
-    // It also splits "Shea Butter & Body Care" in two, so deodorant and toothpaste aren't hidden under shea butter.
+    // Puts the main products first in each section, and splits body care from shea butter.
     public static void ShopOrder2026(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='shop_sections_2026'") is not null) return;
@@ -602,10 +580,10 @@ public static class Catalog
             var butter = Is("Butter|Palm Oil|Wax") && !Is("Lotion|Wash|Cream|Soap|Deodorant|Toothpaste|Rub"); // a "Shea Butter Body Lotion" is a lotion
             c.Exec("UPDATE products SET category=$c WHERE id=$i", ("$c", butter ? "Shea & Butters" : "Body Care"), ("$i", p.Long("id")));
         }
-        // The home banner's button opens the shea section by its new name.
+        // Point the banner button at the renamed section.
         c.Exec("UPDATE settings SET value=REPLACE(value,'cat=Shea%20Butter%20%26%20Body%20Care','cat=Shea%20%26%20Butters') WHERE key='home_slides'");
         string[] sections = { "Shea & Butters", "Soap", "Bitters & Herbal Remedies", "Hair Care", "Body Care", "Incense & Diffusers", "Books & Prayer Items" };
-        // First pattern that fits gives the place inside the section; no match goes last. Ties keep today's order.
+        // First match wins, no match goes last.
         var inside = new Dictionary<string, string[]>
         {
             ["Shea & Butters"] = new[] { @"^(?!.*Whipped).*Shea Butter( \(White\))?$", @"Whipped", @"^\w+ Butter$" },
@@ -623,7 +601,7 @@ public static class Catalog
             return (Id: p.Long("id"), Key: p.Str("grp") is { Length: > 0 } g ? "g" + g : "p" + p.Long("id"), Section: section < 0 ? 99 : section, Place: place < 0 ? 99 : place, I: i);
         }).OrderBy(x => x.Section).ThenBy(x => x.Place).ThenBy(x => x.I).ToList();
         var at = 0;
-        foreach (var item in rows.GroupBy(x => x.Key)) // sizes of one product share a number, so their own order (opt_sort) still holds
+        foreach (var item in rows.GroupBy(x => x.Key)) // sizes of one product share a number
         {
             at++;
             foreach (var x in item) c.Exec("UPDATE products SET sort=$s WHERE id=$i", ("$s", at), ("$i", x.Id));
@@ -632,8 +610,7 @@ public static class Catalog
         c.Exec("COMMIT");
     }
 
-    // Once (Dec 21, 2026): fuller product text from Seed/descriptions_2026.txt ("Name|old text|new text"). A product whose text
-    // staff already changed no longer matches the old text, so it is left alone.
+    // Longer descriptions from Seed/descriptions_2026.txt. Skips any the staff already changed.
     public static void BetterDescriptions2026(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='descriptions_2026'") is not null) return;
@@ -675,7 +652,7 @@ public static class Catalog
             for (var i = 0; i < rows.Count; i++)
             {
                 var opt = rows[i].Str("opt");
-                // The "Best seller" tick stays on the first flavor only, so a family doesn't fill the shop with red badges.
+                // Only the first flavor keeps the "Best seller" tag.
                 c.Exec($"UPDATE products SET name=$n, family=$f, variant=$v, grp='', opt=''{(i > 0 ? ", featured=0" : "")} WHERE id={rows[i].Long("id")}",
                     ("$n", name(opt)), ("$f", grp), ("$v", opt));
             }
@@ -683,9 +660,7 @@ public static class Catalog
         c.Exec("INSERT INTO settings(key,value) VALUES('families_split_2026','1')");
         c.Exec("COMMIT");
     }
-    // ⅓ oz roll-on, the smallest size for wearable oils (Body, Designer-Inspired and Arabian), added Dec 2026 as the
-    // first size of every scent in those sections. Prices are placeholders until the shop sets them; staff can change any
-    // scent's price in the Oil Library editor.
+    // Adds the ⅓ oz roll-on size to the body oils. Prices can be changed in the dashboard.
     public const string RollOn = "⅓ oz roll-on";
     public static readonly HashSet<string> RollOnSections = new() { "body", "designer", "arabian" };
 
@@ -696,7 +671,7 @@ public static class Catalog
         foreach (var lib in RollOnSections)
         {
             var cents = lib == "arabian" ? 400 : 300;
-            // Copy each scent's 1 oz row (name, notes, stock, place in the list) as the roll-on, sorted before it.
+            // Copy each scent's 1 oz row as the roll-on.
             c.Exec("""
                 INSERT INTO products(name,category,description,price_cents,wholesale_cents,weight_oz,image,active,in_stock,featured,sort,grp,opt,opt_sort,library,note)
                 SELECT name,category,description,$p,$p,1,image,active,in_stock,0,sort,grp,$o,-1,library,note
@@ -708,8 +683,7 @@ public static class Catalog
         c.Exec("COMMIT");
     }
 
-    // 2 oz and 32 oz for the same wearable sections, added Dec 2026 (sold in the shop but missing from the 2020 price
-    // list). Placeholder prices until the shop sets real ones. 2 oz goes between 1 oz and 4 oz, 32 oz after 16 oz.
+    // Adds the 2 oz and 32 oz sizes. Prices can be changed in the dashboard.
     public static void AddSizes2026(SqliteConnection c)
     {
         if (c.Row("SELECT value FROM settings WHERE key='sizes_2oz_32oz_2026'") is not null) return;

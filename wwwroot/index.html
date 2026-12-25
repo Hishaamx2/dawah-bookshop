@@ -41,8 +41,7 @@
   </div>
 </section>
 
-<!-- Slim facts row under the banner (Dec 18, 2026): one line, Fraunces words, gold-brown icons, on the cream. Replaces the
-     shaded icon row, which looked like a stock store template. -->
+<!-- facts row -->
 <div class="proof"><div class="wrap">
   <a href="/about.html"><span class="ic" data-icon="award"></span><span><b>50+ years</b> in Los Angeles</span></a>
   <a href="/policies.html#shipping"><span class="ic" data-icon="truck"></span><span><b>Ships nationwide</b> via USPS or UPS</span></a>
@@ -59,10 +58,10 @@
 </section>
 
 
-<!-- One row per shop section (built below), like an aisle: title, a line about it, its best sellers. -->
+<!-- one row per section -->
 <div id="catrows" hidden></div>
 
-<!-- Our story: the 1994 photo as an old print (white frame, slight tilt, handwritten caption) and the facts from the About page. -->
+<!-- our story -->
 <section class="block alt"><div class="wrap two homestory">
   <figure class="oldprint">
     <img src="/img/history/storefront-1994.jpg" width="1000" height="591" loading="lazy" alt="Black-and-white photo of the Dawah Book Shop sign at 4801 Crenshaw Blvd in 1994">
@@ -72,7 +71,7 @@
     <h2>Our story</h2>
     <p>It started with Zaid Abdul Muhaimin making incense in Los Angeles. His first shop on West Vernon Ave had Islamic books first, then African and African-American titles, and plenty of oils. Today our family runs it at 4801 Crenshaw Blvd.</p>
     <p>The shelves now hold books, 1,500+ oils, incense, shea butter, soaps, bitters and hair care, for people who walk in and for shops that buy wholesale.</p>
-    <!-- The three dates from the About page timeline. -->
+    <!-- dates -->
     <ol class="years">
       <li><b>1975</b><span>Zaid starts making incense</span></li>
       <li><b>1978</b><span>First shop opens</span></li>
@@ -119,9 +118,7 @@
   const prods = await Store.products();
   const items = groupProducts(prods);
   const cats = [...new Set(items.map(p => p.category))];
-  // Section rows: best sellers (featured) first, then items with photos. Sections with fewer than 3 items are left to the
-  // shop page (header Shop menu). New sections show up on their own, after these.
-  // Row order on the home page (after the Oil Library row): soap, bitters, then the rest.
+  // Section rows, in this order. Best sellers first, then items with photos.
   const BLURB = {
     'Soap': 'African black soap, Dudu-Osun and herbal bars for face and body.',
     'Bitters & Herbal Remedies': 'Bitters, herbal teas, sea moss, honey and more. The remedies our customers come back for.',
@@ -135,29 +132,27 @@
     'Bitters & Herbal Remedies': ['Strawberry Sea Moss Gel', 'Herboganic Black Seed Sea Moss Gummies (60 ct)', 'Moringa Bitters (Extra Strong)', 'Ginger Living Bitters'],
     'Body Care': ['Essential Palace Black Elderberry with Ginger Deodorant', 'Harlem Shea Butter Body Lotion (16 oz)', 'Miswak Natural Toothpaste', 'Himalayan Salt (Rock)', 'Cherry Blossom Body Wash'],
   };
-  // A section in FEATURE gets a big photo beside its products instead of a plain row, so the shelves don't all look alike.
+  // Sections with a big photo
   const FEATURE = {
     'Shea & Butters': { image: '/img/banners/shea-tubs.webp', tag: '1 lb tubs', title: 'Shea butter by the pound', text: 'Black seed, lavender, lemongrass, African yellow and more. $12 a pound.' },
   };
   const order = [...Object.keys(BLURB), ...cats.filter(c => !(c in BLURB))];
   const rows = order.map(c => {
     const all = items.filter(p => p.category === c);
-    // Items with a price come first. If a section has fewer than 4, the row is filled up to 4 with items that have a photo
-    // but no price yet (they show "Call for price"), so every section gets a full row.
+    // Items with a price come first, then ones with just a photo.
     const priced = all.filter(p => p.options.some(o => !o.no_price));
     const waiting = all.filter(p => !priced.includes(p) && p.image);
     if (priced.length + waiting.length < 3) return null;
-    // Rank: best sellers, then ones named for the section ("Bitters..." leads with a bitters), then anything with a photo.
+    // Best sellers, then items named for the section
     const word = c.split(/[\s&]+/)[0].toLowerCase();
     const score = p => (p.featured ? 4 : 0) + (p.name.toLowerCase().includes(word) ? 2 : 0) + (p.image ? 1 : 0);
-    // Hand-picked products lead a row (by name; any that are renamed or removed are skipped). At most 2 best sellers per
-    // row, so the badge still stands out; the rest of the row is filled with other products.
+    // Products picked for each row. Two best sellers at most.
     const ranked = [...(PICKS[c] || []).map(n => priced.find(p => p.name === n)).filter(Boolean),
       ...priced.map((p, i) => [p, score(p), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]), ...waiting];
-    const pick = [], max = c in FEATURE ? 6 : 5; // wide screens show them all, smaller ones the first 4 (site.css)
+    const pick = [], max = c in FEATURE ? 6 : 5; // smaller screens show 4
     for (const p of ranked) {
       if (pick.length === max) break;
-      // One per family (one gummy, one Chebe, one Harlem...), so a row isn't four flavors of the same jar.
+      // One per product line
       if (pick.includes(p) || p.family && pick.some(x => x.family === p.family) || p.best_seller && pick.filter(x => x.best_seller).length >= 2) continue;
       pick.push(p);
     }
@@ -171,10 +166,9 @@
     wireProducts(s, prods);
     return s;
   }).filter(Boolean);
-  // Oil Library row, first: the whole collection, then one oil of each type to buy right here. Change the oils in OIL_PICKS
-  // (names as in the Oil Library); one that is renamed or removed falls back to a card for its whole type.
+  // Oil Library row. OIL_PICKS is the oils to show.
   const OIL_PICKS = { essential: 'Myrrh', body: 'Alfresco Type', incense: 'African King' };
-  // Pictures for this row only (the Oil Library keeps its own): bottles sized alike and standing on the same line.
+  // Photos for this row
   const PICK_PHOTOS = { Myrrh: '/img/oil-sections/pick-myrrh-product.jpg?v=1', 'Alfresco Type': '/img/oil-sections/pick-alfresco.jpg?v=3', 'African King': '/img/oil-sections/pick-african-king.jpg?v=4' };
   const SHELF = { essential: ['essential'], body: ['body', 'designer'], incense: ['incense', 'sale'] }; // each shelf's parts
   const lib = await api('/api/library').catch(() => null);
@@ -188,7 +182,7 @@
     const oils = await api('/api/products?oil=' + encodeURIComponent(Object.entries(OIL_PICKS).flatMap(([key, name]) => SHELF[key].map(part => part + ":" + name)).join('|'))).catch(() => []);
     const pick = key => { const name = OIL_PICKS[key];
       return groupProducts(oils.filter(o => SHELF[key]?.includes(o.library) && o.grp === name)).filter(o => o.options.some(x => x.in_stock)).map(o => ({ ...o, image: PICK_PHOTOS[name] || o.image }))[0]; };
-    // One row: a wide arch with the dark oil photo and the three oil types as links, then one oil of each type.
+    // Oil photo with links, then one oil of each type
     const TYPE_NAMES = { essential: 'Essential & carrier', body: 'Body oils', incense: 'Incense & burning' };
     const types = shelves.map(x => `<a href="/oils.html?section=${encodeURIComponent(x.key)}">${esc(TYPE_NAMES[x.key] || x.label)}</a>`).join('');
     const big = `<div class="oilarch dark"><a class="dome" href="/oils.html" tabindex="-1" aria-hidden="true"><picture><img loading="lazy" src="/img/oil-sections/oils-wide-dark.jpg?v=1" alt=""></picture></a>
@@ -206,8 +200,7 @@
   $('#catrows').replaceWith(...rows);
   revealOnScroll();
 
-  // Review band: Google rating summary + a scrolling strip of Google reviews (when the API key is set),
-  // and our own reviews.
+  // Google rating and reviews
   const [r, g] = await Promise.all([api('/api/reviews'), api('/api/google-reviews').catch(() => null)]);
   const parts = [], links = [];
   if (g?.rating) parts.push(`<div class="rs-main"><span class="rs-big">${esc((+g.rating).toFixed(1))}</span><span class="rs-of">out of 5</span>${stars(+g.rating)}<span class="rs-g">Google</span></div>`);
@@ -221,7 +214,7 @@
   marquee([...gCards, ...ownCards]);
   Place.keep();
 
-  // Social row: the shop's videos (shopVideos in app.js), with a link to the profile.
+  // Videos
   if (shopVideos(cfg, $('#igposts')) || cfg?.instagram_url) {
     $('#insta').hidden = false;
     const f = $('#igfollow');
@@ -231,20 +224,15 @@
 })();
 
 
-// Banner slides from Settings: swipe or use the arrows/dots; advances every 7s until someone touches it
-// (never when reduced motion is on or the pointer is over it).
-// Reviews drift slowly to the left in one row. The row holds its cards twice and slides by half its
-// width, so the loop is seamless; the copy is inert so keyboard and screen reader users only meet
-// each review once. Hover or the pause icon stops it, and with reduced motion it's a plain
-// swipeable strip.
+// Moving reviews. The cards are doubled so the loop is seamless.
 function marquee(cards) {
   if (!cards.length) return;
-  let set = cards; while (set.length < 7) set = set.concat(cards); // wide enough to never show a gap
+  let set = cards; while (set.length < 7) set = set.concat(cards); // enough to fill the row
   $('#marquee').innerHTML = `<div class="mrow"><div class="mtrack" style="--n:${set.length}">
     <div class="mset">${set.join('')}</div><div class="mset" inert aria-hidden="true">${set.join('')}</div></div></div>`;
   $('#marquee').hidden = false;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  $('#mpause').hidden = false; $('.rs-links')?.append($('#mpause')); // sits right after the "Read all" link
+  $('#mpause').hidden = false; $('.rs-links')?.append($('#mpause'));
   $('#mpause').onclick = e => {
     const p = $('#marquee').classList.toggle('paused');
     e.currentTarget.classList.toggle('off', p);
@@ -265,8 +253,7 @@ function banner(slides) {
     <a class="simg" href="${esc(s.link)}" tabindex="-1" aria-hidden="true"><img src="${esc(s.image)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}></a></article>`).join('');
   const multi = n > 1;
   $('.slide-nav').hidden = !multi;
-  // A copy of the first slide sits after the last one, so the banner keeps moving right: it slides onto the copy,
-  // then jumps (unseen) back to the real first slide.
+  // A copy of the first slide goes at the end so the banner keeps moving right.
   if (multi) {
     const copy = tr.firstElementChild.cloneNode(true);
     copy.setAttribute('aria-hidden', 'true'); copy.inert = true;
@@ -284,7 +271,7 @@ function banner(slides) {
   const mark = () => dots.forEach((d, i) => d.setAttribute('aria-current', i === cur() % n));
   let timer = null, hold = false;
   const stop = () => { clearInterval(timer); timer = null; };
-  // Once the banner has come to rest on the copy (and no finger is on it), swap to the real first slide.
+  // Swap the copy for the real first slide.
   let rest = 0, touching = false;
   const settle = () => { if (!touching && Math.abs(tr.scrollLeft - n * tr.clientWidth) < 2) jump(0); };
   tr.addEventListener('scroll', () => { requestAnimationFrame(mark); clearTimeout(rest); rest = setTimeout(settle, 120); }, { passive: true });
