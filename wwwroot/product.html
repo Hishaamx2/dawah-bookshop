@@ -103,6 +103,7 @@
       qv.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); qv.blur(); } };
       qv.onchange = () => { const n = readQty(qv, qty, 1); if (n !== null) qty = n; $('#qm').disabled = qty < 2; };
       $('#add').onclick = () => { Cart.add(p.id, qty); toast(`Added ${qty} × ${fullName(p)}${p.pickup_only ? '. Pickup only.' : ''}`); };
+      $('#buy').onclick = () => { Cart.add(p.id, qty); location.href = '/checkout.html'; };
       // Phones: the slim bar at the bottom, shown only while the real button is off the screen.
       const bar = $('.buybar') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'buybar off' }));
       bar.innerHTML = `<span><b>${esc(name)}</b><small>${esc(p.opt && opts.length > 1 ? p.opt + ', ' : '')}${money(p.price_cents)}</small></span><button class="btn">Add to cart</button>`;
@@ -110,7 +111,6 @@
       barWatch?.disconnect(); barWatch = new IntersectionObserver(([e]) => bar.classList.toggle('off', e.isIntersecting)); barWatch.observe($('#add'));
     } else {
       barWatch?.disconnect(); $('.buybar')?.remove();
-      $('#buy').onclick = () => { Cart.add(p.id, qty); location.href = '/checkout.html'; };
     }
   };
   render();
